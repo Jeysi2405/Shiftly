@@ -336,54 +336,6 @@ fun NewSplitBillSheetContent(
                 .padding(bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // 1-tap quick bill presets
-            val reduceMotion = rememberReduceMotionEnabled()
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                QUICK_SPLIT_LABELS.forEach { preset ->
-                    val isMatched = titleInput.trim().equals(preset, ignoreCase = true)
-                    val chipShape = CircleShape
-                    val chipBg by animateColorAsState(
-                        targetValue = if (isMatched) colors.azurePrimary else flatFill,
-                        animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
-                        label = "splitPresetBg"
-                    )
-                    val chipText by animateColorAsState(
-                        targetValue = if (isMatched) colors.onAccent else colors.textPrimary,
-                        animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
-                        label = "splitPresetText"
-                    )
-                    Box(
-                        modifier = Modifier
-                            .heightIn(min = 34.dp)
-                            .clip(chipShape)
-                            .background(chipBg, chipShape)
-                            .shiftlyPressClickable(role = Role.Button) {
-                                haptics.lightTick()
-                                titleInput = preset
-                            }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = preset,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = if (isMatched) FontWeight.SemiBold else FontWeight.Medium,
-                                fontSize = 12.sp
-                            ),
-                            color = chipText,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-
             // Equal | Custom mode toggle
             ShiftlySlidingSegmentedControl(
                 options = listOf(false, true),
@@ -522,7 +474,7 @@ fun NewSplitBillSheetContent(
                         ) {
                             if (titleInput.isEmpty()) {
                                 Text(
-                                    text = "Bill label (e.g. Dinner)",
+                                    text = "Bill label",
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontSize = 15.sp

@@ -181,7 +181,7 @@ fun ExpenseScreen(
     }
 
     editingExpense?.let { existing ->
-        AddExpenseBottomSheet(
+        QuickAddExpenseBottomSheet(
             currencySymbol = state.currencySymbol,
             availableCategories = state.availableCategories,
             walletOptions = walletOptions,
@@ -191,22 +191,14 @@ fun ExpenseScreen(
                     if (added) onShowMessage("Added category \"$name\"")
                 }
             },
-            onDeleteCustomCategory = { name ->
-                viewModel.removeCustomCategory(name)
-                onShowMessage("Removed category \"$name\"")
-            },
             editingExpense = existing,
             onDelete = {
                 editingExpense = null
                 pendingDeleteExpense = existing
             },
             onDismiss = { editingExpense = null },
-            onSaveExpense = { title, amount, category, date, time, receiptPath, walletName ->
+            onSave = { title, amount, category, date, timestampMillis, receiptPath, walletName ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                val updatedMillis = date.atTime(time)
-                    .atZone(ZoneId.systemDefault())
-                    .toInstant()
-                    .toEpochMilli()
                 viewModel.updateExpense(
                     existing.copy(
                         title = title,
@@ -214,7 +206,7 @@ fun ExpenseScreen(
                         category = category,
                         dateEpochDay = date.toEpochDay(),
                         receiptImagePath = receiptPath,
-                        createdAtMillis = updatedMillis,
+                        createdAtMillis = timestampMillis,
                         walletName = walletName
                     )
                 )

@@ -458,33 +458,7 @@ fun AddEditRecurringBillSheet(
                     .padding(bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // 1. 1-tap quick templates when creating a new bill
-                if (editingBill == null) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        QUICK_BILL_TEMPLATES.forEach { preset ->
-                            val isSelected = titleText.equals(preset.title, ignoreCase = true)
-                            RecurringSelectChip(
-                                label = preset.title,
-                                selected = isSelected,
-                                onClick = {
-                                    haptics.lightTick()
-                                    titleText = preset.title
-                                    if (availableCategories.any { it.equals(preset.category, ignoreCase = true) }) {
-                                        category = availableCategories.first { it.equals(preset.category, ignoreCase = true) }
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
-
-                // 2. Unified thin-outlined Hero Amount + Bill Name card
+                // 1. Unified thin-outlined Hero Amount + Bill Name card
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -641,7 +615,7 @@ fun AddEditRecurringBillSheet(
                     }
                 }
 
-                // 3. 1-tap Due day selector (quick pills + Other)
+                // 2. Full-width Due day grid
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Due day",
@@ -653,38 +627,44 @@ fun AddEditRecurringBillSheet(
                         color = colors.textSecondary,
                         modifier = Modifier.padding(horizontal = 2.dp)
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        QUICK_DUE_DAYS.forEach { day ->
-                            RecurringSelectChip(
-                                label = formatOrdinalDayOfMonth(day),
-                                selected = dueDayOfMonth == day,
-                                tabular = true,
-                                onClick = {
-                                    haptics.lightTick()
-                                    dueDayOfMonth = day
+                    val dueDayCells: List<Int?> = remember { QUICK_DUE_DAYS.map { it as Int? } + listOf(null) }
+                    dueDayCells.chunked(3).forEach { rowDays ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            rowDays.forEach { day ->
+                                if (day != null) {
+                                    RecurringSelectChip(
+                                        label = formatOrdinalDayOfMonth(day),
+                                        selected = dueDayOfMonth == day,
+                                        tabular = true,
+                                        onClick = {
+                                            haptics.lightTick()
+                                            dueDayOfMonth = day
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                } else {
+                                    RecurringSelectChip(
+                                        label = if (isCustomDueDay) formatOrdinalDayOfMonth(dueDayOfMonth) else "Other",
+                                        leadingIcon = PhosphorIcons.CalendarToday,
+                                        selected = isCustomDueDay,
+                                        tabular = isCustomDueDay,
+                                        onClick = {
+                                            haptics.lightTick()
+                                            showDueDayPicker = true
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
-                            )
-                        }
-                        RecurringSelectChip(
-                            label = if (isCustomDueDay) formatOrdinalDayOfMonth(dueDayOfMonth) else "Other",
-                            leadingIcon = PhosphorIcons.CalendarToday,
-                            selected = isCustomDueDay,
-                            tabular = isCustomDueDay,
-                            onClick = {
-                                haptics.lightTick()
-                                showDueDayPicker = true
                             }
-                        )
+                        }
                     }
                 }
 
-                // 4. 1-tap horizontal Category strip (no extra modal sheet!)
+                // 3. Full-width Category grid
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Category",
@@ -696,108 +676,73 @@ fun AddEditRecurringBillSheet(
                         color = colors.textSecondary,
                         modifier = Modifier.padding(horizontal = 2.dp)
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        availableCategories.forEach { cat ->
-                            RecurringSelectChip(
-                                label = categoryDisplayLabel(cat),
-                                leadingIcon = categoryMaterialIcon(cat),
-                                selected = category.equals(cat, ignoreCase = true),
-                                onClick = {
-                                    haptics.lightTick()
-                                    category = cat
-                                }
-                            )
-                        }
-                    }
-                }
-
-                // 5. Collapsible optional note (keeps default form compact & clutter-free)
-                if (!showNoteField) {
-                    Row(
-                        modifier = Modifier
-                            .clip(ShiftlyShapes.Chip)
-                            .clickable(role = Role.Button) {
-                                haptics.lightTick()
-                                showNoteField = true
-                            }
-                            .padding(horizontal = 2.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.Add,
-                            contentDescription = null,
-                            tint = colors.azureAccent,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Text(
-                            text = "Add note or account number",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.azureAccent
-                        )
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = showNoteField,
-                    enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(rememberReduceMotionEnabled()),
-                    exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(rememberReduceMotionEnabled())
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Note",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
-                            ),
-                            color = colors.textSecondary,
-                            modifier = Modifier.padding(horizontal = 2.dp)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 54.dp)
-                                .clip(ShiftlyShapes.Control)
-                                .background(flatFill, ShiftlyShapes.Control)
-                                .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
-                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                    availableCategories.chunked(3).forEach { rowCats ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (noteText.isEmpty()) {
-                                Text(
-                                    text = "Add note",
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontSize = 14.sp
-                                    ),
-                                    color = colors.textMuted
+                            rowCats.forEach { cat ->
+                                RecurringSelectChip(
+                                    label = categoryDisplayLabel(cat),
+                                    leadingIcon = categoryMaterialIcon(cat),
+                                    selected = category.equals(cat, ignoreCase = true),
+                                    onClick = {
+                                        haptics.lightTick()
+                                        category = cat
+                                    },
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
-                            BasicTextField(
-                                value = noteText,
-                                onValueChange = { noteText = it },
-                                singleLine = false,
-                                minLines = 1,
-                                maxLines = 3,
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        }
+                    }
+                }
+
+                // 4. Unified Note input field
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Note",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(horizontal = 2.dp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 54.dp)
+                            .clip(ShiftlyShapes.Control)
+                            .background(flatFill, ShiftlyShapes.Control)
+                            .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                    ) {
+                        if (noteText.isEmpty()) {
+                            Text(
+                                text = "Add note",
+                                style = MaterialTheme.typography.bodyMedium.copy(
                                     fontFamily = GoogleSansFontFamily,
-                                    fontSize = 14.sp,
-                                    color = colors.textPrimary
+                                    fontSize = 14.sp
                                 ),
-                                cursorBrush = SolidColor(colors.azureAccent),
-                                modifier = Modifier.fillMaxWidth()
+                                color = colors.textMuted
                             )
                         }
+                        BasicTextField(
+                            value = noteText,
+                            onValueChange = { noteText = it },
+                            singleLine = false,
+                            minLines = 1,
+                            maxLines = 3,
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontSize = 14.sp,
+                                color = colors.textPrimary
+                            ),
+                            cursorBrush = SolidColor(colors.azureAccent),
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }
@@ -874,6 +819,7 @@ private fun RecurringSelectChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     tabular: Boolean = false
 ) {
@@ -895,13 +841,13 @@ private fun RecurringSelectChip(
         label = "recurringChipIcon"
     )
     Row(
-        modifier = Modifier
+        modifier = modifier
             .defaultMinSize(minHeight = 38.dp)
             .clip(ShiftlyShapes.Chip)
             .background(color = chipBg, shape = ShiftlyShapes.Chip)
             .shiftlyPressClickable(role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (leadingIcon != null) {

@@ -349,44 +349,6 @@ internal fun LoanPaymentEditorBottomSheet(
             }
         }
 
-        // 1-tap quick-fill amount chips (Monthly / Full)
-        val hasQuickAmounts = (monthlyAmount != null && monthlyAmount > 0.004) ||
-            (remainingBalance != null && remainingBalance > 0.004)
-        if (hasQuickAmounts) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (monthlyAmount != null && monthlyAmount > 0.004) {
-                    val effectiveMonthly = remainingBalance?.let { minOf(monthlyAmount, it) } ?: monthlyAmount
-                    val isSelected = parsedAmount != null && kotlin.math.abs(parsedAmount - effectiveMonthly) < 0.01
-                    LoanQuickPill(
-                        label = "Monthly · ${formatHomeCurrency(cleanSymbol, effectiveMonthly)}",
-                        selected = isSelected,
-                        onClick = {
-                            haptics.lightTick()
-                            amountText = formatLoanEditable(effectiveMonthly)
-                        }
-                    )
-                }
-                if (remainingBalance != null && remainingBalance > 0.004 &&
-                    (monthlyAmount == null || remainingBalance > monthlyAmount + 0.01)
-                ) {
-                    val isSelected = parsedAmount != null && kotlin.math.abs(parsedAmount - remainingBalance) < 0.01
-                    LoanQuickPill(
-                        label = "Full · ${formatHomeCurrency(cleanSymbol, remainingBalance)}",
-                        selected = isSelected,
-                        onClick = {
-                            haptics.lightTick()
-                            amountText = formatLoanEditable(remainingBalance)
-                        }
-                    )
-                }
-            }
-        }
-
         // Clean grouped Date + Wallet card
         Column(
             modifier = Modifier

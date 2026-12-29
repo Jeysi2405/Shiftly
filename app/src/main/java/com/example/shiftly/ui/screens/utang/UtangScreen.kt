@@ -1391,7 +1391,7 @@ private fun AddEditIouSheet(
                     }
                 }
 
-                // 1-tap Due date quick chips
+                // Due date options filling the bottom sheet
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Due date",
@@ -1404,9 +1404,7 @@ private fun AddEditIouSheet(
                         modifier = Modifier.padding(horizontal = 2.dp)
                     )
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1416,47 +1414,21 @@ private fun AddEditIouSheet(
                             onClick = {
                                 haptics.lightTick()
                                 dueDateEpochDay = null
-                            }
+                            },
+                            modifier = Modifier.weight(1f)
                         )
-                        IouQuickChip(
-                            label = "In 7 days",
-                            selected = dueDateEpochDay == in7DaysEpoch,
-                            onClick = {
-                                haptics.lightTick()
-                                dueDateEpochDay = in7DaysEpoch
-                            }
-                        )
-                        IouQuickChip(
-                            label = "15th",
-                            selected = dueDateEpochDay == next15thEpoch,
-                            onClick = {
-                                haptics.lightTick()
-                                dueDateEpochDay = next15thEpoch
-                            }
-                        )
-                        IouQuickChip(
-                            label = "30th",
-                            selected = dueDateEpochDay == next30thEpoch,
-                            onClick = {
-                                haptics.lightTick()
-                                dueDateEpochDay = next30thEpoch
-                            }
-                        )
-                        val customLabel = if (isCustomDueDate) {
-                            dueDateEpochDay?.let {
-                                runCatching { LocalDate.ofEpochDay(it).format(shortDateFormatter) }.getOrNull()
-                            } ?: "Pick date"
-                        } else {
-                            "Pick date"
-                        }
+                        val customLabel = dueDateEpochDay?.let {
+                            runCatching { LocalDate.ofEpochDay(it).format(shortDateFormatter) }.getOrNull()
+                        } ?: "Pick date"
                         IouQuickChip(
                             label = customLabel,
                             leadingIcon = PhosphorIcons.CalendarToday,
-                            selected = isCustomDueDate,
+                            selected = dueDateEpochDay != null,
                             onClick = {
                                 haptics.lightTick()
                                 showDueDatePicker = true
-                            }
+                            },
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -1551,57 +1523,15 @@ private fun AddEditIouSheet(
                     }
                 }
 
-                // Collapsible optional note
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .clip(ShiftlyShapes.Chip)
-                            .shiftlyPressClickable(role = Role.Button) {
-                                haptics.lightTick()
-                                showNoteField = !showNoteField
-                            }
-                            .padding(horizontal = 2.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (showNoteField) PhosphorIcons.Remove else PhosphorIcons.Add,
-                            contentDescription = null,
-                            tint = colors.azureAccent,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Text(
-                            text = if (showNoteField) {
-                                "Hide note"
-                            } else if (noteText.isNotBlank()) {
-                                "Edit note"
-                            } else {
-                                "Add note"
-                            },
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.azureAccent
-                        )
-                    }
-
-                    AnimatedVisibility(
-                        visible = showNoteField,
-                        enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(rememberReduceMotionEnabled()),
-                        exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(rememberReduceMotionEnabled())
-                    ) {
-                        IouFlatInput(
-                            label = "Note",
-                            value = noteText,
-                            onValueChange = { noteText = it },
-                            placeholder = "What is this for?",
-                            fillColor = flatFill,
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
-                        )
-                    }
-                }
+                // Unified Note input field
+                IouFlatInput(
+                    label = "Note",
+                    value = noteText,
+                    onValueChange = { noteText = it },
+                    placeholder = "Add note",
+                    fillColor = flatFill,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+                )
             }
 
             Box(
@@ -1698,6 +1628,7 @@ private fun IouQuickChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null
 ) {
     val colors = ShiftlyColors.current
@@ -1719,14 +1650,14 @@ private fun IouQuickChip(
         label = "iouChipIcon"
     )
     Row(
-        modifier = Modifier
+        modifier = modifier
             .heightIn(min = 38.dp)
             .clip(shape)
             .background(bgColor, shape)
             .shiftlyPressClickable(role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
     ) {
         if (leadingIcon != null) {
             Icon(

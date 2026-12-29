@@ -1,8 +1,14 @@
 package com.example.shiftly.ui.screens.splitbill
 
 import android.content.Intent
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -82,6 +88,7 @@ import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -109,6 +116,7 @@ fun SplitBillScreen(
         onBack = onBack,
         listState = listState,
         onSelectMonthYear = { year, month -> viewModel.selectMonthYear(year, month) },
+        onClearMonthFilter = { viewModel.clearMonthFilter() },
         onOpenNewSplit = { showNewSplitSheet = true },
         onToggleParticipantPaid = { bill, participant ->
             haptics.lightTick()
@@ -372,22 +380,15 @@ fun SplitBillScreenContent(
     onShareBill: (SplitBillWithParticipants) -> Unit = {},
     onBack: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
-    onSelectMonthYear: (Int, Int) -> Unit = { _, _ -> }
+    onSelectMonthYear: (Int, Int) -> Unit = { _, _ -> },
+    onClearMonthFilter: () -> Unit = {}
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
-    val dayHeaderFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMMM d, yyyy", locale) }
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     var showMonthYearPicker by remember { mutableStateOf(false) }
-
-    val groupedByDay = remember(state.billsWithParticipants) {
-        state.billsWithParticipants
-            .groupBy { LocalDate.ofEpochDay(it.bill.dateEpochDay) }
-            .entries
-            .sortedByDescending { it.key }
-    }
 
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val backdropState = rememberShiftlyFrostedBackdropState()
@@ -430,88 +431,62 @@ fun SplitBillScreenContent(
                 )
             }
 
-            if (groupedByDay.isEmpty()) {
+            if (state.monthGroups.isEmpty()) {
                 item(key = "sheet_empty", contentType = "sheet_empty") {
                     Box(
-    modifier = Modifier
-        .animateItem(
-            fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
-            placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
-            fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
-        )
-        .fillMaxWidth()
-) {
+                        modifier = Modifier
+                            .animateItem(
+                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
+                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
+                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+                            )
+                            .fillMaxWidth()
+                    ) {
                         SplitBillEmptyCard(onAddSplit = onOpenNewSplit)
                     }
                 }
             } else {
-                item(key = "split_history_collapsible", contentType = "split_history") {
-                    var isHistoryExpanded by androidx.compose.runtime.saveable.rememberSaveable {
+                items(
+                    items = state.monthGroups,
+                    key = { group -> "split_month_${group.monthKey}" },
+                    contentType = { "split_month_group" }
+                ) { group ->
+                    val reduceMotionSplit = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                    var isMonthExpanded by androidx.compose.runtime.saveable.rememberSaveable(group.monthKey.toString()) {
                         mutableStateOf(true)
                     }
-                    val totalSplits = remember(groupedByDay) { groupedByDay.sumOf { it.value.size } }
-                    val reduceMotionSplit = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
-                            title = "Split history",
-                            countLabel = if (totalSplits == 1) "1 bill" else "$totalSplits bills",
-                            expanded = isHistoryExpanded,
-                            onToggle = { isHistoryExpanded = !isHistoryExpanded }
+                            title = group.headerLabel,
+                            countLabel = "${group.items.size}",
+                            countAtEnd = true,
+                            expanded = isMonthExpanded,
+                            onToggle = { isMonthExpanded = !isMonthExpanded }
                         )
                         androidx.compose.animation.AnimatedVisibility(
-                            visible = isHistoryExpanded,
+                            visible = isMonthExpanded,
                             enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionSplit),
                             exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionSplit)
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                groupedByDay.forEach { (date, dayBills) ->
-                                    val dayHeaderLabel = remember(date, dayHeaderFormatter) {
-                                        date.format(dayHeaderFormatter)
-                                    }
-                                    var isDayExpanded by androidx.compose.runtime.saveable.rememberSaveable(date.toEpochDay()) {
-                                        mutableStateOf(true)
-                                    }
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
-                                            title = dayHeaderLabel,
-                                            countLabel = "${dayBills.size}",
-                                            expanded = isDayExpanded,
-                                            onToggle = { isDayExpanded = !isDayExpanded }
-                                        )
-                                        androidx.compose.animation.AnimatedVisibility(
-                                            visible = isDayExpanded,
-                                            enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionSplit),
-                                            exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionSplit)
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                dayBills.forEach { billWithParticipants ->
-                                                    SplitBillLogItemCard(
-                                                        item = billWithParticipants,
-                                                        currencySymbol = state.currencySymbol,
-                                                        balancesHidden = state.balancesHidden,
-                                                        onToggleParticipantPaid = { participant ->
-                                                            onToggleParticipantPaid(billWithParticipants.bill, participant)
-                                                        },
-                                                        onRenameParticipant = onRenameParticipant,
-                                                        onShareBill = onShareBill,
-                                                        onDeleteBill = onDeleteBill
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
+                                group.items.forEach { billWithParticipants ->
+                                    SplitBillLogItemCard(
+                                        item = billWithParticipants,
+                                        currencySymbol = state.currencySymbol,
+                                        balancesHidden = state.balancesHidden,
+                                        onToggleParticipantPaid = { participant ->
+                                            onToggleParticipantPaid(billWithParticipants.bill, participant)
+                                        },
+                                        onRenameParticipant = onRenameParticipant,
+                                        onShareBill = onShareBill,
+                                        onDeleteBill = onDeleteBill
+                                    )
                                 }
                             }
                         }
@@ -528,19 +503,88 @@ fun SplitBillScreenContent(
             isScrolled = isScrolled,
             onBack = onBack,
             trailing = {
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        showMonthYearPicker = true
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.CalendarToday,
-                        contentDescription = "Select month and year",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(22.dp)
-                    )
+                val selectedMonth = state.selectedMonth
+                if (selectedMonth == null) {
+                    IconButton(
+                        onClick = {
+                            haptics.lightTick()
+                            showMonthYearPicker = true
+                        },
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.CalendarToday,
+                            contentDescription = "Select month and year",
+                            tint = colors.iconNeutral,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                } else {
+                    val monthChipLabel = remember(selectedMonth, locale) {
+                        selectedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .heightIn(min = 36.dp)
+                                .clip(CircleShape)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    showMonthYearPicker = true
+                                }
+                                .padding(horizontal = 8.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.CalendarToday,
+                                contentDescription = "Select month",
+                                tint = colors.azureAccent,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            AnimatedContent(
+                                targetState = monthChipLabel,
+                                transitionSpec = {
+                                    fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                                },
+                                label = "splitBillMonthFade"
+                            ) { labelText ->
+                                Text(
+                                    text = labelText,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = colors.azureAccent,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(colors.card, CircleShape)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    onClearMonthFilter()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Close,
+                                contentDescription = "Clear month filter",
+                                tint = colors.iconNeutral,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
                 }
             },
             modifier = Modifier.align(Alignment.TopCenter)
@@ -557,11 +601,16 @@ fun SplitBillScreenContent(
 
     if (showMonthYearPicker) {
         ShiftlyMonthYearPickerSheet(
-            selectedMonth = state.selectedMonth,
+            selectedMonth = state.selectedMonth ?: YearMonth.now(),
             availableYears = state.availableYears,
             onSelectMonthYear = { year, month ->
                 onSelectMonthYear(year, month)
                 showMonthYearPicker = false
+            },
+            onClearFilter = if (state.selectedMonth != null) {
+                onClearMonthFilter
+            } else {
+                null
             },
             onDismiss = { showMonthYearPicker = false }
         )

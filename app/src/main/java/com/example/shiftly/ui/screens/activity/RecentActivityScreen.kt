@@ -90,6 +90,7 @@ import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.navigation.QuickAddExpenseBottomSheet
 import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.screens.duties.ManualShiftBottomSheet
 import com.example.shiftly.ui.screens.expense.AddExpenseBottomSheet
@@ -248,7 +249,7 @@ fun RecentActivityScreen(
     }
 
     editingExpense?.let { existing ->
-        AddExpenseBottomSheet(
+        QuickAddExpenseBottomSheet(
             currencySymbol = state.currencySymbol,
             availableCategories = state.availableExpenseCategories,
             walletOptions = walletOptions,
@@ -269,12 +270,8 @@ fun RecentActivityScreen(
                 }
             },
             onDismiss = { editingExpense = null },
-            onSaveExpense = { title, amount, category, date, time, receiptPath, walletName ->
+            onSave = { title, amount, category, date, timestampMillis, receiptPath, walletName ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                val updatedMillis = date.atTime(time)
-                    .atZone(ZoneId.systemDefault())
-                    .toInstant()
-                    .toEpochMilli()
                 viewModel.updateExpense(
                     existing.copy(
                         title = title,
@@ -282,7 +279,7 @@ fun RecentActivityScreen(
                         category = category,
                         dateEpochDay = date.toEpochDay(),
                         receiptImagePath = receiptPath,
-                        createdAtMillis = updatedMillis,
+                        createdAtMillis = timestampMillis,
                         walletName = walletName
                     )
                 )

@@ -126,8 +126,21 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.18.3",
+            versionName = "4.19.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Used the Quick Add expense sheet for editing expenses across Expenses and Activity",
+                "Moved the detected PH holiday indicator directly below the shift sheet header label",
+                "Made option button rows fill the full bottom sheet width across the app",
+                "Removed quick preset and quick suggestion pills across the app",
+                "Removed hint text from 13th month and Fixed/Auto deductions sheets",
+                "Grouped Split Bill history into collapsible monthly sections",
+                "Unified Add note toggles directly into clean inline note input fields"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.18.3",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Removed hint text across Repeat shifts, Deposit payday, Edit card, Active loans, Recurring bills, Work shift, Expense categories, Default meal break, and Send feedback",
                 "Removed the pay comparison card below the calendar on the Work shift screen",
@@ -138,7 +151,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.17.6",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Unified the month and year selector across the app to match Quick Add's month and year picker",
                 "Removed the background fill behind the year and month text on month and year selectors",

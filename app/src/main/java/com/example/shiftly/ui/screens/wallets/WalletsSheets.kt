@@ -667,60 +667,6 @@ internal fun AddEditWalletSheet(
                     )
                 }
             } else {
-                // 1-tap quick wallet name presets when adding a new wallet
-                if (editingWallet == null) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        WALLET_NAME_SUGGESTIONS.forEach { preset ->
-                            val isSelected = nameText.trim().equals(preset, ignoreCase = true)
-                            val presetBrand = remember(preset) { BankBrandCatalog.match(preset) }
-                            Row(
-                                modifier = Modifier
-                                    .heightIn(min = 36.dp)
-                                    .clip(ShiftlyShapes.Chip)
-                                    .background(
-                                        if (isSelected) colors.azurePrimary else colors.inputSurface,
-                                        ShiftlyShapes.Chip
-                                    )
-                                    .shiftlyPressClickable(role = Role.Button) {
-                                        haptics.lightTick()
-                                        nameText = preset
-                                    }
-                                    .padding(
-                                        start = if (presetBrand != null) 8.dp else 12.dp,
-                                        end = 12.dp,
-                                        top = 7.dp,
-                                        bottom = 7.dp
-                                    ),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                if (presetBrand != null) {
-                                    BankBrandLogo(
-                                        bankName = preset,
-                                        size = 18.dp,
-                                        cornerRadius = 5.dp
-                                    )
-                                }
-                                Text(
-                                    text = preset,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                        fontSize = 13.sp
-                                    ),
-                                    color = if (isSelected) colors.onAccent else colors.textPrimary,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-                }
-
                 // Clean grouped wallet name + starting balance card
                 Column(
                     modifier = Modifier
@@ -733,7 +679,7 @@ internal fun AddEditWalletSheet(
                         label = "Wallet name",
                         value = nameText,
                         onValueChange = { nameText = it },
-                        placeholder = "e.g. Savings, BPI, ShopeePay",
+                        placeholder = "Wallet name",
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
                     )
 

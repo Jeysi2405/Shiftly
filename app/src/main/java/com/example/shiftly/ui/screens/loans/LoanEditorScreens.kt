@@ -742,41 +742,6 @@ private fun LoanEditorFormContent(
                         }
                     }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        LOAN_QUICK_TERMS.forEach { months ->
-                            val isSelected = parsedTerms == months
-                            Box(
-                                modifier = Modifier
-                                    .defaultMinSize(minWidth = 52.dp, minHeight = 36.dp)
-                                    .clip(ShiftlyShapes.Chip)
-                                    .background(
-                                        if (isSelected) colors.azurePrimary else colors.inputSurface,
-                                        ShiftlyShapes.Chip
-                                    )
-                                    .shiftlyPressClickable(role = Role.RadioButton) {
-                                        haptics.lightTick()
-                                        termsText = months.toString()
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "${months}m",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                        fontSize = 13.sp
-                                    ).tabular(),
-                                    color = if (isSelected) colors.onAccent else colors.textPrimary
-                                )
-                            }
-                        }
-                    }
                 }
             }
 
@@ -954,61 +919,13 @@ private fun LoanEditorFormContent(
                 }
             }
 
-            // Optional Note toggle & clean flat note field
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(ShiftlyShapes.Control)
-                    .background(colors.card, ShiftlyShapes.Control)
-                    .shiftlyPressClickable(role = Role.Button) {
-                        haptics.lightTick()
-                        showNoteField = !showNoteField
-                    }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (showNoteField) {
-                        "Hide note"
-                    } else if (noteText.isNotBlank()) {
-                        "Note added"
-                    } else {
-                        "+ Add note"
-                    },
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp
-                    ),
-                    color = if (noteText.isNotBlank() && !showNoteField) colors.azureAccent else colors.textSecondary
-                )
-                Icon(
-                    imageVector = PhosphorIcons.ArrowDown,
-                    contentDescription = null,
-                    tint = colors.textMuted,
-                    modifier = Modifier
-                        .size(16.dp)
-                        .graphicsLayer { rotationZ = if (showNoteField) 180f else 0f }
-                )
-            }
-
-            AnimatedVisibility(
-                visible = showNoteField,
-                enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(
-                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
-                ),
-                exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(
-                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
-                )
-            ) {
-                LoanMultilineNoteField(
-                    label = "Note",
-                    value = noteText,
-                    onValueChange = { noteText = it },
-                    placeholder = "Account number, reference ID, or lender..."
-                )
-            }
+            // Unified Note field
+            LoanMultilineNoteField(
+                label = "Note",
+                value = noteText,
+                onValueChange = { noteText = it },
+                placeholder = "Add note"
+            )
         }
 
         // Pinned Save Bar

@@ -563,18 +563,6 @@ fun PayrollTrackerScreen(
                                             ),
                                             color = colors.textPrimary
                                         )
-                                        Text(
-                                            text = if (isAutoMode) {
-                                                "Log shifts this month to auto-compute"
-                                            } else {
-                                                "Tap to add SSS, PhilHealth, Pag-IBIG, or tax"
-                                            },
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontSize = 12.sp
-                                            ),
-                                            color = colors.textMuted
-                                        )
                                     }
                                     Icon(
                                         imageVector = PhosphorIcons.ChevronRight,
@@ -939,25 +927,6 @@ private fun EditDeductionsBottomSheet(
                 ),
                 color = colors.textPrimary
             )
-            Text(
-                text = if (selectedMode == DeductionCalculationMode.AUTO_EARNINGS) {
-                    if (usingSample) {
-                        "Sample ${formatHomeCurrency(currencySymbol, liveTotal)}/mo at ${formatHomeCurrency(currencySymbol, 18_000.0)}/mo"
-                    } else {
-                        "Est. ${formatHomeCurrency(currencySymbol, liveTotal)}/mo"
-                    }
-                } else {
-                    "Total ${formatHomeCurrency(currencySymbol, liveTotal)}/mo"
-                },
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ).tabular(),
-                color = if (liveTotal > 0.004) colors.azureAccent else colors.textMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
 
         ShiftlySlidingSegmentedControl(
@@ -1046,99 +1015,31 @@ private fun EditDeductionsBottomSheet(
             ) {
                 DeductionToggleRow(
                     title = "SSS",
-                    subtitle = "5% employee share, ₱250–₱1,750",
+                    subtitle = "",
                     checked = includeSss,
                     onCheckedChange = { includeSss = it }
                 )
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
                 DeductionToggleRow(
                     title = "PhilHealth",
-                    subtitle = "2.5% basic pay, ₱250–₱2,500",
+                    subtitle = "",
                     checked = includePhilHealth,
                     onCheckedChange = { includePhilHealth = it }
                 )
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
                 DeductionToggleRow(
                     title = "Pag-IBIG",
-                    subtitle = "2% capped at ₱200/mo",
+                    subtitle = "",
                     checked = includePagIbig,
                     onCheckedChange = { includePagIbig = it }
                 )
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
                 DeductionToggleRow(
                     title = "Minimum wage / Tax-exempt",
-                    subtitle = "Exempt from BIR withholding tax",
+                    subtitle = "",
                     checked = isMinimumWageEarner,
                     onCheckedChange = { isMinimumWageEarner = it }
                 )
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(ShiftlyShapes.Card)
-                    .background(colors.inputSurface, ShiftlyShapes.Card)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = if (usingSample) {
-                        "Sample at ${formatHomeCurrency(currencySymbol, 18_000.0)}/mo"
-                    } else {
-                        "This month preview (${formatHomeCurrency(currencySymbol, currentMonthGross)})"
-                    },
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = colors.textSecondary
-                )
-                val previewParts = buildList {
-                    if (autoPreview.sss > 0.004) add("SSS ${formatHomeCurrency(currencySymbol, autoPreview.sss)}")
-                    if (autoPreview.philHealth > 0.004) add("PhilHealth ${formatHomeCurrency(currencySymbol, autoPreview.philHealth)}")
-                    if (autoPreview.pagIbig > 0.004) add("Pag-IBIG ${formatHomeCurrency(currencySymbol, autoPreview.pagIbig)}")
-                    if (autoPreview.withholdingTax > 0.004) add("Tax ${formatHomeCurrency(currencySymbol, autoPreview.withholdingTax)}")
-                    if (autoPreview.customAmount > 0.004) add("${draftConfig.customLabel} ${formatHomeCurrency(currencySymbol, autoPreview.customAmount)}")
-                }
-                if (previewParts.isNotEmpty()) {
-                    Text(
-                        text = previewParts.joinToString(" × "),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.sp
-                        ).tabular(),
-                        color = colors.textMuted
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (selectedSplit == DeductionCutoffSplit.SECOND_CUTOFF_ONLY) {
-                            "2nd cutoff: ${formatHomeCurrency(currencySymbol, autoPreview.secondCutoffDeduction)}"
-                        } else {
-                            "Per cutoff: ${formatHomeCurrency(currencySymbol, autoPreview.firstCutoffDeduction)}"
-                        },
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ).tabular(),
-                        color = colors.textSecondary
-                    )
-                    Text(
-                        text = "${formatHomeCurrency(currencySymbol, autoPreview.totalMonthly)}/mo",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
-                        ).tabular(),
-                        color = colors.azureAccent
-                    )
-                }
             }
         }
 
@@ -1150,7 +1051,7 @@ private fun EditDeductionsBottomSheet(
                 label = "Custom label",
                 value = customLabelText,
                 onValueChange = { customLabelText = it },
-                placeholder = "e.g. Union",
+                placeholder = "Label",
                 modifier = Modifier.weight(1f)
             )
             ShiftlyFormTextField(
@@ -1212,16 +1113,18 @@ private fun DeductionToggleRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontSize = 11.sp
-                ),
-                color = colors.textMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontSize = 11.sp
+                    ),
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
         ShiftlyIosSwitch(
             checked = checked,

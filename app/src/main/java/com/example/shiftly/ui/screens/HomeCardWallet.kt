@@ -1338,53 +1338,6 @@ internal fun AddEditBankCardSheet(
                             }
                         }
 
-                        // Quick-pick popular banks with updated logos
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            BankBrandCatalog.popularQuickPicks.forEach { brand ->
-                                val isPicked = matchedBrand?.id == brand.id
-                                Row(
-                                    modifier = Modifier
-                                        .heightIn(min = 38.dp)
-                                        .clip(ShiftlyShapes.Chip)
-                                        .background(
-                                            if (isPicked) colors.navActivePillFill else colors.card,
-                                            ShiftlyShapes.Chip
-                                        )
-                                        .shiftlyPressClickable(role = Role.Button) {
-                                            haptics.lightTick()
-                                            bankName = brand.displayName
-                                            cardStyle = brand.defaultCardStyle()
-                                            lastAppliedBrandId = brand.id
-                                        }
-                                        .padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
-                                ) {
-                                    BankBrandLogo(
-                                        bankName = brand.displayName,
-                                        size = 20.dp,
-                                        cornerRadius = 5.dp
-                                    )
-                                    Text(
-                                        text = brand.displayName,
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = if (isPicked) FontWeight.SemiBold else FontWeight.Medium,
-                                            fontSize = 12.5.sp
-                                        ),
-                                        color = if (isPicked) colors.azureAccent else colors.textPrimary,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-
                         // Group 1: Essentials (Bank or wallet + Balance)
                         Column(
                             modifier = Modifier

@@ -448,6 +448,23 @@ internal fun QuickShiftFormContent(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        if (detectedHoliday != null) {
+            val holidayRateLabel = if (detectedHoliday.dayType == DayType.REGULAR_HOLIDAY) "200%" else "130%"
+            Text(
+                text = "PH Holiday · ${detectedHoliday.name} ($holidayRateLabel)",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp
+                ),
+                color = colors.azureAccent,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp)
+            )
+        }
+
         // 1. Shift hours buttons filling the full bottom sheet width
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -539,19 +556,6 @@ internal fun QuickShiftFormContent(
                     modifier = Modifier.weight(1f)
                 )
             }
-            if (detectedHoliday != null) {
-                val holidayRateLabel = if (detectedHoliday.dayType == DayType.REGULAR_HOLIDAY) "200%" else "130%"
-                Text(
-                    text = "PH Holiday × ${detectedHoliday.name} ($holidayRateLabel)",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.azureAccent,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-            }
         }
 
         // 3. Clearly labeled Details card (Day type, collapsible Meal break, collapsible Note & workday cost)
@@ -623,52 +627,33 @@ internal fun QuickShiftFormContent(
                     }
                 }
                 QuickAddDetailDivider()
-                QuickAddDetailRow(
-                    icon = PhosphorIcons.Edit,
-                    label = "Note & workday cost",
-                    value = when {
-                        showExtraFields -> "Hide"
-                        hasOptionalData -> "Added"
-                        else -> "Optional"
-                    },
-                    valueColor = if (hasOptionalData) colors.azureAccent else colors.textMuted,
-                    trailingIcon = PhosphorIcons.ArrowDown,
-                    trailingIconRotation = extraFieldsChevronRotation,
-                    onClick = { showExtraFields = !showExtraFields }
-                )
-                AnimatedVisibility(
-                    visible = showExtraFields,
-                    enter = ShiftlyMotion.expandEnter(reduceMotionShift),
-                    exit = ShiftlyMotion.shrinkExit(reduceMotionShift)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        ShiftlyFormTextField(
-                            label = "Shift note",
-                            value = shiftNote,
-                            onValueChange = { shiftNote = it },
-                            placeholder = "Optional",
-                            capitalization = KeyboardCapitalization.Sentences,
-                            containerColor = colors.card,
-                            modifier = Modifier.weight(1f)
-                        )
-                        ShiftlyFormTextField(
-                            label = "Workday cost",
-                            value = workdayCostText,
-                            onValueChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
-                            placeholder = "0",
-                            leadingPrefix = currencySymbol,
-                            keyboardType = KeyboardType.Decimal,
-                            isTabular = true,
-                            containerColor = colors.card,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    ShiftlyFormTextField(
+                        label = "Note",
+                        value = shiftNote,
+                        onValueChange = { shiftNote = it },
+                        placeholder = "Add note",
+                        capitalization = KeyboardCapitalization.Sentences,
+                        containerColor = colors.card,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ShiftlyFormTextField(
+                        label = "Workday cost",
+                        value = workdayCostText,
+                        onValueChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+                        placeholder = "0",
+                        leadingPrefix = currencySymbol,
+                        keyboardType = KeyboardType.Decimal,
+                        isTabular = true,
+                        containerColor = colors.card,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }

@@ -1185,6 +1185,8 @@ internal fun QuickAddExpenseBottomSheet(
     walletOptions: List<QuickAddWalletOption>,
     onAddWallet: () -> Unit,
     onAddCustomCategory: ((String) -> Unit)? = null,
+    editingExpense: ExpenseEntity? = null,
+    onDelete: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onSave: (title: String, amount: Double, category: String, date: LocalDate, timestampMillis: Long, receiptPath: String?, walletName: String) -> Unit
 ) {
@@ -1237,8 +1239,28 @@ internal fun QuickAddExpenseBottomSheet(
                 }
 
                 ShiftlySheetHeader(
-                    title = "Add expense",
-                    modifier = Modifier.padding(horizontal = 20.dp)
+                    title = if (editingExpense != null) "Edit expense" else "Add expense",
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                    trailingContent = if (editingExpense != null && onDelete != null) {
+                        {
+                            IconButton(
+                                onClick = {
+                                    haptics.lightTick()
+                                    onDelete()
+                                },
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Delete,
+                                    contentDescription = "Delete expense",
+                                    tint = colors.iconNeutral,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    } else {
+                        null
+                    }
                 )
 
                 QuickExpenseFormContent(
@@ -1250,6 +1272,7 @@ internal fun QuickAddExpenseBottomSheet(
                         onAddWallet()
                     },
                     onAddCustomCategory = onAddCustomCategory,
+                    editingExpense = editingExpense,
                     onChildPickerVisibleChange = { hasChildPickerOpen = it },
                     onSave = { title, amount, category, date, timestampMillis, receiptPath, walletName ->
                         onSave(title, amount, category, date, timestampMillis, receiptPath, walletName)
@@ -1269,6 +1292,7 @@ internal fun QuickExpenseFormContent(
     walletOptions: List<QuickAddWalletOption>,
     onAddWallet: () -> Unit,
     onAddCustomCategory: ((String) -> Unit)? = null,
+    editingExpense: ExpenseEntity? = null,
     onChildPickerVisibleChange: (Boolean) -> Unit = {},
     onSave: (title: String, amount: Double, category: String, date: LocalDate, timestampMillis: Long, receiptPath: String?, walletName: String) -> Unit
 ) {
@@ -1279,24 +1303,46 @@ internal fun QuickExpenseFormContent(
     val shortDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
     val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("h:mm a", locale) }
     val zone = remember { ZoneId.systemDefault() }
-    val categoryOptions = remember(availableCategories) {
-        availableCategories.ifEmpty { ExpenseViewModel.EXPENSE_CATEGORIES }
+    val categoryOptions = remember(availableCategories, editingExpense?.category) {
+        val base = availableCategories.ifEmpty { ExpenseViewModel.EXPENSE_CATEGORIES }
+        val existingCat = editingExpense?.category?.trim().orEmpty()
+        if (existingCat.isNotEmpty() && base.none { it.equals(existingCat, ignoreCase = true) }) {
+            base + existingCat
+        } else {
+            base
+        }
     }
     val scope = rememberCoroutineScope()
     val amountFocusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(Unit) {
-        delay(120L)
-        runCatching { amountFocusRequester.requestFocus() }
+    LaunchedEffect(editingExpense?.id) {
+        if (editingExpense == null) {
+            delay(120L)
+            runCatching { amountFocusRequester.requestFocus() }
+        }
     }
 
-    var amountText by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var selectedCategory by remember(categoryOptions) {
-        mutableStateOf(categoryOptions.firstOrNull() ?: "Food")
+    var amountText by remember(editingExpense?.id) {
+        mutableStateOf(
+            editingExpense?.let { ShiftlyFormatters.formatEditableDecimal(it.amount) }.orEmpty()
+        )
     }
-    var selectedWalletKey by remember {
-        mutableStateOf(walletOptions.firstOrNull()?.key ?: "Cash In Hand")
+    var description by remember(editingExpense?.id) {
+        mutableStateOf(editingExpense?.title.orEmpty())
+    }
+    var selectedCategory by remember(editingExpense?.id, categoryOptions) {
+        mutableStateOf(
+            editingExpense?.category?.takeIf { it.isNotBlank() }
+                ?: categoryOptions.firstOrNull()
+                ?: "Food"
+        )
+    }
+    var selectedWalletKey by remember(editingExpense?.id) {
+        mutableStateOf(
+            editingExpense?.walletName?.takeIf { it.isNotBlank() }
+                ?: walletOptions.firstOrNull()?.key
+                ?: "Cash In Hand"
+        )
     }
     LaunchedEffect(walletOptions) {
         if (walletOptions.isNotEmpty() && walletOptions.none { it.key.equals(selectedWalletKey, ignoreCase = true) }) {
@@ -1306,9 +1352,21 @@ internal fun QuickExpenseFormContent(
     val selectedWalletOption = remember(walletOptions, selectedWalletKey) {
         walletOptions.firstOrNull { it.key.equals(selectedWalletKey, ignoreCase = true) } ?: walletOptions.firstOrNull()
     }
-    var selectedDate by remember { mutableStateOf(LocalDate.now()) }
-    var selectedTime by remember { mutableStateOf(LocalTime.now()) }
-    var savedReceiptPath by remember { mutableStateOf<String?>(null) }
+    var selectedDate by remember(editingExpense?.id) {
+        mutableStateOf(
+            editingExpense?.let { LocalDate.ofEpochDay(it.dateEpochDay) } ?: LocalDate.now()
+        )
+    }
+    var selectedTime by remember(editingExpense?.id) {
+        mutableStateOf(
+            editingExpense?.createdAtMillis?.takeIf { it > 0L }?.let { millis ->
+                java.time.Instant.ofEpochMilli(millis).atZone(zone).toLocalTime()
+            } ?: LocalTime.now()
+        )
+    }
+    var savedReceiptPath by remember(editingExpense?.id) {
+        mutableStateOf(editingExpense?.receiptImagePath)
+    }
     var pendingCameraFile by remember { mutableStateOf<File?>(null) }
     var isProcessingCameraPhoto by remember { mutableStateOf(false) }
 
@@ -1450,7 +1508,7 @@ internal fun QuickExpenseFormContent(
                             Box(contentAlignment = Alignment.CenterStart) {
                                 if (description.isEmpty()) {
                                     Text(
-                                        text = "What was this for? (optional)",
+                                        text = "Add note",
                                         style = noteStyle.copy(
                                             fontWeight = FontWeight.Normal,
                                             color = colors.textMuted
@@ -1484,33 +1542,42 @@ internal fun QuickExpenseFormContent(
             }
         )
 
-        // 2. Category picker
+        // 2. Category picker filling the full bottom sheet width
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                categoryOptions.forEach { category ->
-                    QuickAddSelectChip(
-                        label = categoryDisplayLabel(category),
-                        leadingIcon = categoryMaterialIcon(category),
-                        selected = selectedCategory.equals(category, ignoreCase = true),
-                        onClick = { selectedCategory = category }
-                    )
+            val allCategoryTiles = remember(categoryOptions, onAddCustomCategory) {
+                buildList {
+                    categoryOptions.forEach { add(it as String?) }
+                    if (onAddCustomCategory != null) add(null)
                 }
-                if (onAddCustomCategory != null) {
-                    QuickAddSelectChip(
-                        label = if (showNewCategoryInput) "Cancel" else "New",
-                        leadingIcon = if (showNewCategoryInput) PhosphorIcons.Close else PhosphorIcons.Add,
-                        selected = showNewCategoryInput,
-                        onClick = { showNewCategoryInput = !showNewCategoryInput }
-                    )
+            }
+            allCategoryTiles.chunked(3).forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    rowItems.forEach { category ->
+                        if (category != null) {
+                            QuickAddSelectChip(
+                                label = categoryDisplayLabel(category),
+                                leadingIcon = categoryMaterialIcon(category),
+                                selected = selectedCategory.equals(category, ignoreCase = true),
+                                onClick = { selectedCategory = category },
+                                modifier = Modifier.weight(1f)
+                            )
+                        } else {
+                            QuickAddSelectChip(
+                                label = if (showNewCategoryInput) "Cancel" else "New",
+                                leadingIcon = if (showNewCategoryInput) PhosphorIcons.Close else PhosphorIcons.Add,
+                                selected = showNewCategoryInput,
+                                onClick = { showNewCategoryInput = !showNewCategoryInput },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                 }
             }
 
@@ -1531,7 +1598,7 @@ internal fun QuickExpenseFormContent(
                         label = "New category name",
                         value = newCategoryDraft,
                         onValueChange = { if (it.length <= 24) newCategoryDraft = it },
-                        placeholder = "e.g. Coffee, Pets",
+                        placeholder = "Category name",
                         capitalization = KeyboardCapitalization.Words,
                         modifier = Modifier.weight(1f)
                     )
@@ -1759,7 +1826,7 @@ internal fun QuickExpenseFormContent(
                     )
             ) {
                 ShiftlyBlueSaveButton(
-                    text = saveLabel,
+                    text = if (editingExpense != null) "Save changes" else saveLabel,
                     enabled = canSubmit,
                     onClick = {
                         if (canSubmit) {
@@ -1935,21 +2002,27 @@ private fun QuickLoanFormContent(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // 1. Loan picker when multiple active loans exist
+            // 1. Loan picker filling the full bottom sheet width when multiple active loans exist
             if (activeLoans.size > 1) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    activeLoans.forEach { loanItem ->
-                        QuickAddSelectChip(
-                            label = loanItem.name,
-                            selected = loanItem.id == selectedLoan?.id,
-                            onClick = { selectedLoanId = loanItem.id }
-                        )
+                    activeLoans.chunked(2).forEach { rowLoans ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            rowLoans.forEach { loanItem ->
+                                QuickAddSelectChip(
+                                    label = loanItem.name,
+                                    selected = loanItem.id == selectedLoan?.id,
+                                    onClick = { selectedLoanId = loanItem.id },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1960,7 +2033,7 @@ private fun QuickLoanFormContent(
                 val headerHint = if (isOverRemaining) {
                     "Exceeds ${formatHomeCurrency(currencySymbol, loanItem.remainingBalance)}"
                 } else {
-                    "Left ${formatHomeCurrency(currencySymbol, loanItem.remainingBalance)} × $cleanDueLabel"
+                    "Left ${formatHomeCurrency(currencySymbol, loanItem.remainingBalance)} · $cleanDueLabel"
                 }
 
                 // 2. Hero Payment Amount card
@@ -1975,32 +2048,6 @@ private fun QuickLoanFormContent(
                     trailingHintColor = if (isOverRemaining || isOverdue) colors.coralTextOnSurface else colors.textSecondary,
                     isError = isOverRemaining
                 )
-
-                // 3. Quick Amount presets
-                val hasFullOption = loanItem.remainingBalance > loanItem.suggestedPayment + 0.01
-                if (hasFullOption) {
-                    val monthlyFormatted = ShiftlyFormatters.formatEditableDecimal(loanItem.suggestedPayment)
-                    val fullFormatted = ShiftlyFormatters.formatEditableDecimal(loanItem.remainingBalance)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        QuickAddSelectChip(
-                            label = "Monthly pay",
-                            subtitle = formatHomeCurrency(currencySymbol, loanItem.suggestedPayment),
-                            selected = amountText == monthlyFormatted,
-                            onClick = { amountText = monthlyFormatted },
-                            modifier = Modifier.weight(1f)
-                        )
-                        QuickAddSelectChip(
-                            label = "Pay in full",
-                            subtitle = formatHomeCurrency(currencySymbol, loanItem.remainingBalance),
-                            selected = amountText == fullFormatted,
-                            onClick = { amountText = fullFormatted },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
             }
 
             // 4. Payment details card

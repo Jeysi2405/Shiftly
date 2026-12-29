@@ -596,36 +596,6 @@ fun SettingsShiftReminderTimeSheet(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = "Quick presets",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ),
-                color = colors.textSecondary
-            )
-            QUICK_REMINDER_PRESETS.chunked(3).forEach { rowPresets ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    rowPresets.forEach { (h, m) ->
-                        SettingsSelectableChip(
-                            label = formatReminderTime(h, m),
-                            selected = pickedHour == h && pickedMinute == m,
-                            onClick = {
-                                pickedHour = h
-                                pickedMinute = m
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-        }
-
         ShiftlyBlueSaveButton(
             text = "Save reminder time",
             onClick = {
@@ -858,34 +828,6 @@ fun SettingsDefaultBreakSheet(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = "Quick pick",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp
-                ),
-                color = colors.textSecondary,
-                modifier = Modifier.padding(horizontal = 2.dp)
-            )
-            QUICK_BREAK_PRESETS.chunked(3).forEach { rowPresets ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    rowPresets.forEach { preset ->
-                        SettingsSelectableChip(
-                            label = formatBreakChipLabel(preset),
-                            selected = minutes == preset,
-                            onClick = { applyMinutes(preset) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-        }
-
         ShiftlyBlueSaveButton(
             text = "Save",
             onClick = {
@@ -1095,67 +1037,6 @@ fun SettingsCustomCategoriesSheet(
                                                 fontSize = 14.sp
                                             )
                                         )
-                                    }
-                                }
-
-                                AnimatedVisibility(
-                                    visible = availableSuggestions.isNotEmpty(),
-                                    enter = ShiftlyMotion.expandEnter(reduceMotion),
-                                    exit = ShiftlyMotion.shrinkExit(reduceMotion)
-                                ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(1.dp)
-                                                .background(colors.divider)
-                                        )
-                                        Text(
-                                            text = "Quick add",
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.Medium,
-                                                fontSize = 12.sp
-                                            ),
-                                            color = colors.textMuted
-                                        )
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .horizontalScroll(rememberScrollState()),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            availableSuggestions.forEach { suggestion ->
-                                                Row(
-                                                    modifier = Modifier
-                                                        .clip(CircleShape)
-                                                        .background(colors.inputSurface, CircleShape)
-                                                        .shiftlyPressClickable(role = Role.Button) {
-                                                            haptics.lightTick()
-                                                            onAddCategory(suggestion)
-                                                        }
-                                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = PhosphorIcons.Add,
-                                                        contentDescription = null,
-                                                        tint = colors.azureAccent,
-                                                        modifier = Modifier.size(13.dp)
-                                                    )
-                                                    Text(
-                                                        text = suggestion,
-                                                        style = MaterialTheme.typography.labelMedium.copy(
-                                                            fontFamily = GoogleSansFontFamily,
-                                                            fontWeight = FontWeight.Medium,
-                                                            fontSize = 12.sp
-                                                        ),
-                                                        color = colors.textPrimary
-                                                    )
-                                                }
-                                            }
-                                        }
                                     }
                                 }
                             }

@@ -180,41 +180,57 @@ fun BulkLogShiftsBottomSheet(
                 )
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            val allTimeOptions = remember(availablePresets, startHour, startMinute, endHour, endMinute, compactTimeRange) {
+                buildList {
+                    availablePresets.forEach { add(it as ShiftTimePreset?) }
+                    add(null)
+                }
+            }
+            val isCustom = availablePresets.none {
+                it.startHour24 == startHour && it.startMinute == startMinute &&
+                    it.endHour24 == endHour && it.endMinute == endMinute
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                availablePresets.forEach { preset ->
-                    val isMatched = preset.startHour24 == startHour &&
-                        preset.startMinute == startMinute &&
-                        preset.endHour24 == endHour &&
-                        preset.endMinute == endMinute
-                    BulkSelectPill(
-                        label = preset.label,
-                        selected = isMatched,
-                        onClick = {
-                            haptics.lightTick()
-                            startHour = preset.startHour24
-                            startMinute = preset.startMinute
-                            endHour = preset.endHour24
-                            endMinute = preset.endMinute
+                allTimeOptions.chunked(2).forEach { rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowItems.forEach { preset ->
+                            if (preset != null) {
+                                val isMatched = preset.startHour24 == startHour &&
+                                    preset.startMinute == startMinute &&
+                                    preset.endHour24 == endHour &&
+                                    preset.endMinute == endMinute
+                                BulkSelectPill(
+                                    label = preset.label,
+                                    selected = isMatched,
+                                    onClick = {
+                                        haptics.lightTick()
+                                        startHour = preset.startHour24
+                                        startMinute = preset.startMinute
+                                        endHour = preset.endHour24
+                                        endMinute = preset.endMinute
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            } else {
+                                BulkSelectPill(
+                                    label = compactTimeRange,
+                                    selected = isCustom,
+                                    onClick = {
+                                        haptics.lightTick()
+                                        showTimeDialog = true
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
-                    )
-                }
-                val isCustom = availablePresets.none {
-                    it.startHour24 == startHour && it.startMinute == startMinute &&
-                        it.endHour24 == endHour && it.endMinute == endMinute
-                }
-                BulkSelectPill(
-                    label = compactTimeRange,
-                    selected = isCustom,
-                    onClick = {
-                        haptics.lightTick()
-                        showTimeDialog = true
                     }
-                )
+                }
             }
         }
 
@@ -295,47 +311,6 @@ fun BulkLogShiftsBottomSheet(
                             .padding(horizontal = 4.dp, vertical = 2.dp)
                     )
                 }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                BulkSelectPill(
-                    label = "This week (M–F)",
-                    selected = false,
-                    onClick = {
-                        haptics.lightTick()
-                        selectedDates = (0..4)
-                            .map { thisMonday.plusDays(it.toLong()) }
-                            .filter { it.toEpochDay() !in loggedEpochDays }
-                            .toSet()
-                    }
-                )
-                BulkSelectPill(
-                    label = "Next week (M–F)",
-                    selected = false,
-                    onClick = {
-                        haptics.lightTick()
-                        selectedDates = (7..11)
-                            .map { thisMonday.plusDays(it.toLong()) }
-                            .filter { it.toEpochDay() !in loggedEpochDays }
-                            .toSet()
-                    }
-                )
-                BulkSelectPill(
-                    label = "Unlogged M–F",
-                    selected = false,
-                    onClick = {
-                        haptics.lightTick()
-                        selectedDates = (0..4)
-                            .map { thisMonday.plusDays(it.toLong()) }
-                            .filter { it.toEpochDay() !in loggedEpochDays }
-                            .toSet()
-                    }
-                )
             }
 
             // 2-week calendar rows (Mon..Sun x 2)
