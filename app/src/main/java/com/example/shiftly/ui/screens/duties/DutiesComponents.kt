@@ -159,29 +159,12 @@ fun TimeBreakdownCard(
     val dividerColor = colors.divider
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .shiftlyCard(ShiftlyShapes.Card)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(
-            text = "$monthLabel summary",
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp
-            ),
-            color = colors.textSecondary,
-            modifier = Modifier
-                .padding(horizontal = 4.dp)
-                .semantics { heading() }
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlyCard(ShiftlyShapes.Card)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val heroStyle = MaterialTheme.typography.displaySmall.copy(
                     fontFamily = GoogleSansFontFamily,
@@ -422,7 +405,6 @@ fun TimeBreakdownCard(
                 )
             }
         }
-    }
 }
 
 @Composable
@@ -471,25 +453,6 @@ fun CutoffSalaryIncomeCard(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = if (showNetAfterDeductions) "Cutoff net pay" else "Cutoff pay",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
-                ),
-                color = colors.textSecondary,
-                modifier = Modifier.semantics { heading() }
-            )
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -853,62 +816,6 @@ fun PayComparisonVarianceCard(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Actual vs. estimated",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
-                ),
-                color = colors.textSecondary,
-                modifier = Modifier.semantics { heading() }
-            )
-            if (summary.depositedCount > 0) {
-                val (pillBg, pillFg, pillText) = when (summary.overallStatus) {
-                    PayVarianceStatus.POSITIVE -> Triple(
-                        colors.mintContainer,
-                        colors.mintTextOnSurface,
-                        if (balancesHidden) "+$currencySymbol ××××" else "+${formatHomeCurrency(currencySymbol, summary.totalVariance ?: 0.0)}"
-                    )
-                    PayVarianceStatus.NEGATIVE -> Triple(
-                        colors.coralContainer,
-                        colors.coralTextOnSurface,
-                        if (balancesHidden) "-$currencySymbol ××××" else "-${formatHomeCurrency(currencySymbol, abs(summary.totalVariance ?: 0.0))}"
-                    )
-                    else -> Triple(
-                        colors.inputSurface,
-                        colors.textSecondary,
-                        "Exact"
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(pillBg, CircleShape)
-                        .padding(horizontal = 9.dp, vertical = 3.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = pillText,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.5.sp
-                        ).tabular(),
-                        color = pillFg,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1447,36 +1354,6 @@ fun ShiftCalendarCard(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Shift calendar",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
-                ),
-                color = colors.textSecondary,
-                modifier = Modifier.semantics { heading() }
-            )
-            if (monthLoggedCount > 0) {
-                Text(
-                    text = if (monthLoggedCount == 1) "1 shift" else "$monthLoggedCount shifts",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = colors.textMuted
-                )
-            }
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()

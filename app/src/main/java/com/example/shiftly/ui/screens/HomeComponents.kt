@@ -134,6 +134,7 @@ import java.text.DecimalFormatSymbols
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -162,6 +163,7 @@ internal fun Modifier.homeFlatSurface(
     backgroundColor: Color = ShiftlyColors.current.card
 ): Modifier {
     return this
+        .shiftlyLightCardElevation(shape = shape)
         .clip(shape)
         .background(backgroundColor, shape)
         .shiftlyCardDepthOutline(shape = shape, variant = ShiftlyOutlineVariant.CARD)
@@ -178,16 +180,27 @@ fun Modifier.smokedGlassSheet(
     .background(ShiftlyColors.current.sheetSurface, shape)
 
 /**
- * Kept as a flat no-op so all cards stay clean, flat, and shadowless in both Light and Dark themes.
+ * Soft, refined ambient shadow applied around cards and grouped sections in Light mode only.
  */
 @Composable
 fun Modifier.shiftlyLightCardElevation(
     shape: Shape = ShiftlyShapes.Card,
-    elevation: Dp = 0.dp
-): Modifier = this
+    elevation: Dp = 8.dp
+): Modifier {
+    val colors = ShiftlyColors.current
+    if (colors.isDark) return this
+    val resolvedElevation = if (elevation > 0.dp) elevation else 8.dp
+    return this.shadow(
+        elevation = resolvedElevation,
+        shape = shape,
+        clip = false,
+        ambientColor = Color(0xFF1A2233).copy(alpha = 0.08f),
+        spotColor = Color(0xFF1A2233).copy(alpha = 0.14f)
+    )
+}
 
 /**
- * Flat themed surface card with a crisp uniform thin outline and zero drop shadow.
+ * Flat themed surface card with a crisp uniform thin outline and light-mode elevation shadow.
  */
 @Composable
 fun Modifier.oledFlatSurface(
@@ -204,6 +217,13 @@ fun Modifier.oledFlatSurface(
         ShiftlyOutlineVariant.INPUT
     }
     return this
+        .then(
+            if (backgroundColor == colors.card) {
+                Modifier.shiftlyLightCardElevation(shape = shape)
+            } else {
+                Modifier
+            }
+        )
         .clip(shape)
         .background(backgroundColor, shape)
         .then(
@@ -345,36 +365,6 @@ fun HomeAppBarHeader(
                     HomeTopBarUpdatePill(
                         updateState = updateState,
                         onClick = onUpdateClick
-                    )
-                }
-            }
-
-            if (onToggleBalancesHidden != null) {
-                val eyeInteraction = remember { MutableInteractionSource() }
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .iconTapScale(eyeInteraction)
-                        .clickable(
-                            interactionSource = eyeInteraction,
-                            indication = null,
-                            role = Role.Button
-                        ) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onToggleBalancesHidden()
-                        }
-                        .semantics {
-                            contentDescription = if (balancesHidden) "Show balances" else "Hide balances"
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    ShiftlyAnimatedIcon(
-                        imageVector = if (balancesHidden) PhosphorIcons.EyeOff else PhosphorIcons.Eye,
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        triggerKey = balancesHidden,
-                        animateOnMount = true,
-                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -555,34 +545,6 @@ fun HomeCashFlowHeroCard(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Cash flow",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp
-                ),
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() }
-            )
-            if (onViewClick != null) {
-                HomeCardViewPill(
-                    onClick = onViewClick,
-                    contentDescription = "View Cash Flow"
-                )
-            }
-        }
-
         var cashFlowBounds by remember { mutableStateOf<Rect?>(null) }
         Column(
             modifier = Modifier
@@ -766,6 +728,8 @@ fun HomePayAndLoansRow(
     onPayClick: () -> Unit,
     onLoansClick: () -> Unit,
     modifier: Modifier = Modifier,
+    currentMonth: YearMonth = YearMonth.now(),
+    currentMonthShiftDays: Set<Int> = emptySet(),
     onPayClickWithBounds: ((Rect) -> Unit)? = null,
     onLoansClickWithBounds: ((Rect) -> Unit)? = null
 ) {
@@ -784,45 +748,30 @@ fun HomePayAndLoansRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Pay card with outside top-left label
+        // Pay card with mini current-month shift calendar
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = "Pay",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp
-                ),
-                color = colors.textSecondary,
-                maxLines = 1,
-                modifier = Modifier
-                    .padding(horizontal = 4.dp)
-                    .semantics { heading() }
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onGloballyPositioned { payCardBounds = it.boundsInRoot() }
-                    .homeFlatSurface(
-                        shape = HomeFlatCardShape,
-                        backgroundColor = colors.card
-                    )
-                    .shiftlyPressClickable(role = Role.Button) {
-                        val b = payCardBounds
-                        if (b != null && onPayClickWithBounds != null) {
-                            onPayClickWithBounds(b)
-                        } else {
-                            onPayClick()
-                        }
+            modifier = Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { payCardBounds = it.boundsInRoot() }
+                .homeFlatSurface(
+                    shape = HomeFlatCardShape,
+                    backgroundColor = colors.card
+                )
+                .shiftlyPressClickable(role = Role.Button) {
+                    val b = payCardBounds
+                    if (b != null && onPayClickWithBounds != null) {
+                        onPayClickWithBounds(b)
+                    } else {
+                        onPayClick()
                     }
-                    .padding(16.dp),
+                }
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -859,28 +808,22 @@ fun HomePayAndLoansRow(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-        }
 
-        // Loans card with outside top-left label
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = "Loans",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp
-                ),
-                color = colors.textSecondary,
-                maxLines = 1,
+            Box(
                 modifier = Modifier
-                    .padding(horizontal = 4.dp)
-                    .semantics { heading() }
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.divider)
             )
 
+            HomeMiniShiftCalendar(
+                month = currentMonth,
+                loggedDays = currentMonthShiftDays
+            )
+        }
+
+        // Only display Loans card when there is at least one active loan
+        if (topLoan != null) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -899,95 +842,200 @@ fun HomePayAndLoansRow(
                     }
                     .padding(16.dp)
             ) {
-                if (topLoan != null) {
-                    val monthly = if (topLoan.monthlyInstallment > 0.0) {
-                        topLoan.monthlyInstallment
-                    } else {
-                        topLoan.suggestedPayment
-                    }
-                    val isOverdue = topLoan.dueStatus == LoanDueStatus.OVERDUE
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = topLoan.name,
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp,
-                                lineHeight = 22.sp,
-                                letterSpacing = (-0.2).sp
-                            ),
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f).padding(end = 12.dp)
-                        )
-                        Text(
-                            text = if (balancesHidden) {
-                                "$currencySymbol ×××/mo"
-                            } else {
-                                "${formatHomeCurrency(currencySymbol, monthly)}/mo"
-                            },
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = if (isOverdue) colors.coralTextOnSurface else colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
+                val monthly = if (topLoan.monthlyInstallment > 0.0) {
+                    topLoan.monthlyInstallment
+                } else {
+                    topLoan.suggestedPayment
+                }
+                val isOverdue = topLoan.dueStatus == LoanDueStatus.OVERDUE
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = topLoan.name,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
+                            lineHeight = 22.sp,
+                            letterSpacing = (-0.2).sp
+                        ),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(end = 12.dp)
+                    )
+                    Text(
+                        text = if (balancesHidden) {
+                            "$currencySymbol ×××/mo"
+                        } else {
+                            "${formatHomeCurrency(currencySymbol, monthly)}/mo"
+                        },
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = if (isOverdue) colors.coralTextOnSurface else colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .clip(CircleShape)
+                        .background(colors.progressTrack)
+                ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .fillMaxWidth(fraction = topLoan.progressFraction.coerceIn(0f, 1f))
                             .height(3.dp)
                             .clip(CircleShape)
-                            .background(colors.progressTrack)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(fraction = topLoan.progressFraction.coerceIn(0f, 1f))
-                                .height(3.dp)
-                                .clip(CircleShape)
-                                .background(if (isOverdue) colors.coralBright else colors.azurePrimary)
-                        )
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "None",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
-                                lineHeight = 22.sp,
-                                letterSpacing = (-0.3).sp
-                            ),
-                            color = colors.textMuted,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "All clear",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp
-                            ),
-                            color = colors.textSecondary,
-                            maxLines = 1
-                        )
+                            .background(if (isOverdue) colors.coralBright else colors.azurePrimary)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeMiniShiftCalendar(
+    month: YearMonth,
+    loggedDays: Set<Int>
+) {
+    val colors = ShiftlyColors.current
+    val locale = LocalConfiguration.current.locales[0]
+    val today = remember { LocalDate.now() }
+    val monthLabel = remember(month, locale) {
+        month.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
+    }
+    val daysInMonth = month.lengthOfMonth()
+    // Monday = 0 ... Sunday = 6
+    val startOffset = remember(month) {
+        (month.atDay(1).dayOfWeek.value - 1).coerceIn(0, 6)
+    }
+    val totalCells = startOffset + daysInMonth
+    val rowCount = (totalCells + 6) / 7
+    val weekdayLabels = remember { listOf("M", "T", "W", "T", "F", "S", "S") }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = monthLabel,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp
+                ),
+                color = colors.textSecondary,
+                maxLines = 1
+            )
+            Text(
+                text = when (loggedDays.size) {
+                    0 -> "No shifts logged"
+                    1 -> "1 shift logged"
+                    else -> "${loggedDays.size} shifts logged"
+                },
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 11.sp
+                ).tabular(),
+                color = if (loggedDays.isNotEmpty()) colors.azureAccent else colors.textMuted,
+                maxLines = 1
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            weekdayLabels.forEach { dayHeader ->
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = dayHeader,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 10.sp
+                        ),
+                        color = colors.textMuted,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            for (row in 0 until rowCount) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    for (col in 0 until 7) {
+                        val dayNum = row * 7 + col - startOffset + 1
+                        if (dayNum in 1..daysInMonth) {
+                            val isLogged = dayNum in loggedDays
+                            val isToday = YearMonth.from(today) == month && today.dayOfMonth == dayNum
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(24.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .then(
+                                        when {
+                                            isLogged -> Modifier.background(colors.azurePrimary, RoundedCornerShape(8.dp))
+                                            isToday -> Modifier
+                                                .background(colors.inputSurface, RoundedCornerShape(8.dp))
+                                                .border(1.dp, colors.azureAccent, RoundedCornerShape(8.dp))
+                                            else -> Modifier
+                                        }
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = dayNum.toString(),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = if (isLogged || isToday) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 11.sp
+                                    ).tabular(),
+                                    color = when {
+                                        isLogged -> colors.onAccent
+                                        isToday -> colors.azureAccent
+                                        else -> colors.textSecondary
+                                    },
+                                    maxLines = 1
+                                )
+                            }
+                        } else {
+                            Spacer(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(24.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -1020,19 +1068,6 @@ fun HomeRemindersCard(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            text = "Reminders",
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp
-            ),
-            color = colors.textSecondary,
-            modifier = Modifier
-                .padding(horizontal = 4.dp)
-                .semantics { heading() }
-        )
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()

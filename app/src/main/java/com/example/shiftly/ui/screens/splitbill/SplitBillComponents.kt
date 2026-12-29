@@ -126,36 +126,6 @@ fun SplitBillSummaryCard(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Pending",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
-                ),
-                color = colors.textSecondary
-            )
-
-            if (activeSplitBillCount > 0) {
-                Text(
-                    text = "$activeSplitBillCount active",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = colors.textMuted
-                )
-            }
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1014,13 +984,6 @@ fun SplitBillEmptyCard(
             color = colors.textPrimary,
             textAlign = TextAlign.Center
         )
-        if (onAddSplit != null) {
-            ShiftlyTopBarActionPill(
-                label = "Add split",
-                leadingIcon = PhosphorIcons.Add,
-                onClick = onAddSplit
-            )
-        }
     }
 }
 

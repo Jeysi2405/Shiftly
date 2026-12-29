@@ -102,35 +102,6 @@ fun RecurringBillsSummaryCard(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Monthly bills",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
-                ),
-                color = colors.textSecondary
-            )
-            if (state.currentMonthLabel.isNotBlank()) {
-                Text(
-                    text = state.currentMonthLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.textMuted
-                )
-            }
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()

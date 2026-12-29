@@ -283,7 +283,7 @@ fun RecurringBillsScreenContent(
         .fillMaxWidth()
 ) {
                             RecurringBillsGroupSection(
-                                header = "Due this month",
+                                header = "",
                                 items = state.unpaidBills,
                                 currencySymbol = state.currencySymbol,
                                 balancesHidden = state.balancesHidden,

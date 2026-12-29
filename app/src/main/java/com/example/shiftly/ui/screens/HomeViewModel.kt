@@ -188,6 +188,8 @@ data class HomeUiState(
         shiftDaysCount = 0,
         totalHours = 0.0
     ),
+    val currentMonth: YearMonth = YearMonth.now(),
+    val currentMonthShiftDays: Set<Int> = emptySet(),
     val activeLoans: List<HomeActiveLoanItem> = emptyList(),
     val timelineItems: List<TimelineActivityItem> = emptyList(),
     val backupNudgeSubtitle: String? = null
@@ -425,6 +427,13 @@ class HomeViewModel(
             totalRecordsCount = shifts.size + expenses.size
         )
 
+        val currentMonthShiftDays = shifts
+            .asSequence()
+            .map { LocalDate.ofEpochDay(it.dateEpochDay) }
+            .filter { YearMonth.from(it) == currentMonth }
+            .map { it.dayOfMonth }
+            .toSet()
+
         HomeUiState(
             currencySymbol = currency,
             cashFlowMonthLabel = cashFlowMonthLabel,
@@ -443,6 +452,8 @@ class HomeViewModel(
             unreadNotificationCount = unreadCount,
             pendingHeadsUpNotification = pendingToast,
             cutoffSummary = cutoffSummary,
+            currentMonth = currentMonth,
+            currentMonthShiftDays = currentMonthShiftDays,
             activeLoans = activeLoans,
             timelineItems = combinedTimeline,
             backupNudgeSubtitle = if (backupFreshness.needsNudge) backupFreshness.subtitle else null

@@ -111,8 +111,20 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.11.3",
+            versionName = "4.12.1",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Combined Repeat and Log Shift into one shadowed frosted floating bottom bar on the Work Shift screen",
+                "Added soft light-mode shadows around cards and sections across the app",
+                "Added a compact current-month shift calendar inside the Home screen Pay card",
+                "Hid the Home screen Loans card automatically when there are no active loans",
+                "Moved the Hide balances eye toggle from the Home top bar into Settings",
+                "Removed redundant on-screen add buttons, Activity empty-state action buttons, active bottom-nav tab background highlight, and outer card/section labels for a cleaner layout"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.11.3",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Moved all Tools + add buttons into borderless frosted-glass floating bottom bars positioned higher for easier one-hand reach",
                 "Updated Expenses so logging a new expense uses the Quick Add expense sheet with the Save expense button pinned above the keyboard",
@@ -121,7 +133,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.10.8",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Pinned the Save expense button directly above the keyboard in Quick Add and Add Expense",
                 "Added a dedicated floating navigation bar with + Add Bill in Recurring Bills for easier access"

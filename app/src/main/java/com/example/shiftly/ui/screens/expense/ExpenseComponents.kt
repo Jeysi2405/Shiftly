@@ -197,36 +197,6 @@ fun ExpenseSummaryCard(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = periodLabel,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
-                ).tabular(),
-                color = colors.textSecondary
-            )
-
-            if (expenseCount > 0) {
-                Text(
-                    text = countLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = colors.textMuted
-                )
-            }
-        }
-
         Surface(
             shape = ShiftlyShapes.Card,
             color = colors.card,
@@ -401,36 +371,6 @@ fun ExpenseEmptyCard(
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center
             )
-            Row(
-                modifier = Modifier
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 44.dp)
-                    .clip(CircleShape)
-                    .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
-                    .shiftlyPressClickable(role = Role.Button) {
-                        haptics.lightTick()
-                        onAddExpense()
-                    }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                Icon(
-                    imageVector = PhosphorIcons.Add,
-                    contentDescription = null,
-                    tint = colors.azureAccent,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = "Log expense",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp
-                    ),
-                    color = colors.azureAccent,
-                    maxLines = 1
-                )
-            }
         }
     }
 }

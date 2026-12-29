@@ -692,38 +692,8 @@ fun ActiveLoansScreen(
                     ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Clean flat summary card with section label outside top-left
+                // Clean flat summary card
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Total remaining",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textSecondary,
-                            modifier = Modifier.semantics { heading() }
-                        )
-                        if (activeLoans.isNotEmpty()) {
-                            Text(
-                                text = "${activeLoans.size} active",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp
-                                ).tabular(),
-                                color = colors.textMuted
-                            )
-                        }
-                    }
-
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -891,27 +861,9 @@ fun ActiveLoansScreen(
                             color = colors.textSecondary,
                             textAlign = TextAlign.Center
                         )
-                        ShiftlyTopBarActionPill(
-                            label = "Add loan",
-                            leadingIcon = PhosphorIcons.Add,
-                            onClick = { showAddLoanSheet = true }
-                        )
                     }
                 } else {
                     if (activeLoans.isNotEmpty()) {
-                        Text(
-                            text = "Active",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textSecondary,
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .padding(top = 2.dp)
-                                .semantics { heading() }
-                        )
                         activeLoans.forEach { entry ->
                             ShiftlySwipeActionRow(
                                 shape = ShiftlyShapes.Card,

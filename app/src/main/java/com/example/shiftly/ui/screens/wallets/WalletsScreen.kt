@@ -213,36 +213,6 @@ fun WalletsScreen(
                 ).tabular()
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Total balance",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textSecondary,
-                            modifier = Modifier.semantics { heading() }
-                        )
-                        if (state.accounts.size > 1) {
-                            Text(
-                                text = "${state.accounts.size} accounts",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp
-                                ).tabular(),
-                                color = colors.textMuted
-                            )
-                        }
-                    }
-
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -319,19 +289,6 @@ fun WalletsScreen(
             // Accounts & wallets grouped card
             item(key = "accounts_section") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Accounts",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.textSecondary,
-                        modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .semantics { heading() }
-                    )
-
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()

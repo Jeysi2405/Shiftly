@@ -368,28 +368,9 @@ fun PayrollTrackerScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Hero summary card with label outside top-left
+                // Hero summary card
                 item(key = "thirteenth_summary") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Accrued 13th month × ${state.selectedYear}",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ).tabular(),
-                                color = colors.textSecondary,
-                                modifier = Modifier.semantics { heading() }
-                            )
-                        }
-
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -515,41 +496,6 @@ fun PayrollTrackerScreen(
                 // Government & payroll deductions (clean flat summary; tap to edit in sheet)
                 item(key = "gov_deductions") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Monthly deductions",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textSecondary,
-                                modifier = Modifier.semantics { heading() }
-                            )
-                            Text(
-                                text = if (deductionRows.isEmpty()) "Set up" else "Edit",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 12.sp
-                                ),
-                                color = colors.azureAccent,
-                                modifier = Modifier
-                                    .clip(ShiftlyShapes.Chip)
-                                    .shiftlyPressClickable(role = Role.Button) {
-                                        haptics.lightTick()
-                                        showEditDeductionsSheet = true
-                                    }
-                                    .padding(horizontal = 6.dp, vertical = 4.dp)
-                            )
-                        }
-
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -559,7 +505,7 @@ fun PayrollTrackerScreen(
                                     showEditDeductionsSheet = true
                                 }
                         ) {
-                            if (modeSubtitle.isNotEmpty() && deductionRows.isNotEmpty()) {
+                            if (deductionRows.isNotEmpty()) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -568,7 +514,7 @@ fun PayrollTrackerScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = modeSubtitle,
+                                        text = modeSubtitle.ifEmpty { "Monthly deductions" },
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.Medium,
@@ -576,7 +522,18 @@ fun PayrollTrackerScreen(
                                         ),
                                         color = colors.azureAccent,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = "Edit",
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp
+                                        ),
+                                        color = colors.azureAccent,
+                                        modifier = Modifier.padding(start = 8.dp)
                                     )
                                 }
                             }
@@ -698,19 +655,9 @@ fun PayrollTrackerScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "Monthly breakdown",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textSecondary,
-                                modifier = Modifier.semantics { heading() }
-                            )
                             Text(
                                 text = if (showAllMonths) "Hide empty" else "Show all",
                                 style = MaterialTheme.typography.labelMedium.copy(

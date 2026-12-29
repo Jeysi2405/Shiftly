@@ -639,21 +639,17 @@ fun DutiesScreenContent(
             backdropState = backdropState,
             isScrolled = isScrolled,
             onBack = onBack,
-            trailing = {
-                ShiftlyTopBarActionPill(
-                    label = "Repeat",
-                    leadingIcon = PhosphorIcons.Repeat,
-                    onClick = onOpenRepeatShifts
-                )
-            },
             modifier = Modifier.align(Alignment.TopCenter)
         )
 
-        // Borderless frosted glass floating bottom nav bar for + Log Shift
+        // Borderless frosted glass floating bottom nav bar combining Repeat and + Log Shift
         ShiftlyFrostedFloatingAddBar(
             label = "Log Shift",
             onClick = onOpenNewShift,
             backdropState = backdropState,
+            secondaryLabel = "Repeat",
+            secondaryIcon = PhosphorIcons.Repeat,
+            onSecondaryClick = onOpenRepeatShifts,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
     }

@@ -1411,12 +1411,6 @@ private fun BottomNavItemSlot(
         animationSpec = ShiftlyMotion.colorTween(reduceMotion, ShiftlyMotion.TAB_SWITCH_DURATION_MS),
         label = "navItemContentTint"
     )
-    val activePillFill = colors.navBarActivePill
-    val containerColor by animateColorAsState(
-        targetValue = if (selected) activePillFill else Color.Transparent,
-        animationSpec = ShiftlyMotion.colorTween(reduceMotion, ShiftlyMotion.TAB_SWITCH_DURATION_MS),
-        label = "navItemContainerColor"
-    )
     val displayIcon = if (selected) screen.activeIcon else screen.icon
 
     Box(
@@ -1447,7 +1441,6 @@ private fun BottomNavItemSlot(
                     scaleY = s
                 }
                 .clip(NavActiveItemShape)
-                .background(containerColor, NavActiveItemShape)
                 .padding(vertical = 6.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center

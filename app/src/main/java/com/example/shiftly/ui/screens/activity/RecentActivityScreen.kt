@@ -555,11 +555,7 @@ fun RecentActivityScreenContent(
                         if (state.totalCount == 0) {
                             RecentActivityEmptyState(
                                 title = "No activity yet",
-                                subtitle = "Shifts, expenses, and payments show up here.",
-                                primaryActionText = "Log shift",
-                                onPrimaryAction = onLogShiftClick,
-                                secondaryActionText = "Add expense",
-                                onSecondaryAction = onAddExpenseClick
+                                subtitle = "Shifts, expenses, and payments show up here."
                             )
                         } else {
                             RecentActivityEmptyState(
@@ -863,8 +859,8 @@ private fun RecentActivityRow(
 private fun RecentActivityEmptyState(
     title: String,
     subtitle: String,
-    primaryActionText: String,
-    onPrimaryAction: () -> Unit,
+    primaryActionText: String? = null,
+    onPrimaryAction: (() -> Unit)? = null,
     secondaryActionText: String? = null,
     onSecondaryAction: (() -> Unit)? = null
 ) {
@@ -907,19 +903,21 @@ private fun RecentActivityEmptyState(
                 color = colors.textSecondary,
                 textAlign = TextAlign.Center
             )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ShiftlySecondaryTextButton(
-                    text = primaryActionText,
-                    onClick = onPrimaryAction
-                )
-                if (secondaryActionText != null && onSecondaryAction != null) {
+            if (primaryActionText != null && onPrimaryAction != null) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     ShiftlySecondaryTextButton(
-                        text = secondaryActionText,
-                        onClick = onSecondaryAction
+                        text = primaryActionText,
+                        onClick = onPrimaryAction
                     )
+                    if (secondaryActionText != null && onSecondaryAction != null) {
+                        ShiftlySecondaryTextButton(
+                            text = secondaryActionText,
+                            onClick = onSecondaryAction
+                        )
+                    }
                 }
             }
         }

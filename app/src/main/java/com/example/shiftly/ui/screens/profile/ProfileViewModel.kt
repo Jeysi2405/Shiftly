@@ -73,6 +73,7 @@ sealed interface CsvPreviewState {
 @Immutable
 data class ProfileUiState(
     val notificationsEnabled: Boolean = true,
+    val balancesHidden: Boolean = false,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
     val lastBackupMillis: Long = 0L,
     val currencySymbol: String = "₱",
@@ -96,8 +97,9 @@ class ProfileViewModel(
 
     private val recordCountFlow = combine(
         repository.allShifts,
-        repository.allExpenses
-    ) { shifts, expenses -> shifts.size + expenses.size }
+        repository.allExpenses,
+        repository.balancesHidden
+    ) { shifts, expenses, hidden -> (shifts.size + expenses.size) to hidden }
 
     val uiState: StateFlow<ProfileUiState> = combine(
         repository.settingsSnapshot,
@@ -105,9 +107,10 @@ class ProfileViewModel(
         repository.defaultHourlyRate,
         repository.hasCardVaultPin,
         recordCountFlow
-    ) { settings, currency, hourlyRate, hasPin, totalRecords ->
+    ) { settings, currency, hourlyRate, hasPin, recordAndPrivacy ->
         ProfileUiState(
             notificationsEnabled = settings.notificationsEnabled,
+            balancesHidden = recordAndPrivacy.second,
             themeMode = settings.themeMode,
             lastBackupMillis = settings.lastBackupMillis,
             currencySymbol = currency,
@@ -122,7 +125,7 @@ class ProfileViewModel(
             hasAppPin = hasPin,
             customExpenseCategories = settings.customExpenseCategories,
             hiddenDefaultExpenseCategories = settings.hiddenDefaultExpenseCategories,
-            totalRecordsCount = totalRecords
+            totalRecordsCount = recordAndPrivacy.first
         )
     }
         .flowOn(Dispatchers.IO)
@@ -135,6 +138,12 @@ class ProfileViewModel(
     fun setThemeMode(mode: AppThemeMode) {
         viewModelScope.launch {
             repository.updateThemeMode(mode)
+        }
+    }
+
+    fun setBalancesHidden(hidden: Boolean) {
+        viewModelScope.launch {
+            repository.setBalancesHidden(hidden)
         }
     }
 

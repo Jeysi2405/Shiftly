@@ -295,22 +295,9 @@ fun UtangScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-            // Summary card with outside top-left label
+            // Summary card
             item(key = "iou_summary") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Summary",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.textSecondary,
-                        modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .semantics { heading() }
-                    )
-
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -450,11 +437,6 @@ fun UtangScreen(
                             ),
                             color = colors.textPrimary,
                             textAlign = TextAlign.Center
-                        )
-                        ShiftlyTopBarActionPill(
-                            label = "Add IOU",
-                            leadingIcon = PhosphorIcons.Add,
-                            onClick = { showAddSheet = true }
                         )
                     }
                 }

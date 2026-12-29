@@ -299,32 +299,25 @@ fun ToolsScreenContent(
             ) {
                 toolGroups.forEach { (groupLabel, groupItems) ->
                     item(key = "group_$groupLabel", contentType = "tool_group") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ShiftlySectionHeader(
-                                text = groupLabel,
-                                fontSize = 13.sp,
-                                color = colors.textSecondary
-                            )
-                            ToolGroupCard {
-                                groupItems.forEachIndexed { idx, spec ->
-                                    ToolGroupRow(
-                                        title = spec.title,
-                                        icon = spec.icon,
-                                        isActive = spec.isActive,
-                                        primaryText = spec.primaryText,
-                                        secondaryText = spec.secondaryText,
-                                        emptyHint = spec.emptyHint,
-                                        primaryColor = spec.primaryColor,
-                                        secondaryColor = spec.secondaryColor,
-                                        onClick = spec.onClick,
-                                        onClickWithBounds = { bounds ->
-                                            onToolFocusBounds(bounds)
-                                            spec.onClick()
-                                        }
-                                    )
-                                    if (idx < groupItems.lastIndex) {
-                                        ToolGroupDivider()
+                        ToolGroupCard {
+                            groupItems.forEachIndexed { idx, spec ->
+                                ToolGroupRow(
+                                    title = spec.title,
+                                    icon = spec.icon,
+                                    isActive = spec.isActive,
+                                    primaryText = spec.primaryText,
+                                    secondaryText = spec.secondaryText,
+                                    emptyHint = spec.emptyHint,
+                                    primaryColor = spec.primaryColor,
+                                    secondaryColor = spec.secondaryColor,
+                                    onClick = spec.onClick,
+                                    onClickWithBounds = { bounds ->
+                                        onToolFocusBounds(bounds)
+                                        spec.onClick()
                                     }
+                                )
+                                if (idx < groupItems.lastIndex) {
+                                    ToolGroupDivider()
                                 }
                             }
                         }

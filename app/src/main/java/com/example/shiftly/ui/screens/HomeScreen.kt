@@ -289,7 +289,6 @@ fun HomeScreenContent(
                     unreadCount = state.unreadNotificationCount,
                     isInboxOpen = isInboxOpen,
                     balancesHidden = state.balancesHidden,
-                    onToggleBalancesHidden = onToggleBalancesHidden,
                     onNotificationClick = onNotificationClick,
                     onSettingsClick = onOpenSettings,
                     updateState = updateState,
@@ -332,6 +331,8 @@ fun HomeScreenContent(
                     activeLoans = state.activeLoans,
                     currencySymbol = currency,
                     balancesHidden = state.balancesHidden,
+                    currentMonth = state.currentMonth,
+                    currentMonthShiftDays = state.currentMonthShiftDays,
                     onPayClick = onNavigateToDuties,
                     onLoansClick = onOpenLoans,
                     onPayClickWithBounds = { bounds ->

@@ -359,7 +359,10 @@ fun ShiftlyFrostedFloatingAddBar(
     onClick: () -> Unit,
     backdropState: ShiftlyFrostedBackdropState? = null,
     modifier: Modifier = Modifier,
-    icon: ImageVector = PhosphorIcons.Add
+    icon: ImageVector = PhosphorIcons.Add,
+    secondaryLabel: String? = null,
+    secondaryIcon: ImageVector? = null,
+    onSecondaryClick: (() -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
@@ -369,11 +372,11 @@ fun ShiftlyFrostedFloatingAddBar(
             .navigationBarsPadding()
             .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 26.dp)
             .shadow(
-                elevation = if (colors.isDark) 10.dp else 12.dp,
+                elevation = if (colors.isDark) 14.dp else 16.dp,
                 shape = CircleShape,
                 clip = false,
-                ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.42f else 0.14f),
-                spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.50f else 0.18f)
+                ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.55f else 0.16f),
+                spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.65f else 0.24f)
             )
     ) {
         ShiftlyFrostedGlassSurface(
@@ -383,7 +386,48 @@ fun ShiftlyFrostedFloatingAddBar(
             showTopHairline = false,
             showBottomHairline = false
         ) {
-            Box(modifier = Modifier.padding(6.dp)) {
+            Row(
+                modifier = Modifier.padding(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (!secondaryLabel.isNullOrBlank() && onSecondaryClick != null) {
+                    Row(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .height(48.dp)
+                            .clip(CircleShape)
+                            .background(colors.inputSurface, CircleShape)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                onSecondaryClick()
+                            }
+                            .padding(horizontal = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        if (secondaryIcon != null) {
+                            Icon(
+                                imageVector = secondaryIcon,
+                                contentDescription = null,
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                        }
+                        Text(
+                            text = secondaryLabel,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            ),
+                            color = colors.textPrimary,
+                            maxLines = 1
+                        )
+                    }
+                }
+
                 Row(
                     modifier = Modifier
                         .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)

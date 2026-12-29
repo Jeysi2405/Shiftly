@@ -384,38 +384,6 @@ fun HomeStackedCardWallet(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Wallet",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp
-                ),
-                color = colors.textSecondary,
-                modifier = Modifier.semantics { heading() }
-            )
-            if (cards.size > 1) {
-                Text(
-                    text = "${safeActiveIndex + 1} / ${cards.size}",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = colors.textSecondary
-                )
-            }
-        }
-
         if (cards.isEmpty()) {
             Row(
                 modifier = Modifier

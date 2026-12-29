@@ -315,6 +315,10 @@ fun ProfileScreen(
         onSelectThemeMode = { mode ->
             viewModel.setThemeMode(mode)
         },
+        onToggleBalancesHidden = { hidden ->
+            viewModel.setBalancesHidden(hidden)
+            onShowMessage(if (hidden) "Balances hidden" else "Balances visible")
+        },
         onToggleAllNotifications = { enabled ->
             if (enabled) {
                 ensureNotificationPermissionThen {
@@ -632,6 +636,7 @@ private fun SettingsScreenContent(
     onOpenSheet: (ActiveSettingsSheet) -> Unit,
     onBack: (() -> Unit)? = null,
     onSelectThemeMode: (AppThemeMode) -> Unit = {},
+    onToggleBalancesHidden: (Boolean) -> Unit = {},
     onToggleAllNotifications: (Boolean) -> Unit,
     onCheckUpdates: () -> Unit,
     onOpenUpdateSheet: () -> Unit = {},
@@ -714,63 +719,57 @@ private fun SettingsScreenContent(
                     ),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Grouped Preferences (Appearance + Notifications + Currency) with outside label
+                    // Grouped Preferences (Appearance + Hide balances + Notifications + Currency)
                     item(key = "settings_preferences_group", contentType = "grouped_rows") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Preferences",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textSecondary,
-                                modifier = Modifier
-                                    .padding(horizontal = 4.dp)
-                                    .semantics { heading() }
+                        SettingsOutlinedGroupBox {
+                            SettingsAppearanceCard(
+                                selectedMode = state.themeMode,
+                                onSelectMode = onSelectThemeMode
                             )
-                            SettingsOutlinedGroupBox {
-                                SettingsAppearanceCard(
-                                    selectedMode = state.themeMode,
-                                    onSelectMode = onSelectThemeMode
-                                )
-                                SettingsGroupDivider()
-                                ProfilePitchBlackSwitchRow(
-                                    icon = PhosphorIcons.Notifications,
-                                    title = "Notifications",
-                                    checked = state.notificationsEnabled,
-                                    onCheckedChange = onToggleAllNotifications,
-                                    onRowClick = { onToggleAllNotifications(!state.notificationsEnabled) }
-                                )
-                                SettingsGroupDivider()
-                                ProfilePitchBlackRow(
-                                    icon = PhosphorIcons.AccessTime,
-                                    title = "Shift reminder time",
-                                    subtitle = if (state.notificationsEnabled) {
-                                        formatReminderTime(state.shiftReminderHour, state.shiftReminderMinute)
-                                    } else {
-                                        "${formatReminderTime(state.shiftReminderHour, state.shiftReminderMinute)} × Notifications off"
-                                    },
-                                    onClick = { onOpenSheet(ActiveSettingsSheet.SHIFT_REMINDER_TIME) }
-                                )
-                                SettingsGroupDivider()
-                                ProfilePitchBlackRow(
-                                    icon = PhosphorIcons.AccountBalanceWallet,
-                                    title = "Currency",
-                                    subtitle = formatCurrencyOption(state.currencySymbol),
-                                    onClick = { onOpenSheet(ActiveSettingsSheet.CURRENCY) }
-                                )
-                                SettingsGroupDivider()
-                                ProfilePitchBlackRow(
-                                    icon = PhosphorIcons.ReceiptLong,
-                                    title = "Expense categories",
-                                    subtitle = formatCategoriesSummary(
-                                        customCount = state.customExpenseCategories.size,
-                                        hiddenCount = state.hiddenDefaultExpenseCategories.size
-                                    ),
-                                    onClick = { onOpenSheet(ActiveSettingsSheet.CUSTOM_CATEGORIES) }
-                                )
-                            }
+                            SettingsGroupDivider()
+                            ProfilePitchBlackSwitchRow(
+                                icon = if (state.balancesHidden) PhosphorIcons.EyeOff else PhosphorIcons.Eye,
+                                title = "Hide balances",
+                                checked = state.balancesHidden,
+                                onCheckedChange = onToggleBalancesHidden,
+                                onRowClick = { onToggleBalancesHidden(!state.balancesHidden) }
+                            )
+                            SettingsGroupDivider()
+                            ProfilePitchBlackSwitchRow(
+                                icon = PhosphorIcons.Notifications,
+                                title = "Notifications",
+                                checked = state.notificationsEnabled,
+                                onCheckedChange = onToggleAllNotifications,
+                                onRowClick = { onToggleAllNotifications(!state.notificationsEnabled) }
+                            )
+                            SettingsGroupDivider()
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.AccessTime,
+                                title = "Shift reminder time",
+                                subtitle = if (state.notificationsEnabled) {
+                                    formatReminderTime(state.shiftReminderHour, state.shiftReminderMinute)
+                                } else {
+                                    "${formatReminderTime(state.shiftReminderHour, state.shiftReminderMinute)} × Notifications off"
+                                },
+                                onClick = { onOpenSheet(ActiveSettingsSheet.SHIFT_REMINDER_TIME) }
+                            )
+                            SettingsGroupDivider()
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.AccountBalanceWallet,
+                                title = "Currency",
+                                subtitle = formatCurrencyOption(state.currencySymbol),
+                                onClick = { onOpenSheet(ActiveSettingsSheet.CURRENCY) }
+                            )
+                            SettingsGroupDivider()
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.ReceiptLong,
+                                title = "Expense categories",
+                                subtitle = formatCategoriesSummary(
+                                    customCount = state.customExpenseCategories.size,
+                                    hiddenCount = state.hiddenDefaultExpenseCategories.size
+                                ),
+                                onClick = { onOpenSheet(ActiveSettingsSheet.CUSTOM_CATEGORIES) }
+                            )
                         }
                     }
 
@@ -781,200 +780,130 @@ private fun SettingsScreenContent(
                         } else {
                             "Not set"
                         }
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Work & pay",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textSecondary,
-                                modifier = Modifier
-                                    .padding(horizontal = 4.dp)
-                                    .semantics { heading() }
+                        SettingsOutlinedGroupBox {
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.Payments,
+                                title = "Hourly rate",
+                                subtitle = hourlyRateSubtitle,
+                                onClick = { onOpenSheet(ActiveSettingsSheet.HOURLY_RATE) }
                             )
-                            SettingsOutlinedGroupBox {
-                                ProfilePitchBlackRow(
-                                    icon = PhosphorIcons.Payments,
-                                    title = "Hourly rate",
-                                    subtitle = hourlyRateSubtitle,
-                                    onClick = { onOpenSheet(ActiveSettingsSheet.HOURLY_RATE) }
-                                )
-                                SettingsGroupDivider()
-                                ProfilePitchBlackRow(
-                                    icon = PhosphorIcons.CalendarMonth,
-                                    title = "Cutoff schedule",
-                                    subtitle = CutoffCalculator.formatScheduleSummary(
-                                        schedule = state.cutoffSchedule,
-                                        customFirstDay = state.customCutoffFirstDay,
-                                        customSecondDay = state.customCutoffSecondDay
-                                    ),
-                                    onClick = { onOpenSheet(ActiveSettingsSheet.CUTOFF_SCHEDULE) }
-                                )
-                                SettingsGroupDivider()
-                                ProfilePitchBlackRow(
-                                    icon = PhosphorIcons.Restaurant,
-                                    title = "Default meal break",
-                                    subtitle = formatBreakDurationLabel(state.defaultBreakMinutes),
-                                    onClick = { onOpenSheet(ActiveSettingsSheet.DEFAULT_BREAK) }
-                                )
-                            }
+                            SettingsGroupDivider()
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.CalendarMonth,
+                                title = "Cutoff schedule",
+                                subtitle = CutoffCalculator.formatScheduleSummary(
+                                    schedule = state.cutoffSchedule,
+                                    customFirstDay = state.customCutoffFirstDay,
+                                    customSecondDay = state.customCutoffSecondDay
+                                ),
+                                onClick = { onOpenSheet(ActiveSettingsSheet.CUTOFF_SCHEDULE) }
+                            )
+                            SettingsGroupDivider()
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.Restaurant,
+                                title = "Default meal break",
+                                subtitle = formatBreakDurationLabel(state.defaultBreakMinutes),
+                                onClick = { onOpenSheet(ActiveSettingsSheet.DEFAULT_BREAK) }
+                            )
                         }
                     }
 
                     // Security settings (App Lock + Change PIN)
                     item(key = "settings_security_group", contentType = "grouped_rows") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Security",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textSecondary,
-                                modifier = Modifier
-                                    .padding(horizontal = 4.dp)
-                                    .semantics { heading() }
+                        SettingsOutlinedGroupBox {
+                            ProfilePitchBlackSwitchRow(
+                                icon = PhosphorIcons.Fingerprint,
+                                title = "App lock",
+                                checked = state.appLockEnabled,
+                                onCheckedChange = onToggleAppLock,
+                                onRowClick = { onToggleAppLock(!state.appLockEnabled) }
                             )
-                            SettingsOutlinedGroupBox {
-                                ProfilePitchBlackSwitchRow(
-                                    icon = PhosphorIcons.Fingerprint,
-                                    title = "App lock",
-                                    checked = state.appLockEnabled,
-                                    onCheckedChange = onToggleAppLock,
-                                    onRowClick = { onToggleAppLock(!state.appLockEnabled) }
+                            if (state.hasAppPin) {
+                                SettingsGroupDivider()
+                                ProfilePitchBlackRow(
+                                    icon = PhosphorIcons.Edit,
+                                    title = "Change PIN",
+                                    subtitle = "Shared by app lock and card vault",
+                                    onClick = onChangePin
                                 )
-                                if (state.hasAppPin) {
-                                    SettingsGroupDivider()
-                                    ProfilePitchBlackRow(
-                                        icon = PhosphorIcons.Edit,
-                                        title = "Change PIN",
-                                        subtitle = "Shared by app lock and card vault",
-                                        onClick = onChangePin
-                                    )
-                                }
                             }
                         }
                     }
 
                     item(key = "settings_backup_group", contentType = "grouped_rows") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Data",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textSecondary,
-                                modifier = Modifier
-                                    .padding(horizontal = 4.dp)
-                                    .semantics { heading() }
-                            )
-                            SettingsOutlinedGroupBox {
-                                val backupFreshness = remember(state.lastBackupMillis, state.totalRecordsCount) {
-                                    BackupFreshnessHelper.evaluate(
-                                        lastBackupMillis = state.lastBackupMillis,
-                                        totalRecordsCount = state.totalRecordsCount
-                                    )
-                                }
-                                ProfilePitchBlackRow(
-                                    icon = PhosphorIcons.CloudUpload,
-                                    title = "Export backup",
-                                    subtitle = backupFreshness.subtitle,
-                                    onClick = onExportBackup
-                                )
-                                SettingsGroupDivider()
-                                ProfilePitchBlackRow(
-                                    icon = PhosphorIcons.TableChart,
-                                    title = "Export CSV",
-                                    onClick = onExportCsv
-                                )
-                                SettingsGroupDivider()
-                                ProfilePitchBlackRow(
-                                    icon = PhosphorIcons.Download,
-                                    title = "Restore backup",
-                                    onClick = onRestoreBackup
+                        SettingsOutlinedGroupBox {
+                            val backupFreshness = remember(state.lastBackupMillis, state.totalRecordsCount) {
+                                BackupFreshnessHelper.evaluate(
+                                    lastBackupMillis = state.lastBackupMillis,
+                                    totalRecordsCount = state.totalRecordsCount
                                 )
                             }
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.CloudUpload,
+                                title = "Export backup",
+                                subtitle = backupFreshness.subtitle,
+                                onClick = onExportBackup
+                            )
+                            SettingsGroupDivider()
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.TableChart,
+                                title = "Export CSV",
+                                onClick = onExportCsv
+                            )
+                            SettingsGroupDivider()
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.Download,
+                                title = "Restore backup",
+                                onClick = onRestoreBackup
+                            )
                         }
                     }
 
                     item(key = "settings_updates_group", contentType = "grouped_rows") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "App",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textSecondary,
-                                modifier = Modifier
-                                    .padding(horizontal = 4.dp)
-                                    .semantics { heading() }
+                        SettingsOutlinedGroupBox {
+                            SettingsInlineUpdateSection(
+                                installedVersion = installedVersion,
+                                state = updateState,
+                                onCheckUpdates = onCheckUpdates,
+                                onOpenUpdateSheet = onOpenUpdateSheet,
+                                onDownload = onDownloadUpdate,
+                                onCancelDownload = onCancelDownload,
+                                onInstall = onInstallUpdate
                             )
-                            SettingsOutlinedGroupBox {
-                                SettingsInlineUpdateSection(
-                                    installedVersion = installedVersion,
-                                    state = updateState,
-                                    onCheckUpdates = onCheckUpdates,
-                                    onOpenUpdateSheet = onOpenUpdateSheet,
-                                    onDownload = onDownloadUpdate,
-                                    onCancelDownload = onCancelDownload,
-                                    onInstall = onInstallUpdate
-                                )
-                                SettingsGroupDivider()
-                                ProfilePitchBlackRow(
-                                    icon = PhosphorIcons.History,
-                                    title = "View changelog",
-                                    onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
-                                )
-                                SettingsGroupDivider()
-                                ProfilePitchBlackRow(
-                                    icon = PhosphorIcons.ChatBubble,
-                                    title = "Feedback",
-                                    onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
-                                )
-                            }
+                            SettingsGroupDivider()
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.History,
+                                title = "View changelog",
+                                onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
+                            )
+                            SettingsGroupDivider()
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.ChatBubble,
+                                title = "Feedback",
+                                onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
+                            )
                         }
                     }
 
                     item(key = "settings_legal_group", contentType = "grouped_rows") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Legal",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textSecondary,
-                                modifier = Modifier
-                                    .padding(horizontal = 4.dp)
-                                    .semantics { heading() }
+                        SettingsOutlinedGroupBox {
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.Info,
+                                title = "Disclaimer",
+                                onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
                             )
-                            SettingsOutlinedGroupBox {
-                                ProfilePitchBlackRow(
-                                    icon = PhosphorIcons.Info,
-                                    title = "Disclaimer",
-                                    onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
-                                )
-                                SettingsGroupDivider()
-                                ProfilePitchBlackRow(
-                                    icon = PhosphorIcons.Lock,
-                                    title = "Privacy",
-                                    onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
-                                )
-                                SettingsGroupDivider()
-                                ProfilePitchBlackRow(
-                                    icon = PhosphorIcons.Description,
-                                    title = "Terms and conditions",
-                                    onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
-                                )
-                            }
+                            SettingsGroupDivider()
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.Lock,
+                                title = "Privacy",
+                                onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
+                            )
+                            SettingsGroupDivider()
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.Description,
+                                title = "Terms and conditions",
+                                onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
+                            )
                         }
                     }
 
