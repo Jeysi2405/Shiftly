@@ -126,8 +126,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.27.3",
+            versionName = "4.27.8",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Removed bluish scroll shadows and edge glow by using pure neutral surfaces, neutral shadows, and transparent overscroll edge effects",
+                "Separated folder-tab headers from the card body with a lighter tab shade",
+                "Changed all folder-tab section labels to uppercase",
+                "Removed the divider on the Home mini calendar card"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.27.3",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Moved Quick Add Loan Pay from, Time, and Date into a Details button and bottom sheet matching Expense",
                 "Tightened the fixed Quick Add bottom sheet height so all three tabs fit snugly",

@@ -1519,11 +1519,11 @@ fun FloatingPillBottomBar(
                                     scaleY = s
                                 }
                                 .shadow(
-                                    elevation = if (colors.isDark) 6.dp else 8.dp,
+                                    elevation = if (colors.isDark) 4.dp else 8.dp,
                                     shape = CircleShape,
                                     clip = false,
-                                    ambientColor = colors.accentGradientEnd.copy(alpha = 0.40f),
-                                    spotColor = colors.accentGradientStart.copy(alpha = 0.55f)
+                                    ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.25f else 0.14f),
+                                    spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.35f else 0.22f)
                                 )
                                 .clip(CircleShape)
                                 .background(

@@ -198,15 +198,14 @@ fun Modifier.shiftlyLightCardElevation(
     elevation: Dp = 4.dp
 ): Modifier {
     val colors = ShiftlyColors.current
-    val resolvedElevation = if (colors.isDark) 3.dp else elevation.coerceIn(2.dp, 6.dp)
-    val ambient = if (colors.isDark) Color.Black.copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.08f)
-    val spot = if (colors.isDark) Color.Black.copy(alpha = 0.50f) else Color.Black.copy(alpha = 0.14f)
+    if (colors.isDark) return this
+    val resolvedElevation = elevation.coerceIn(2.dp, 6.dp)
     return this.shadow(
         elevation = resolvedElevation,
         shape = shape,
         clip = false,
-        ambientColor = ambient,
-        spotColor = spot
+        ambientColor = Color.Black.copy(alpha = 0.08f),
+        spotColor = Color.Black.copy(alpha = 0.14f)
     )
 }
 
@@ -817,13 +816,6 @@ fun HomePayAndLoansRow(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(colors.divider)
-            )
 
             HomeMiniShiftCalendar(
                 month = currentMonth,

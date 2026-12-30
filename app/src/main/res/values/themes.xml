@@ -2,6 +2,7 @@
 <resources>
 
     <style name="Theme.Shiftly" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FFF3F4F6</item>
+        <item name="android:windowBackground">#FFEFEFEF</item>
+        <item name="android:colorEdgeEffect">@android:color/transparent</item>
     </style>
 </resources>

@@ -39,7 +39,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
+import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import java.util.Locale
 
 val ShiftlyFolderTabHeight: Dp = 24.dp
 
@@ -185,16 +187,17 @@ fun ShiftlyFolderSectionCard(
     val colors = ShiftlyColors.current
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
+    val displayLabel = remember(label) { label.uppercase(Locale.getDefault()) }
     val tabLabelStyle = MaterialTheme.typography.labelSmall.copy(
         fontFamily = GoogleSansFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 11.5.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.1.sp
+        fontSize = 10.5.sp,
+        lineHeight = 13.sp,
+        letterSpacing = 0.65.sp
     )
-    val measuredTextWidthPx = remember(label, tabLabelStyle, density) {
+    val measuredTextWidthPx = remember(displayLabel, tabLabelStyle, density) {
         textMeasurer.measure(
-            text = label,
+            text = displayLabel,
             style = tabLabelStyle,
             maxLines = 1
         ).size.width.toFloat()
@@ -206,7 +209,6 @@ fun ShiftlyFolderSectionCard(
         (measuredTextWidthPx + (tabHorizontalStart + tabHorizontalEnd).toPx())
             .coerceAtLeast(minTabWidth.toPx())
     }
-    val tabWidthDp = with(density) { tabWidthPx.toDp() }
     val folderShape = remember(tabWidthPx, tabHeight, bodyCornerRadius, tabTopRadius, joinRadius, density) {
         with(density) {
             ShiftlyFolderTabShape(
@@ -226,14 +228,15 @@ fun ShiftlyFolderSectionCard(
             bottomStart = bodyCornerRadius
         )
     }
-    val tabShadowShape = remember(tabTopRadius) {
-        RoundedCornerShape(
-            topStart = tabTopRadius,
-            topEnd = tabTopRadius,
-            bottomEnd = 0.dp,
-            bottomStart = 0.dp
-        )
+    val tabColor = if (colors.isDark) Color(0xFF282828) else PureWhite
+    val bodyColor = if (colors.isDark) {
+        containerColor
+    } else if (containerColor == colors.card) {
+        Color(0xFFF7F7F7)
+    } else {
+        containerColor
     }
+    val tabTextColor = if (colors.isDark) colors.textSecondaryStrong else colors.textSecondary
 
     Box(
         modifier = modifier
@@ -245,43 +248,46 @@ fun ShiftlyFolderSectionCard(
                 }
             )
     ) {
-        // Convex shadow under the card body so elevation renders cleanly on all Android APIs
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .padding(top = tabHeight)
-                .shiftlyLightCardElevation(shape = bodyShadowShape)
-        )
-        // Subtle convex shadow behind the tab itself (covered seamlessly by the unified fill above)
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .width(tabWidthDp)
-                .height(tabHeight + 4.dp)
-                .shiftlyLightCardElevation(shape = tabShadowShape, elevation = 3.dp)
-        )
+        // Light-mode only convex shadow under card body (no dark-mode ghost shadows on OLED)
+        if (!colors.isDark) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .padding(top = tabHeight)
+                    .shiftlyLightCardElevation(shape = bodyShadowShape)
+            )
+        }
 
-        // Single seamless clipped folder surface
+        // Clipped folder silhouette with a lighter separated top-left tab above the card body
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
                 .clip(folderShape)
-                .background(containerColor, folderShape)
+                .background(tabColor, folderShape)
         ) {
             Box(
                 modifier = Modifier
                     .height(tabHeight)
-                    .padding(start = tabHorizontalStart, end = tabHorizontalEnd, top = 3.dp),
+                    .padding(start = tabHorizontalStart, end = tabHorizontalEnd, top = 2.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 Text(
-                    text = label,
+                    text = displayLabel,
                     style = tabLabelStyle,
-                    color = colors.textSecondary,
+                    color = tabTextColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() }
+                )
+            }
+
+            if (!colors.isDark) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(Color.Black.copy(alpha = 0.05f))
                 )
             }
 
@@ -289,6 +295,7 @@ fun ShiftlyFolderSectionCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (fillHeight) Modifier.weight(1f) else Modifier)
+                    .background(bodyColor)
                     .padding(contentPadding),
                 verticalArrangement = verticalArrangement,
                 content = content

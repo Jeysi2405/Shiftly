@@ -508,16 +508,8 @@ private fun ShiftlyHoverLabelFab(
                     elevation = shadowElevation,
                     shape = CircleShape,
                     clip = false,
-                    ambientColor = if (isPrimary) {
-                        colors.accentGradientEnd.copy(alpha = if (colors.isDark) 0.45f else 0.30f)
-                    } else {
-                        Color.Black.copy(alpha = if (colors.isDark) 0.50f else 0.16f)
-                    },
-                    spotColor = if (isPrimary) {
-                        colors.accentGradientStart.copy(alpha = if (colors.isDark) 0.60f else 0.40f)
-                    } else {
-                        Color.Black.copy(alpha = if (colors.isDark) 0.60f else 0.24f)
-                    }
+                    ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.35f else 0.14f),
+                    spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.45f else 0.22f)
                 )
                 .clip(CircleShape)
                 .then(
