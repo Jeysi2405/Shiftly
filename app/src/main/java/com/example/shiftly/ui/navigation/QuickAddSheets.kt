@@ -56,6 +56,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -121,6 +122,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1971,14 +1973,6 @@ internal fun QuickExpenseFormContent(
         }
     }
     val scope = rememberCoroutineScope()
-    val amountFocusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(editingExpense?.id) {
-        if (editingExpense == null) {
-            delay(120L)
-            runCatching { amountFocusRequester.requestFocus() }
-        }
-    }
 
     var amountText by remember(editingExpense?.id) {
         mutableStateOf(
@@ -2119,9 +2113,7 @@ internal fun QuickExpenseFormContent(
     val formScrollState = rememberScrollState()
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val showFooterDivider = imeVisible || formScrollState.canScrollForward
-    val density = LocalDensity.current
     var categoryMenuExpanded by remember { mutableStateOf(false) }
-    var categoryTriggerWidthPx by remember { mutableIntStateOf(0) }
     val categoryChevronRotation by animateFloatAsState(
         targetValue = if (categoryMenuExpanded) 180f else 0f,
         animationSpec = if (rememberReduceMotionEnabled()) tween(0) else ShiftlyMotion.snappyControlSpring(),
@@ -2138,44 +2130,42 @@ internal fun QuickExpenseFormContent(
                 .padding(bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // 1. Category dropdown menu at the top
+            // 1. Right-handed category dropdown menu at the top, fitting the category name
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = 52.dp)
-                            .onGloballyPositioned { categoryTriggerWidthPx = it.size.width }
-                            .clip(ShiftlyShapes.Control)
-                            .background(colors.inputSurface, ShiftlyShapes.Control)
-                            .shiftlyPressClickable(role = Role.DropdownList) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                categoryMenuExpanded = true
-                            }
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    Box {
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .wrapContentWidth()
+                                .defaultMinSize(minHeight = 42.dp)
+                                .clip(ShiftlyShapes.Control)
+                                .background(colors.inputSurface, ShiftlyShapes.Control)
+                                .shiftlyPressClickable(role = Role.DropdownList) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    categoryMenuExpanded = true
+                                }
+                                .padding(start = 10.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(colors.card, RoundedCornerShape(10.dp)),
+                                    .size(26.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colors.card, RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = categoryMaterialIcon(selectedCategory),
                                     contentDescription = null,
                                     tint = colors.azureAccent,
-                                    modifier = Modifier.size(17.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
                             }
                             Text(
@@ -2183,40 +2173,35 @@ internal fun QuickExpenseFormContent(
                                 style = MaterialTheme.typography.titleSmall.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 15.sp
+                                    fontSize = 14.sp
                                 ),
                                 color = colors.textPrimary,
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis
                             )
-                        }
-                        Icon(
-                            imageVector = PhosphorIcons.ArrowDown,
-                            contentDescription = "Choose category",
-                            tint = colors.textMuted,
-                            modifier = Modifier
-                                .size(17.dp)
-                                .graphicsLayer { rotationZ = categoryChevronRotation }
-                        )
-                    }
-
-                    DropdownMenu(
-                        expanded = categoryMenuExpanded,
-                        onDismissRequest = { categoryMenuExpanded = false },
-                        containerColor = colors.card,
-                        shape = ShiftlyShapes.Card,
-                        tonalElevation = 0.dp,
-                        shadowElevation = 6.dp,
-                        modifier = Modifier
-                            .then(
-                                if (categoryTriggerWidthPx > 0) {
-                                    Modifier.width(with(density) { categoryTriggerWidthPx.toDp() })
-                                } else {
-                                    Modifier.fillMaxWidth()
-                                }
+                            Icon(
+                                imageVector = PhosphorIcons.ArrowDown,
+                                contentDescription = "Choose category",
+                                tint = colors.textMuted,
+                                modifier = Modifier
+                                    .size(15.dp)
+                                    .graphicsLayer { rotationZ = categoryChevronRotation }
                             )
-                            .heightIn(max = 280.dp)
-                    ) {
+                        }
+
+                        DropdownMenu(
+                            expanded = categoryMenuExpanded,
+                            onDismissRequest = { categoryMenuExpanded = false },
+                            offset = DpOffset(x = 0.dp, y = 8.dp),
+                            containerColor = colors.card,
+                            shape = ShiftlyShapes.Card,
+                            tonalElevation = 0.dp,
+                            shadowElevation = 6.dp,
+                            modifier = Modifier
+                                .wrapContentWidth()
+                                .heightIn(max = 280.dp)
+                        ) {
                         categoryOptions.forEachIndexed { idx, category ->
                             val isSelected = selectedCategory.equals(category, ignoreCase = true)
                             DropdownMenuItem(
@@ -2299,6 +2284,7 @@ internal fun QuickExpenseFormContent(
                             )
                         }
                     }
+                    }
                 }
 
                 AnimatedVisibility(
@@ -2366,7 +2352,6 @@ internal fun QuickExpenseFormContent(
                 currencySymbol = currencySymbol,
                 topLabel = "Amount",
                 trailingHint = null,
-                focusRequester = amountFocusRequester,
                 footerContent = {
                     val noteStyle = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = GoogleSansFontFamily,

@@ -129,6 +129,7 @@ fun HomeScreen(
         onNavigateToRecentActivity = onNavigateToRecentActivity,
         onNavigateToRecurringBills = onNavigateToRecurringBills,
         onOpenLoans = onOpenLoans,
+        onOpenUtang = onOpenUtang,
         onOpenSettings = onOpenSettings,
         onLogShiftClick = onLogShiftClick,
         onToggleBalancesHidden = { viewModel.toggleBalancesHidden(state.balancesHidden) },
@@ -230,15 +231,17 @@ fun HomeScreenContent(
 ) {
     val currency = state.currencySymbol
 
+    val hasOpenIous = state.openIouCount > 0 || state.owedToMeTotal > 0.004 || state.iOweTotal > 0.004
     val attentionItems = remember(
         state.pendingSplitsOwed,
         state.pendingSplitBillCount,
         state.balancesHidden,
         state.backupNudgeSubtitle,
+        hasOpenIous,
         currency
     ) {
         buildList {
-            if (state.pendingSplitsOwed > 0.0) {
+            if (state.pendingSplitsOwed > 0.0 && hasOpenIous) {
                 add(
                     HomeAttentionItem(
                         id = "pending_splits",
@@ -247,11 +250,7 @@ fun HomeScreenContent(
                         } else {
                             "${formatHomeCurrency(currency, state.pendingSplitsOwed)} owed to you"
                         },
-                        subtitle = if (state.pendingSplitBillCount == 1) {
-                            "1 split bill awaiting payment"
-                        } else {
-                            "${state.pendingSplitBillCount} split bills awaiting payment"
-                        },
+                        subtitle = "",
                         icon = PhosphorIcons.CallSplit,
                         onClick = onOpenPendingSplits
                     )
@@ -340,6 +339,7 @@ fun HomeScreenContent(
                         openIouCount = state.openIouCount,
                         owedToMeTotal = state.owedToMeTotal,
                         iOweTotal = state.iOweTotal,
+                        pendingSplitsOwed = state.pendingSplitsOwed,
                         currencySymbol = currency,
                         balancesHidden = state.balancesHidden,
                         currentMonth = state.currentMonth,
@@ -347,6 +347,7 @@ fun HomeScreenContent(
                         onPayClick = onNavigateToDuties,
                         onLoansClick = onOpenLoans,
                         onIouClick = onOpenUtang,
+                        onPendingSplitsClick = onOpenPendingSplits,
                         onPayClickWithBounds = { bounds ->
                             onCardFocusBounds(bounds)
                             onNavigateToDuties()
@@ -358,6 +359,10 @@ fun HomeScreenContent(
                         onIouClickWithBounds = { bounds ->
                             onCardFocusBounds(bounds)
                             onOpenUtang()
+                        },
+                        onPendingSplitsClickWithBounds = { bounds ->
+                            onCardFocusBounds(bounds)
+                            onOpenPendingSplits()
                         }
                     )
                 }

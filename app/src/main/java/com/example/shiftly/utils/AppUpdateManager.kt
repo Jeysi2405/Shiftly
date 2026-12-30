@@ -126,8 +126,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.25.2",
+            versionName = "4.25.9",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Stopped the keyboard from automatically opening when tapping Quick Add",
+                "Made the Home Loans and IOU cards two columns, removed IOU card hint text, added arrows, and showed loan name, monthly pay, and months left",
+                "Removed the background color behind the Home notifications icon",
+                "Made the Shifty logo and name on Home tap to fetch and check for app updates",
+                "Made the Quick Add Expense category dropdown fit the category name, right-aligned, with spacing between the button and menu"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.25.2",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Moved Expense category to a top dropdown menu in Quick Add",
                 "Added a Custom time button in Quick Add Shift that prompts for time and date",

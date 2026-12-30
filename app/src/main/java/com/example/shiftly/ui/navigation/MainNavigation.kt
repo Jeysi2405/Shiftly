@@ -864,9 +864,8 @@ private fun MainDashboardShell(
                                 updateState = sharedUpdateState,
                                 installedVersion = installedVersion,
                                 onUpdateClick = {
-                                    if (sharedUpdateState is UpdateState.Idle ||
-                                        sharedUpdateState is UpdateState.UpToDate ||
-                                        sharedUpdateState is UpdateState.Error
+                                    if (sharedUpdateState !is UpdateState.Downloading &&
+                                        sharedUpdateState !is UpdateState.ReadyToInstall
                                     ) {
                                         sharedProfileViewModel.checkForUpdates(installedVersion)
                                     }

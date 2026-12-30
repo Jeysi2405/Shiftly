@@ -418,7 +418,7 @@ class ProfileViewModel(
         if (silent &&
             currentState !is UpdateState.Idle &&
             currentState !is UpdateState.Error &&
-            nowMillis - lastSilentUpdateCheckAtMillis < 120_000L
+            nowMillis - lastSilentUpdateCheckAtMillis < 5_000L
         ) {
             return
         }

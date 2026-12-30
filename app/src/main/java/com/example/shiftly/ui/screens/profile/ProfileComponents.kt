@@ -322,9 +322,12 @@ fun SettingsInlineUpdateSection(
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 when (state) {
-                    is UpdateState.Available,
                     is UpdateState.Downloading,
                     is UpdateState.ReadyToInstall -> onOpenUpdateSheet()
+                    is UpdateState.Available -> {
+                        onCheckUpdates()
+                        onOpenUpdateSheet()
+                    }
                     else -> onCheckUpdates()
                 }
             }
