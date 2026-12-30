@@ -291,79 +291,25 @@ fun TimeBreakdownCard(
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (monthlyWorkdayCost > 0.0005 || (showNetAfterDeductions && governmentDeductionsTotal > 0.0005)) {
-                        val subtitle = if (balancesHidden) {
-                            if (showNetAfterDeductions) "After costs & deductions" else "Includes workday costs"
-                        } else if (showNetAfterDeductions) {
-                            "After ${formatHomeCurrency(currencySymbol, monthlyWorkdayCost + governmentDeductionsTotal)} deductions"
-                        } else {
-                            "Workday costs · ${formatHomeCurrency(currencySymbol, monthlyWorkdayCost)}"
-                        }
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontSize = 12.sp
-                            ).tabular(),
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp)
-                        )
+                if (monthlyWorkdayCost > 0.0005 || (showNetAfterDeductions && governmentDeductionsTotal > 0.0005)) {
+                    val subtitle = if (balancesHidden) {
+                        if (showNetAfterDeductions) "After costs & deductions" else "Includes workday costs"
+                    } else if (showNetAfterDeductions) {
+                        "After ${formatHomeCurrency(currencySymbol, monthlyWorkdayCost + governmentDeductionsTotal)} deductions"
                     } else {
-                        Spacer(modifier = Modifier.weight(1f))
+                        "Workday costs · ${formatHomeCurrency(currencySymbol, monthlyWorkdayCost)}"
                     }
-
-                    if (defaultHourlyRate > 0.0 || onEditHourlyRate != null) {
-                        val hasRate = defaultHourlyRate > 0.0
-                        Row(
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 30.dp)
-                                .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape)
-                                .then(
-                                    if (onEditHourlyRate != null) {
-                                        Modifier.shiftlyPressClickable(role = Role.Button, onClick = onEditHourlyRate)
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Text(
-                                text = if (balancesHidden && hasRate) {
-                                    "${currencySymbol}××××/hr"
-                                } else if (hasRate) {
-                                    "${formatHomeCurrency(currencySymbol, defaultHourlyRate)}/hr"
-                                } else {
-                                    "Set rate"
-                                },
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 12.sp
-                                ).tabular(),
-                                color = if (hasRate) colors.textPrimary else colors.azureAccent
-                            )
-                            if (onEditHourlyRate != null) {
-                                Icon(
-                                    imageVector = PhosphorIcons.Edit,
-                                    contentDescription = "Edit hourly rate",
-                                    tint = colors.iconNeutral,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 

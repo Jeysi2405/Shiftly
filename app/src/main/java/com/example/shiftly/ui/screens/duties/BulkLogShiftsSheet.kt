@@ -32,13 +32,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftTimePreset
-import com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader
+import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
@@ -252,46 +253,90 @@ fun BulkLogShiftsBottomSheet(
             }
         }
 
-        // Collapsible meal break strip (3 clean options)
-        var showBulkMealBreak by remember { mutableStateOf(false) }
-        val bulkBreakSummary = when (breakMinutes) {
-            0 -> "None"
-            30 -> "30 min"
-            60 -> "1 hr"
-            else -> "${breakMinutes}m"
+        // Meal break strip (always visible: None, 30 min, Custom minutes)
+        var showCustomBreakInput by remember { mutableStateOf(breakMinutes != 0 && breakMinutes != 30) }
+        var customBreakText by remember {
+            mutableStateOf(
+                if (breakMinutes != 0 && breakMinutes != 30) breakMinutes.toString() else ""
+            )
+        }
+        val isCustomBreakSelected = showCustomBreakInput || (breakMinutes != 0 && breakMinutes != 30)
+        val customBreakPillLabel = if (breakMinutes != 0 && breakMinutes != 30) {
+            "${breakMinutes} min"
+        } else {
+            "Custom"
         }
         val reduceMotionBulkBreak = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            ShiftlyCollapsibleSectionHeader(
-                title = "Meal break (unpaid)",
-                countLabel = bulkBreakSummary,
-                expanded = showBulkMealBreak,
-                onToggle = { showBulkMealBreak = !showBulkMealBreak }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Meal break",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp
+                ),
+                color = colors.textSecondary
             )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                BulkSelectPill(
+                    label = "None",
+                    selected = !isCustomBreakSelected && breakMinutes == 0,
+                    onClick = {
+                        haptics.lightTick()
+                        breakMinutes = 0
+                        showCustomBreakInput = false
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                BulkSelectPill(
+                    label = "30 min",
+                    selected = !isCustomBreakSelected && breakMinutes == 30,
+                    onClick = {
+                        haptics.lightTick()
+                        breakMinutes = 30
+                        showCustomBreakInput = false
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                BulkSelectPill(
+                    label = customBreakPillLabel,
+                    selected = isCustomBreakSelected,
+                    onClick = {
+                        haptics.lightTick()
+                        showCustomBreakInput = true
+                        if (customBreakText.isBlank()) {
+                            val fallback = if (breakMinutes != 0 && breakMinutes != 30) breakMinutes else 60
+                            customBreakText = fallback.toString()
+                            breakMinutes = fallback
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
             androidx.compose.animation.AnimatedVisibility(
-                visible = showBulkMealBreak,
+                visible = showCustomBreakInput,
                 enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionBulkBreak),
                 exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionBulkBreak)
             ) {
-                val bulkBreakOptions = remember {
-                    listOf(0 to "None", 30 to "30 min", 60 to "1 hr")
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    bulkBreakOptions.forEach { (mins, label) ->
-                        BulkSelectPill(
-                            label = label,
-                            selected = breakMinutes == mins,
-                            onClick = {
-                                haptics.lightTick()
-                                breakMinutes = mins
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
+                ShiftlyFormTextField(
+                    label = "Custom minutes",
+                    value = customBreakText,
+                    onValueChange = { raw ->
+                        val digits = raw.filter { it.isDigit() }.take(3)
+                        customBreakText = digits
+                        val parsed = digits.toIntOrNull()
+                        if (parsed != null) {
+                            breakMinutes = parsed.coerceIn(0, 180)
+                        }
+                    },
+                    placeholder = "Minutes (e.g. 45)",
+                    keyboardType = KeyboardType.Number,
+                    isTabular = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
 

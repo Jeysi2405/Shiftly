@@ -1,24 +1,35 @@
 package com.example.shiftly.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -37,10 +48,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyMotion
+import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
+import com.example.shiftly.ui.theme.rememberShiftlyHaptics
+import com.example.shiftly.ui.theme.tabular
 import java.util.Locale
 
 val ShiftlyFolderTabHeight: Dp = 24.dp
@@ -299,6 +315,217 @@ fun ShiftlyFolderSectionCard(
                     .padding(contentPadding),
                 verticalArrangement = verticalArrangement,
                 content = content
+            )
+        }
+    }
+}
+
+/**
+ * Collapsible folder-tab section card for monthly history groups.
+ * Displays the ALL-CAPS month & year label inside the lighter top-left folder tab,
+ * an optional item count and toggle chevron on the top-right, and the history list below.
+ */
+@Composable
+fun ShiftlyCollapsibleFolderSectionCard(
+    label: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    countLabel: String? = null,
+    containerColor: Color = ShiftlyColors.current.card,
+    tabHeight: Dp = ShiftlyFolderTabHeight,
+    bodyCornerRadius: Dp = 20.dp,
+    tabTopRadius: Dp = 11.dp,
+    joinRadius: Dp = 11.dp,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val reduceMotion = rememberReduceMotionEnabled()
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+    val displayLabel = remember(label) { label.uppercase(Locale.getDefault()) }
+    val tabLabelStyle = MaterialTheme.typography.labelSmall.copy(
+        fontFamily = GoogleSansFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 10.5.sp,
+        lineHeight = 13.sp,
+        letterSpacing = 0.65.sp
+    )
+    val measuredTextWidthPx = remember(displayLabel, tabLabelStyle, density) {
+        textMeasurer.measure(
+            text = displayLabel,
+            style = tabLabelStyle,
+            maxLines = 1
+        ).size.width.toFloat()
+    }
+    val tabHorizontalStart = 14.dp
+    val tabHorizontalEnd = 12.dp
+    val minTabWidth = 64.dp
+    val tabWidthPx = with(density) {
+        (measuredTextWidthPx + (tabHorizontalStart + tabHorizontalEnd).toPx())
+            .coerceAtLeast(minTabWidth.toPx())
+    }
+    val effectiveBodyRadius = if (expanded) bodyCornerRadius else 12.dp
+    val folderShape = remember(tabWidthPx, tabHeight, effectiveBodyRadius, tabTopRadius, joinRadius, density) {
+        with(density) {
+            ShiftlyFolderTabShape(
+                tabWidthPx = tabWidthPx,
+                tabHeightPx = tabHeight.toPx(),
+                bodyCornerRadiusPx = effectiveBodyRadius.toPx(),
+                tabTopRadiusPx = tabTopRadius.toPx(),
+                joinRadiusPx = joinRadius.toPx()
+            )
+        }
+    }
+    val bodyShadowShape = remember(effectiveBodyRadius) {
+        RoundedCornerShape(
+            topStart = 0.dp,
+            topEnd = effectiveBodyRadius,
+            bottomEnd = effectiveBodyRadius,
+            bottomStart = effectiveBodyRadius
+        )
+    }
+    val tabColor = if (colors.isDark) Color(0xFF282828) else PureWhite
+    val bodyColor = if (colors.isDark) {
+        containerColor
+    } else if (containerColor == colors.card) {
+        Color(0xFFF7F7F7)
+    } else {
+        containerColor
+    }
+    val tabTextColor = if (colors.isDark) colors.textSecondaryStrong else colors.textSecondary
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = if (reduceMotion) tween(0) else ShiftlyMotion.snappyControlSpring(),
+        label = "folderHistoryChevron"
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize(ShiftlyMotion.sizeSpring(reduceMotion))
+    ) {
+        if (!colors.isDark) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .padding(top = tabHeight)
+                    .shiftlyLightCardElevation(shape = bodyShadowShape)
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(folderShape)
+                .background(tabColor, folderShape)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(tabHeight)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Button
+                    ) {
+                        haptics.lightTick()
+                        onToggle()
+                    }
+                    .padding(start = tabHorizontalStart, end = tabHorizontalEnd, top = 2.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Text(
+                    text = displayLabel,
+                    style = tabLabelStyle,
+                    color = tabTextColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
+
+            if (!colors.isDark) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(Color.Black.copy(alpha = 0.05f))
+                )
+            }
+
+            AnimatedVisibility(
+                visible = expanded,
+                enter = ShiftlyMotion.expandEnter(reduceMotion),
+                exit = ShiftlyMotion.shrinkExit(reduceMotion)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(bodyColor)
+                        .padding(contentPadding),
+                    verticalArrangement = verticalArrangement,
+                    content = content
+                )
+            }
+
+            if (!expanded) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(10.dp)
+                        .background(bodyColor)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Button
+                        ) {
+                            haptics.lightTick()
+                            onToggle()
+                        }
+                )
+            }
+        }
+
+        // Top-right count + chevron aligned neatly opposite the top-left folder tab
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .height(tabHeight)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Button
+                ) {
+                    haptics.lightTick()
+                    onToggle()
+                }
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (!countLabel.isNullOrBlank()) {
+                Text(
+                    text = countLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.5.sp
+                    ).tabular(),
+                    color = colors.textMuted,
+                    maxLines = 1
+                )
+            }
+            Icon(
+                imageVector = PhosphorIcons.ArrowDown,
+                contentDescription = if (expanded) "Collapse $label" else "Expand $label",
+                tint = colors.textMuted,
+                modifier = Modifier
+                    .size(14.dp)
+                    .rotate(chevronRotation)
             )
         }
     }

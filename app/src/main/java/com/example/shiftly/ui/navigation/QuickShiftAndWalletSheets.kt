@@ -365,7 +365,7 @@ internal fun QuickShiftFormContent(
         mutableStateOf(ShiftlyFormatters.formatEditableDecimal(initialWorkdayCost))
     }
     var hasChosenTime by remember(hasExplicitInitialTime) {
-        mutableStateOf(hasExplicitInitialTime || initialPreset != null)
+        mutableStateOf(true)
     }
     var selectedPresetId by remember(initialPreset, hasExplicitInitialTime) {
         mutableStateOf(if (!hasExplicitInitialTime) initialPreset?.id else null)
@@ -478,62 +478,14 @@ internal fun QuickShiftFormContent(
             )
         }
 
-        // 1. Shift template & custom hours buttons filling the full bottom sheet width
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (availablePresets.isNotEmpty()) {
-                availablePresets.chunked(2).forEach { rowPresets ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        rowPresets.forEach { preset ->
-                            val isSelected = displayedMatchedPreset?.id == preset.id
-                            QuickAddSelectChip(
-                                label = preset.displayTitle,
-                                subtitle = preset.displaySubtitle,
-                                stackSubtitle = preset.hasCustomName,
-                                leadingIcon = if (preset.hasCustomName) null else PhosphorIcons.AccessTime,
-                                selected = isSelected,
-                                onClick = {
-                                    startHour = preset.startHour24
-                                    startMinute = preset.startMinute
-                                    endHour = preset.endHour24
-                                    endMinute = preset.endMinute
-                                    selectedPresetId = preset.id
-                                    hasChosenTime = true
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                QuickAddSelectChip(
-                    label = if (hasCustomTime) compactTimeRange else "Custom hours",
-                    leadingIcon = PhosphorIcons.AccessTime,
-                    selected = hasCustomTime,
-                    onClick = { showManualTimeSheet = true },
-                    modifier = Modifier.weight(1f)
-                )
-                QuickAddSelectChip(
-                    label = if (availablePresets.isEmpty()) "Add template" else "Templates",
-                    leadingIcon = if (availablePresets.isEmpty()) PhosphorIcons.Add else PhosphorIcons.Edit,
-                    selected = false,
-                    onClick = { showPresetTimePicker = true },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
+        // 1. Direct shift time picker button (no preset clutter)
+        QuickAddSelectChip(
+            label = compactTimeRange,
+            leadingIcon = PhosphorIcons.AccessTime,
+            selected = true,
+            onClick = { showManualTimeSheet = true },
+            modifier = Modifier.fillMaxWidth()
+        )
 
         // 2. Shift date quick buttons filling the full bottom sheet width
         Column(

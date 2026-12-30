@@ -158,6 +158,7 @@ import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.components.ShiftlyThemeRevealHost
 import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
@@ -271,9 +272,17 @@ fun MainAppScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    ShiftlyTheme(themeMode = themeMode) {
-        val colors = ShiftlyColors.current
-        Box(modifier = Modifier.fillMaxSize()) {
+    ShiftlyThemeRevealHost(
+        currentThemeMode = themeMode,
+        onCommitThemeMode = { nextMode ->
+            scope.launch {
+                repository.updateThemeMode(nextMode)
+            }
+        }
+    ) {
+        ShiftlyTheme(themeMode = themeMode) {
+            val colors = ShiftlyColors.current
+            Box(modifier = Modifier.fillMaxSize()) {
             when (hasCompletedOnboarding) {
                 null -> {
                     Box(
@@ -342,6 +351,7 @@ fun MainAppScreen(
                     }
                 )
             }
+        }
         }
     }
 }

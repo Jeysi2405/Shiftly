@@ -464,62 +464,47 @@ fun ExpenseScreenContent(
                         key = { group -> "month_${group.monthKey}" },
                         contentType = { "expense_month_group" }
                     ) { group ->
-                        val reduceMotionExp = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                        val monthYearHeader = remember(group.monthKey, locale) {
+                            group.monthKey.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
+                        }
                         var isMonthExpanded by androidx.compose.runtime.saveable.rememberSaveable(group.monthKey.toString()) {
                             mutableStateOf(true)
                         }
-                        Column(
+                        com.example.shiftly.ui.components.ShiftlyCollapsibleFolderSectionCard(
+                            label = monthYearHeader,
+                            countLabel = "${group.items.size}",
+                            expanded = isMonthExpanded,
+                            onToggle = { isMonthExpanded = !isMonthExpanded },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                .padding(horizontal = 16.dp)
                         ) {
-                            com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
-                                title = group.headerLabel,
-                                countLabel = "${group.items.size}",
-                                countAtEnd = true,
-                                expanded = isMonthExpanded,
-                                onToggle = { isMonthExpanded = !isMonthExpanded }
-                            )
-
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = isMonthExpanded,
-                                enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionExp),
-                                exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionExp)
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .shiftlyCard(ShiftlyShapes.Card, withOutline = false)
+                            group.items.forEachIndexed { idx, expense ->
+                                ShiftlySwipeActionRow(
+                                    shape = ShiftlyShapes.Control,
+                                    endToStartAction = ShiftlySwipeAction(
+                                        imageVector = PhosphorIcons.Delete,
+                                        label = "Delete",
+                                        backgroundColor = colors.coralBright,
+                                        onTrigger = { onSwipeDeleteExpense(expense) }
+                                    )
                                 ) {
-                                    group.items.forEachIndexed { idx, expense ->
-                                        ShiftlySwipeActionRow(
-                                            shape = ShiftlyShapes.Control,
-                                            endToStartAction = ShiftlySwipeAction(
-                                                imageVector = PhosphorIcons.Delete,
-                                                label = "Delete",
-                                                backgroundColor = colors.coralBright,
-                                                onTrigger = { onSwipeDeleteExpense(expense) }
-                                            )
-                                        ) {
-                                            ExpenseDayGroupRow(
-                                                expense = expense,
-                                                currencySymbol = state.currencySymbol,
-                                                onViewReceipt = onViewReceipt,
-                                                onClick = { onEditExpense(expense) },
-                                                balancesHidden = balancesHidden
-                                            )
-                                        }
-                                        if (idx < group.items.lastIndex) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 16.dp)
-                                                    .height(1.dp)
-                                                    .background(dividerColor)
-                                            )
-                                        }
-                                    }
+                                    ExpenseDayGroupRow(
+                                        expense = expense,
+                                        currencySymbol = state.currencySymbol,
+                                        onViewReceipt = onViewReceipt,
+                                        onClick = { onEditExpense(expense) },
+                                        balancesHidden = balancesHidden
+                                    )
+                                }
+                                if (idx < group.items.lastIndex) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp)
+                                            .height(1.dp)
+                                            .background(dividerColor)
+                                    )
                                 }
                             }
                         }

@@ -33,14 +33,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -70,6 +75,7 @@ fun <T> ShiftlySlidingSegmentedControl(
     labelProvider: (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    onSelectWithOrigin: ((T, Offset) -> Unit)? = null,
     iconProvider: ((T, Boolean) -> ImageVector?)? = null,
     height: Dp = 44.dp,
     containerColor: Color = ShiftlyColors.current.controlTrack,
@@ -126,11 +132,19 @@ fun <T> ShiftlySlidingSegmentedControl(
                     label = "shiftlySegmentedTextColor"
                 )
                 val icon = iconProvider?.invoke(option, isSelected)
+                var slotCenterInWindow by remember(option) { mutableStateOf(Offset.Zero) }
 
                 Row(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        .onGloballyPositioned { coords ->
+                            val pos = coords.positionInWindow()
+                            slotCenterInWindow = Offset(
+                                x = pos.x + coords.size.width / 2f,
+                                y = pos.y + coords.size.height / 2f
+                            )
+                        }
                         .clip(thumbShape)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
@@ -139,7 +153,11 @@ fun <T> ShiftlySlidingSegmentedControl(
                         ) {
                             if (!isSelected) {
                                 haptics.lightTick()
-                                onSelect(option)
+                                if (onSelectWithOrigin != null) {
+                                    onSelectWithOrigin(option, slotCenterInWindow)
+                                } else {
+                                    onSelect(option)
+                                }
                             }
                         }
                         .padding(horizontal = 6.dp)

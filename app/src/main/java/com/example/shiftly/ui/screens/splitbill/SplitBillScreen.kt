@@ -449,44 +449,33 @@ fun SplitBillScreenContent(
                     key = { group -> "split_month_${group.monthKey}" },
                     contentType = { "split_month_group" }
                 ) { group ->
-                    val reduceMotionSplit = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                    val monthYearHeader = remember(group.monthKey, locale) {
+                        group.monthKey.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
+                    }
                     var isMonthExpanded by androidx.compose.runtime.saveable.rememberSaveable(group.monthKey.toString()) {
                         mutableStateOf(true)
                     }
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    com.example.shiftly.ui.components.ShiftlyCollapsibleFolderSectionCard(
+                        label = monthYearHeader,
+                        countLabel = "${group.items.size}",
+                        expanded = isMonthExpanded,
+                        onToggle = { isMonthExpanded = !isMonthExpanded },
+                        contentPadding = PaddingValues(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
-                            title = group.headerLabel,
-                            countLabel = "${group.items.size}",
-                            countAtEnd = true,
-                            expanded = isMonthExpanded,
-                            onToggle = { isMonthExpanded = !isMonthExpanded }
-                        )
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = isMonthExpanded,
-                            enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionSplit),
-                            exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionSplit)
-                        ) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                group.items.forEach { billWithParticipants ->
-                                    SplitBillLogItemCard(
-                                        item = billWithParticipants,
-                                        currencySymbol = state.currencySymbol,
-                                        balancesHidden = state.balancesHidden,
-                                        onToggleParticipantPaid = { participant ->
-                                            onToggleParticipantPaid(billWithParticipants.bill, participant)
-                                        },
-                                        onRenameParticipant = onRenameParticipant,
-                                        onShareBill = onShareBill,
-                                        onDeleteBill = onDeleteBill
-                                    )
-                                }
-                            }
+                        group.items.forEach { billWithParticipants ->
+                            SplitBillLogItemCard(
+                                item = billWithParticipants,
+                                currencySymbol = state.currencySymbol,
+                                balancesHidden = state.balancesHidden,
+                                onToggleParticipantPaid = { participant ->
+                                    onToggleParticipantPaid(billWithParticipants.bill, participant)
+                                },
+                                onRenameParticipant = onRenameParticipant,
+                                onShareBill = onShareBill,
+                                onDeleteBill = onDeleteBill
+                            )
                         }
                     }
                 }

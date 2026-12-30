@@ -126,8 +126,20 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.27.8",
+            versionName = "4.28.6",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Made Quick Add content fill the sheet space cleanly and adjusted the height so selected loan payment details fit in full",
+                "Moved the current month and year to the left side of the Home Log Shifts card",
+                "Updated monthly history sections across Activity, Expenses, Split Bill, and Work Shift to use folder-style cards with month and year in the top left",
+                "Removed the collapsible meal break header in Repeat Shifts and changed the third meal break option to custom minutes",
+                "Removed preset time chips when logging shifts and removed the hourly rate control from the Monthly Pay card on Work Shift",
+                "Added a smooth circular reveal animation expanding from the tapped theme button when switching Dark, Light, or System theme"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.27.8",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Removed bluish scroll shadows and edge glow by using pure neutral surfaces, neutral shadows, and transparent overscroll edge effects",
                 "Separated folder-tab headers from the card body with a lighter tab shade",

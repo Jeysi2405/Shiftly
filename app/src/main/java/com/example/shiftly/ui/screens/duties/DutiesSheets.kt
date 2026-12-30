@@ -316,78 +316,42 @@ fun CompactShiftScheduleGrid(
             )
         }
 
-        if (showPresets) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                ShiftlyBoldSelectorField(
-                    label = "Scheduled time",
-                    value = matchedPresetLabel ?: if (hasPresets) "Select time" else "Add time",
-                    valueColor = if (matchedPresetLabel != null) colors.textPrimary else colors.textMuted,
-                    onClick = onPresetTimeClick,
-                    leadingIconVector = PhosphorIcons.AccessTime,
-                    leadingIconTint = iconTint,
-                    labelFontSize = labelFontSize,
-                    isTabular = true,
-                    showChevron = false,
-                    centerContent = true,
-                    modifier = Modifier.weight(1f)
-                )
-
-                ShiftlyBoldSelectorField(
-                    label = "Manual time",
-                    value = if (hasManualTime) compactManualRange else "Enter manually",
-                    valueColor = if (hasManualTime) colors.textPrimary else colors.textMuted,
-                    onClick = { showManualTimeSheet = true },
-                    leadingIconVector = PhosphorIcons.AccessTime,
-                    leadingIconTint = iconTint,
-                    labelFontSize = labelFontSize,
-                    isTabular = true,
-                    showChevron = false,
-                    centerContent = true,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        } else {
-            val manualInteraction = remember { MutableInteractionSource() }
-            Button(
-                onClick = {
-                    haptics.lightTick()
-                    showManualTimeSheet = true
-                },
-                interactionSource = manualInteraction,
-                shape = ShiftlyShapes.Control,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.inputSurface,
-                    contentColor = colors.textPrimary
-                ),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .shiftlyPressEffect(manualInteraction)
-            ) {
-                Icon(
-                    imageVector = PhosphorIcons.AccessTime,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                val timeRangeText = "${format12HourTime(startLocal)} – ${format12HourTime(endLocal)}"
-                Text(
-                    text = timeRangeText,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    ).tabular(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+        val manualInteraction = remember { MutableInteractionSource() }
+        Button(
+            onClick = {
+                haptics.lightTick()
+                showManualTimeSheet = true
+            },
+            interactionSource = manualInteraction,
+            shape = ShiftlyShapes.Control,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.inputSurface,
+                contentColor = colors.textPrimary
+            ),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                .shiftlyPressEffect(manualInteraction)
+        ) {
+            Icon(
+                imageVector = PhosphorIcons.AccessTime,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            val timeRangeText = "${format12HourTime(startLocal)} – ${format12HourTime(endLocal)}"
+            Text(
+                text = timeRangeText,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                ).tabular(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
 
         Row(

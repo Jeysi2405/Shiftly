@@ -408,7 +408,7 @@ internal fun UnifiedQuickActionBottomSheet(
             )
             val focusManager = LocalFocusManager.current
             val screenHeightDp = LocalConfiguration.current.screenHeightDp.dp
-            val uniformPagerHeight = (screenHeightDp * 0.37f).coerceIn(292.dp, 306.dp)
+            val uniformPagerHeight = (screenHeightDp * 0.41f).coerceIn(330.dp, 352.dp)
             val pagerState = rememberPagerState(
                 initialPage = selectedTab.ordinal,
                 pageCount = { QuickActionTab.entries.size }
@@ -896,45 +896,42 @@ private fun QuickAddShiftTemplateListContent(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                            .padding(horizontal = 20.dp)
+                            .padding(bottom = 12.dp)
+                            .clip(ShiftlyShapes.Card)
+                            .background(colors.inputSurface, ShiftlyShapes.Card)
+                            .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                            .padding(horizontal = 16.dp, vertical = 20.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(ShiftlyShapes.Card)
-                                .background(colors.inputSurface, ShiftlyShapes.Card)
-                                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
-                                .padding(horizontal = 16.dp, vertical = 28.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "Shift already logged today",
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.5.sp
-                                ),
-                                color = colors.textSecondary,
-                                textAlign = TextAlign.Center
-                            )
-                        }
+                        Text(
+                            text = "Shift already logged today",
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.5.sp
+                            ),
+                            color = colors.textSecondary,
+                            textAlign = TextAlign.Center
+                        )
                     }
                 } else if (displayTemplates.isEmpty()) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 20.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                            .padding(horizontal = 20.dp)
+                            .padding(bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .weight(1f)
                                 .clip(ShiftlyShapes.Card)
                                 .background(colors.inputSurface, ShiftlyShapes.Card)
                                 .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
-                                .padding(horizontal = 16.dp, vertical = 26.dp),
+                                .padding(horizontal = 16.dp, vertical = 20.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -982,18 +979,22 @@ private fun QuickAddShiftTemplateListContent(
                         }
                     }
                 } else {
-                    // 2-column grid of shift templates (work shift name in middle, time below)
+                    // 2-column grid of shift templates filling available vertical space cleanly
+                    val templateRows = remember(displayTemplates) { displayTemplates.chunked(2) }
+                    val fillRowsToSpace = templateRows.size <= 2
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(listScrollState)
+                            .then(if (fillRowsToSpace) Modifier else Modifier.verticalScroll(listScrollState))
                             .padding(horizontal = 20.dp)
-                            .padding(bottom = 14.dp),
+                            .padding(bottom = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        displayTemplates.chunked(2).forEach { rowTemplates ->
+                        templateRows.forEach { rowTemplates ->
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .then(if (fillRowsToSpace) Modifier.weight(1f) else Modifier),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1001,7 +1002,9 @@ private fun QuickAddShiftTemplateListContent(
                                     Column(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .heightIn(min = 80.dp)
+                                            .then(
+                                                if (fillRowsToSpace) Modifier.fillMaxHeight() else Modifier.heightIn(min = 96.dp)
+                                            )
                                             .clip(ShiftlyShapes.Card)
                                             .background(colors.inputSurface, ShiftlyShapes.Card)
                                             .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
@@ -1089,19 +1092,20 @@ private fun QuickAddShiftTemplateListContent(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(detailScrollState)
+                        .then(if (isPayExpanded) Modifier.verticalScroll(detailScrollState) else Modifier)
                         .padding(horizontal = 20.dp)
-                        .padding(bottom = 14.dp),
+                        .padding(bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .then(if (!isPayExpanded) Modifier.weight(1f) else Modifier)
                             .clip(ShiftlyShapes.Card)
                             .background(colors.inputSurface, ShiftlyShapes.Card)
                             .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
                             .padding(horizontal = 16.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                        verticalArrangement = if (!isPayExpanded) Arrangement.SpaceBetween else Arrangement.spacedBy(14.dp)
                     ) {
                         Box(modifier = Modifier.fillMaxWidth()) {
                             if (showBackButton) {
@@ -1861,6 +1865,7 @@ internal fun QuickAddHeroAmountCard(
     trailingHint: String? = null,
     trailingHintColor: Color = ShiftlyColors.current.textSecondary,
     isError: Boolean = false,
+    fillAvailableHeight: Boolean = false,
     focusRequester: FocusRequester? = null,
     footerContent: (@Composable () -> Unit)? = null
 ) {
@@ -1887,8 +1892,9 @@ internal fun QuickAddHeroAmountCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (fillAvailableHeight) Modifier.weight(1f) else Modifier)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = if (fillAvailableHeight) Arrangement.spacedBy(6.dp, Alignment.CenterVertically) else Arrangement.spacedBy(6.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -2269,6 +2275,8 @@ internal fun QuickExpenseFormContent(
         label = "expenseCategoryDropdownChevron"
     )
 
+    val stretchExpenseHero = fillUniformHeight && !showNewCategoryInput && !imeVisible
+
     Column(
         modifier = if (fillUniformHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
     ) {
@@ -2276,12 +2284,12 @@ internal fun QuickExpenseFormContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = fillUniformHeight)
-                .verticalScroll(formScrollState)
+                .then(if (stretchExpenseHero) Modifier else Modifier.verticalScroll(formScrollState))
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 14.dp),
+                .padding(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 1. Hero Amount + clear optional note card
+            // 1. Hero Amount + clear optional note card (expands smoothly to fill Quick Add gap)
             QuickAddHeroAmountCard(
                 value = amountText,
                 onValueChange = { input ->
@@ -2290,6 +2298,8 @@ internal fun QuickExpenseFormContent(
                 currencySymbol = currencySymbol,
                 topLabel = "Amount",
                 trailingHint = null,
+                fillAvailableHeight = stretchExpenseHero,
+                modifier = if (stretchExpenseHero) Modifier.weight(1f) else Modifier,
                 footerContent = {
                     val noteStyle = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = GoogleSansFontFamily,
@@ -2908,38 +2918,33 @@ private fun QuickLoanFormContent(
 
     if (activeLoans.isEmpty()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                contentAlignment = Alignment.Center
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 12.dp)
+                    .clip(QuickAddCardShape)
+                    .background(colors.inputSurface, QuickAddCardShape)
+                    .padding(horizontal = 20.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(QuickAddCardShape)
-                        .background(colors.inputSurface, QuickAddCardShape)
-                        .padding(horizontal = 20.dp, vertical = 28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.CreditCard,
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(26.dp)
-                    )
-                    Text(
-                        text = "No active loans",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        ),
-                        color = colors.textPrimary
-                    )
-                }
+                Icon(
+                    imageVector = PhosphorIcons.CreditCard,
+                    contentDescription = null,
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(26.dp)
+                )
+                Text(
+                    text = "No active loans",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    ),
+                    color = colors.textPrimary
+                )
             }
 
             Column(
@@ -3046,18 +3051,22 @@ private fun QuickLoanFormContent(
                 label = "quickAddLoanStep"
             ) { activeLoan ->
                 if (activeLoan == null) {
-                    // Step 1 (multiple loans): 2-column grid showing name, price, due date, and months left
+                    // Step 1 (multiple loans): 2-column grid filling space cleanly
+                    val loanRows = remember(activeLoans) { activeLoans.chunked(2) }
+                    val fillLoanRows = loanRows.size <= 2
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(gridScrollState)
+                            .then(if (fillLoanRows) Modifier else Modifier.verticalScroll(gridScrollState))
                             .padding(horizontal = 20.dp)
-                            .padding(bottom = 14.dp),
+                            .padding(bottom = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        activeLoans.chunked(2).forEach { rowLoans ->
+                        loanRows.forEach { rowLoans ->
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .then(if (fillLoanRows) Modifier.weight(1f) else Modifier),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.Top
                             ) {
@@ -3077,6 +3086,7 @@ private fun QuickLoanFormContent(
                                     Column(
                                         modifier = Modifier
                                             .weight(1f)
+                                            .then(if (fillLoanRows) Modifier.fillMaxHeight() else Modifier)
                                             .clip(QuickAddCardShape)
                                             .background(colors.inputSurface, QuickAddCardShape)
                                             .shiftlyPressClickable(role = Role.Button) {
@@ -3084,60 +3094,63 @@ private fun QuickLoanFormContent(
                                                 selectedLoanId = loanItem.id
                                             }
                                             .padding(horizontal = 14.dp, vertical = 14.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        verticalArrangement = if (fillLoanRows) Arrangement.SpaceBetween else Arrangement.spacedBy(4.dp)
                                     ) {
-                                        Text(
-                                            text = loanItem.name,
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 14.5.sp
-                                            ),
-                                            color = colors.textPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = priceDisplay,
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 15.sp
-                                            ).tabular(),
-                                            color = colors.textPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = cleanDueLabel,
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.Medium,
-                                                fontSize = 12.sp
-                                            ),
-                                            color = if (isOverdue) colors.coralTextOnSurface else colors.textSecondary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = monthsLeftLabel,
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.Medium,
-                                                fontSize = 11.5.sp
-                                            ).tabular(),
-                                            color = colors.textMuted,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(
+                                                text = loanItem.name,
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 14.5.sp
+                                                ),
+                                                color = colors.textPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = priceDisplay,
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 15.sp
+                                                ).tabular(),
+                                                color = colors.textPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = cleanDueLabel,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontSize = 12.sp
+                                                ),
+                                                color = if (isOverdue) colors.coralTextOnSurface else colors.textSecondary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = monthsLeftLabel,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontSize = 11.5.sp
+                                                ).tabular(),
+                                                color = colors.textMuted,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 } else {
-                    // Step 2 (single loan directly, or after selecting a loan): summary + editable monthly pay + pay from + time + date
+                    // Step 2 (single loan directly, or after selecting a loan): summary + editable monthly pay + Details button
                     val isOverdue = activeLoan.dueStatus == LoanDueStatus.OVERDUE
                     val cleanDueLabel = activeLoan.nextDueDateLabel.replaceFirst("Starts ", "Due ")
                     val monthsLeftLabel = if (activeLoan.monthsLeft == 1) {
@@ -3149,14 +3162,15 @@ private fun QuickLoanFormContent(
                         currencySymbol,
                         activeLoan.finalPrice.takeIf { it > 0.004 } ?: activeLoan.remainingBalance
                     )
+                    val stretchLoanHero = !imeVisible
 
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(detailScrollState)
+                            .then(if (stretchLoanHero) Modifier else Modifier.verticalScroll(detailScrollState))
                             .padding(horizontal = 20.dp)
-                            .padding(bottom = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                            .padding(bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         // Compact loan summary card (Name, Price, Due date, Months left)
                         Row(
@@ -3252,7 +3266,7 @@ private fun QuickLoanFormContent(
                             }
                         }
 
-                        // Editable monthly pay amount
+                        // Editable monthly pay amount (fills vertical gap cleanly)
                         QuickAddHeroAmountCard(
                             value = amountText,
                             onValueChange = { input ->
@@ -3266,7 +3280,9 @@ private fun QuickLoanFormContent(
                                 null
                             },
                             trailingHintColor = if (isOverRemaining) colors.coralTextOnSurface else colors.textSecondary,
-                            isError = isOverRemaining
+                            isError = isOverRemaining,
+                            fillAvailableHeight = stretchLoanHero,
+                            modifier = if (stretchLoanHero) Modifier.weight(1f) else Modifier
                         )
 
                         // Details button opening secondary bottom sheet for Pay from, Time, Date

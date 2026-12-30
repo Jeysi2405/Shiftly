@@ -666,109 +666,35 @@ fun DutiesScreenContent(
                 }
             }
 
-            // 4. Collapsible Monthly Shift History Header (outside card at top-left)
-            item(key = "sheet_header", contentType = "sheet_header") {
-                Row(
+            // 4. Folder-style Monthly Shift History (Month & Year in top-left folder tab, history below)
+            item(key = "shift_history_folder", contentType = "shift_history_folder") {
+                val historyLocale = LocalConfiguration.current.locales[0]
+                val historyMonthYear = remember(state.displayedMonth, historyLocale) {
+                    state.displayedMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", historyLocale))
+                }
+                com.example.shiftly.ui.components.ShiftlyCollapsibleFolderSectionCard(
+                    label = historyMonthYear,
+                    countLabel = "${state.displayedShifts.size}",
+                    expanded = isHistoryExpanded,
+                    onToggle = { isHistoryExpanded = !isHistoryExpanded },
+                    contentPadding = PaddingValues(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = if (isHistoryExpanded) 8.dp else 0.dp)
-                        .clip(ShiftlyShapes.Control)
-                        .clickable(role = Role.Button) { isHistoryExpanded = !isHistoryExpanded }
-                        .padding(horizontal = 4.dp, vertical = 8.dp)
-                        .semantics {
-                            contentDescription = if (isHistoryExpanded) {
-                                "Collapse shift history, ${state.displayedShifts.size} shifts"
-                            } else {
-                                "Expand shift history, ${state.displayedShifts.size} shifts"
-                            }
-                        },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .padding(horizontal = 16.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "Shift history",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textSecondary,
-                            modifier = Modifier.semantics { heading() }
-                        )
-                        Text(
-                            text = when (state.displayedShifts.size) {
-                                0 -> "No shifts"
-                                1 -> "1 shift"
-                                else -> "${state.displayedShifts.size} shifts"
-                            },
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
-                            ).tabular(),
-                            color = colors.textMuted
-                        )
-                    }
-
-                    Icon(
-                        imageVector = PhosphorIcons.ArrowDown,
-                        contentDescription = null,
-                        tint = colors.iconNeutral,
-                        modifier = Modifier
-                            .size(16.dp)
-                            .rotate(historyChevronRotation)
-                    )
-                }
-            }
-
-            if (isHistoryExpanded) {
-                if (state.displayedShifts.isEmpty()) {
-                    item(key = "sheet_empty", contentType = "sheet_empty") {
-                        Box(
-                            modifier = Modifier
-                                .animateItem(
-                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
-                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
-                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
-                            )
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                        ) {
-                            ShiftHistoryEmptyCard()
-                        }
-                    }
-                } else {
-                    itemsIndexed(
-                        items = state.displayedShifts,
-                        key = { _, shift -> "shift_${shift.id}" },
-                        contentType = { _, _ -> "shift_item" }
-                    ) { idx, shift ->
-                        Box(
-                            modifier = Modifier
-                                .animateItem(
-                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
-                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
-                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
-                            )
-                                .fillMaxWidth()
-                                .padding(
-                                    start = 16.dp,
-                                    end = 16.dp,
-                                    bottom = if (idx < state.displayedShifts.lastIndex) 10.dp else 0.dp
-                                )
-                        ) {
+                    if (state.displayedShifts.isEmpty()) {
+                        ShiftHistoryEmptyCard()
+                    } else {
+                        state.displayedShifts.forEach { shift ->
                             ShiftHistoryItemCard(
                                 shift = shift,
                                 currencySymbol = state.currencySymbol,
                                 onEditNote = { onEditShift(shift) },
                                 onDelete = { onDeleteShift(shift) },
                                 balancesHidden = state.balancesHidden,
-                                containerColor = colors.card,
-                                shape = ShiftlyShapes.Card
+                                containerColor = colors.inputSurface,
+                                shape = ShiftlyShapes.Control
                             )
                         }
                     }

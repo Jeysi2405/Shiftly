@@ -481,51 +481,36 @@ fun RecentActivityScreenContent(
                     key = { group -> "month_${group.monthKey}" },
                     contentType = { "activity_month_group" }
                 ) { group ->
-                    val reduceMotionAct = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                    val monthYearHeader = remember(group.monthKey) {
+                        group.monthKey.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
+                    }
                     var isMonthExpanded by androidx.compose.runtime.saveable.rememberSaveable(group.monthKey.toString()) {
                         mutableStateOf(true)
                     }
-                    Column(
+                    com.example.shiftly.ui.components.ShiftlyCollapsibleFolderSectionCard(
+                        label = monthYearHeader,
+                        countLabel = "${group.items.size}",
+                        expanded = isMonthExpanded,
+                        onToggle = { isMonthExpanded = !isMonthExpanded },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                            .padding(horizontal = 16.dp)
                     ) {
-                        com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
-                            title = group.headerLabel,
-                            countLabel = "${group.items.size}",
-                            countAtEnd = true,
-                            expanded = isMonthExpanded,
-                            onToggle = { isMonthExpanded = !isMonthExpanded }
-                        )
-
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = isMonthExpanded,
-                            enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionAct),
-                            exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionAct)
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .shiftlyCard(ShiftlyShapes.Card, withOutline = false)
-                            ) {
-                                group.items.forEachIndexed { idx, item ->
-                                    RecentActivityRow(
-                                        item = item,
-                                        currencySymbol = state.currencySymbol,
-                                        balancesHidden = state.balancesHidden,
-                                        onClick = { onItemClick(item) }
-                                    )
-                                    if (idx < group.items.lastIndex) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 16.dp)
-                                                .height(1.dp)
-                                                .background(dividerColor)
-                                        )
-                                    }
-                                }
+                        group.items.forEachIndexed { idx, item ->
+                            RecentActivityRow(
+                                item = item,
+                                currencySymbol = state.currencySymbol,
+                                balancesHidden = state.balancesHidden,
+                                onClick = { onItemClick(item) }
+                            )
+                            if (idx < group.items.lastIndex) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp)
+                                        .height(1.dp)
+                                        .background(dividerColor)
+                                )
                             }
                         }
                     }

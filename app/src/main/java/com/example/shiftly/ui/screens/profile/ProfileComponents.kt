@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.shiftly.data.local.AppThemeMode
+import com.example.shiftly.ui.components.LocalShiftlyThemeRevealController
 import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
@@ -143,6 +144,7 @@ fun SettingsAppearanceCard(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
+    val themeRevealController = LocalShiftlyThemeRevealController.current
 
     Column(
         modifier = modifier
@@ -183,6 +185,13 @@ fun SettingsAppearanceCard(
                 }
             },
             onSelect = onSelectMode,
+            onSelectWithOrigin = { mode, origin ->
+                if (themeRevealController != null) {
+                    themeRevealController.requestThemeChange(mode, origin)
+                } else {
+                    onSelectMode(mode)
+                }
+            },
             height = 42.dp,
             withOutline = false,
             fontSize = 12.sp,
