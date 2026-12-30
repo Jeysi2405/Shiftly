@@ -126,8 +126,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.25.9",
+            versionName = "4.26.4",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Made the glass bars accurately match the live background behind them with pure black over black backgrounds and clearer translucency",
+                "Placed the Quick Add Expense category selector beside the Details button on the right",
+                "Made Quick Add tab switching smoother with pre-loaded sliding pages and a linked tab indicator",
+                "Made all three Quick Add tabs use the same height with each primary action button shown right away"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.25.9",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Stopped the keyboard from automatically opening when tapping Quick Add",
                 "Made the Home Loans and IOU cards two columns, removed IOU card hint text, added arrows, and showed loan name, monthly pay, and months left",

@@ -130,9 +130,10 @@ fun Modifier.shiftlyFrostedBackdropSource(
 }
 
 /**
- * Shared frosted glass container matching the Work Shift top bar look:
- * GPU backdrop blur (Android 12+), translucent surface tint, vertical specular sheen,
- * and optional top/bottom hairline.
+ * Shared content-aware translucent glass container:
+ * GPU backdrop blur (Android 12+) sampling exact live pixels behind the surface,
+ * paired with a clean background-matched translucent tint (pure black in dark mode,
+ * soft background tint in light mode) without milky white haze.
  */
 @Composable
 fun ShiftlyFrostedGlassSurface(
@@ -148,17 +149,8 @@ fun ShiftlyFrostedGlassSurface(
     val colors = ShiftlyColors.current
     val isDark = colors.isDark
     val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val glassBase = if (isDark) colors.sheetSurface else PureWhite
-    val hairlineBase = if (isDark) Color.White else Color(0xFF1A2233)
-    val sheenBrush = remember(isDark) {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = if (isDark) 0.06f else 0.30f),
-                Color.Transparent
-            )
-        )
-    }
-    val surfaceOriginRef = remember { arrayOf(Offset.Zero) }
+    val glassBase = colors.background
+    var surfaceOrigin by remember { mutableStateOf(Offset.Zero) }
     val blurCache = remember { object { var lastQuantizedPx = -1; var effect: BlurEffect? = null } }
     val readFrost: () -> Float = frostProgressProvider ?: { frostProgress }
 
@@ -166,8 +158,8 @@ fun ShiftlyFrostedGlassSurface(
         modifier = modifier
             .onGloballyPositioned { coords ->
                 val pos = coords.positionInWindow()
-                if (surfaceOriginRef[0] != pos) {
-                    surfaceOriginRef[0] = pos
+                if (surfaceOrigin != pos) {
+                    surfaceOrigin = pos
                 }
             }
             .clip(shape)
@@ -179,70 +171,70 @@ fun ShiftlyFrostedGlassSurface(
                     .matchParentSize()
                     .graphicsLayer {
                         val clamped = readFrost().coerceIn(0f, 1f)
-                        val blurPx = (14.dp + 10.dp * clamped).toPx()
-                        val quantized = (blurPx * 2f).toInt()
-                        val cached = if (blurCache.lastQuantizedPx == quantized && blurCache.effect != null) {
-                            blurCache.effect
+                        val blurPx = (5.dp * clamped).toPx()
+                        if (blurPx < 1f) {
+                            renderEffect = null
                         } else {
-                            BlurEffect(blurPx, blurPx, TileMode.Clamp).also {
-                                blurCache.lastQuantizedPx = quantized
-                                blurCache.effect = it
+                            val quantized = (blurPx * 2f).toInt()
+                            val cached = if (blurCache.lastQuantizedPx == quantized && blurCache.effect != null) {
+                                blurCache.effect
+                            } else {
+                                BlurEffect(blurPx, blurPx, TileMode.Clamp).also {
+                                    blurCache.lastQuantizedPx = quantized
+                                    blurCache.effect = it
+                                }
                             }
+                            renderEffect = cached
                         }
-                        renderEffect = cached
                     }
                     .drawWithContent {
-                        val layerSize = backdropState.layer.size
-                        if (layerSize.width > 0 && layerSize.height > 0) {
-                            val surfaceOrigin = surfaceOriginRef[0]
-                            val dx = backdropState.originInWindow.x - surfaceOrigin.x
-                            val dy = backdropState.originInWindow.y - surfaceOrigin.y
-                            translate(left = dx, top = dy) {
-                                drawLayer(backdropState.layer)
+                        val clamped = readFrost().coerceIn(0f, 1f)
+                        if (clamped > 0.005f) {
+                            val layerSize = backdropState.layer.size
+                            if (layerSize.width > 0 && layerSize.height > 0) {
+                                val dx = backdropState.originInWindow.x - surfaceOrigin.x
+                                val dy = backdropState.originInWindow.y - surfaceOrigin.y
+                                translate(left = dx, top = dy) {
+                                    drawLayer(backdropState.layer)
+                                }
                             }
                         }
                     }
             )
         }
 
-        // Translucent frosted tint + subtle vertical specular sheen + hairlines in pure draw phase
+        // Background-matched clear translucent tint (pure black over black, transparent when unscrolled)
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .drawBehind {
                     val clamped = readFrost().coerceIn(0f, 1f)
-                    val tintAlpha = if (supportsBlur) {
-                        if (isDark) 0.56f + 0.14f * clamped else 0.64f + 0.12f * clamped
-                    } else {
-                        if (isDark) 0.86f + 0.06f * clamped else 0.88f + 0.06f * clamped
+                    if (clamped > 0.005f) {
+                        val tintAlpha = if (supportsBlur) {
+                            if (isDark) 0.24f * clamped else 0.28f * clamped
+                        } else {
+                            if (isDark) 0.78f * clamped else 0.80f * clamped
+                        }
+                        drawRect(color = glassBase.copy(alpha = tintAlpha))
                     }
-                    drawRect(color = glassBase.copy(alpha = tintAlpha))
-                    drawRect(brush = sheenBrush)
 
                     if (showTopHairline || showBottomHairline) {
-                        val fadeHeight = 4.dp.toPx()
-                        val shadowAlpha = (if (isDark) 0.22f else 0.08f) * clamped
-                        if (shadowAlpha > 0.001f) {
+                        val hairlineHeight = 1.dp.toPx()
+                        val hairlineAlpha = (if (isDark) 0.08f else 0.07f) * clamped
+                        if (hairlineAlpha > 0.001f) {
+                            val hairlineColor = if (isDark) PureWhite.copy(alpha = hairlineAlpha) else Color.Black.copy(alpha = hairlineAlpha)
                             if (showTopHairline) {
                                 drawRect(
-                                    brush = Brush.verticalGradient(
-                                        colors = listOf(Color.Black.copy(alpha = shadowAlpha), Color.Transparent),
-                                        startY = 0f,
-                                        endY = fadeHeight
-                                    ),
+                                    color = hairlineColor,
                                     topLeft = Offset.Zero,
-                                    size = Size(size.width, fadeHeight)
+                                    size = Size(size.width, hairlineHeight)
                                 )
                             }
                             if (showBottomHairline) {
                                 drawRect(
-                                    brush = Brush.verticalGradient(
-                                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = shadowAlpha)),
-                                        startY = (size.height - fadeHeight).coerceAtLeast(0f),
-                                        endY = size.height
-                                    ),
-                                    topLeft = Offset(0f, (size.height - fadeHeight).coerceAtLeast(0f)),
-                                    size = Size(size.width, fadeHeight)
+                                    color = hairlineColor,
+                                    topLeft = Offset(0f, (size.height - hairlineHeight).coerceAtLeast(0f)),
+                                    size = Size(size.width, hairlineHeight)
                                 )
                             }
                         }

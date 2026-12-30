@@ -1473,15 +1473,7 @@ fun FloatingPillBottomBar(
             frostProgress = 1f,
             showTopHairline = false,
             showBottomHairline = false,
-            modifier = Modifier
-                .fillMaxWidth()
-                .shadow(
-                    elevation = 8.dp,
-                    shape = androidx.compose.ui.graphics.RectangleShape,
-                    clip = false,
-                    ambientColor = if (colors.isDark) Color.Black.copy(alpha = 0.40f) else Color.Black.copy(alpha = 0.10f),
-                    spotColor = if (colors.isDark) Color.Black.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.16f)
-                )
+            modifier = Modifier.fillMaxWidth()
         ) {
             Box(
                 modifier = Modifier
