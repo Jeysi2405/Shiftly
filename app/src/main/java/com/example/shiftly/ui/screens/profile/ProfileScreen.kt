@@ -733,7 +733,7 @@ private fun SettingsScreenContent(
             ) {
                     // Grouped Preferences (Appearance + Hide balances + Notifications + Currency)
                     item(key = "settings_preferences_group", contentType = "grouped_rows") {
-                        SettingsOutlinedGroupBox {
+                        SettingsOutlinedGroupBox(label = "Preferences") {
                             SettingsAppearanceCard(
                                 selectedMode = state.themeMode,
                                 onSelectMode = onSelectThemeMode
@@ -792,7 +792,7 @@ private fun SettingsScreenContent(
                         } else {
                             "Not set"
                         }
-                        SettingsOutlinedGroupBox {
+                        SettingsOutlinedGroupBox(label = "Work & pay") {
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.Payments,
                                 title = "Hourly rate",
@@ -846,7 +846,7 @@ private fun SettingsScreenContent(
 
                     // Security settings (App Lock + Change PIN)
                     item(key = "settings_security_group", contentType = "grouped_rows") {
-                        SettingsOutlinedGroupBox {
+                        SettingsOutlinedGroupBox(label = "Security") {
                             ProfilePitchBlackSwitchRow(
                                 icon = PhosphorIcons.Fingerprint,
                                 title = "App lock",
@@ -867,7 +867,7 @@ private fun SettingsScreenContent(
                     }
 
                     item(key = "settings_backup_group", contentType = "grouped_rows") {
-                        SettingsOutlinedGroupBox {
+                        SettingsOutlinedGroupBox(label = "Backup") {
                             val backupFreshness = remember(state.lastBackupMillis, state.totalRecordsCount) {
                                 BackupFreshnessHelper.evaluate(
                                     lastBackupMillis = state.lastBackupMillis,
@@ -896,7 +896,7 @@ private fun SettingsScreenContent(
                     }
 
                     item(key = "settings_updates_group", contentType = "grouped_rows") {
-                        SettingsOutlinedGroupBox {
+                        SettingsOutlinedGroupBox(label = "Updates") {
                             SettingsInlineUpdateSection(
                                 installedVersion = installedVersion,
                                 state = updateState,
@@ -922,7 +922,7 @@ private fun SettingsScreenContent(
                     }
 
                     item(key = "settings_legal_group", contentType = "grouped_rows") {
-                        SettingsOutlinedGroupBox {
+                        SettingsOutlinedGroupBox(label = "Legal") {
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.Info,
                                 title = "Disclaimer",

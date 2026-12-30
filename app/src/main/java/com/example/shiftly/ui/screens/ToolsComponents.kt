@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyPressClickable
@@ -41,15 +42,24 @@ import com.example.shiftly.ui.theme.tabular
 
 @Composable
 internal fun ToolGroupCard(
+    label: String? = null,
     modifier: Modifier = Modifier,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .shiftlyCard(shape = ShiftlyShapes.Card, withOutline = false),
-        content = content
-    )
+    if (!label.isNullOrBlank()) {
+        ShiftlyFolderSectionCard(
+            label = label,
+            modifier = modifier.fillMaxWidth(),
+            content = content
+        )
+    } else {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .shiftlyCard(shape = ShiftlyShapes.Card, withOutline = false),
+            content = content
+        )
+    }
 }
 
 @Composable

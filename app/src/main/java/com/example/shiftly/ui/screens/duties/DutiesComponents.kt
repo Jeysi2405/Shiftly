@@ -72,8 +72,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.ShiftEntity
-import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyDirectionalSlideContent
+import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
+import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyMonthYearPickerSheet
 import com.example.shiftly.ui.components.ShiftlyPrivacyContent
 import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
@@ -163,11 +164,10 @@ fun TimeBreakdownCard(
     val decimalColor = if (hasEarnings) colors.mintTextOnSurface.copy(alpha = 0.62f) else colors.textMuted
     val dividerColor = colors.divider
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shiftlyCard(ShiftlyShapes.Card)
-            .padding(16.dp),
+    ShiftlyFolderSectionCard(
+        label = "Monthly pay",
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -454,15 +454,10 @@ fun CutoffSalaryIncomeCard(
     )
     val dividerColor = colors.divider
 
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ShiftlyFolderSectionCard(
+        label = "Cutoffs",
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlyCard(ShiftlyShapes.Card)
-        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -691,7 +686,6 @@ fun CutoffSalaryIncomeCard(
                     }
                 }
             }
-        }
     }
 }
 
@@ -1343,17 +1337,12 @@ fun ShiftCalendarCard(
         displayedMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
     }
 
-    Column(
+    ShiftlyFolderSectionCard(
+        label = "Calendar",
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlyCard(ShiftlyShapes.Card)
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
             Box(
                 modifier = Modifier.fillMaxWidth(),
                 contentAlignment = Alignment.CenterEnd
@@ -1555,7 +1544,6 @@ fun ShiftCalendarCard(
                     }
                 }
             }
-        }
     }
 
     if (showMonthPicker) {

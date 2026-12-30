@@ -408,7 +408,7 @@ internal fun UnifiedQuickActionBottomSheet(
             )
             val focusManager = LocalFocusManager.current
             val screenHeightDp = LocalConfiguration.current.screenHeightDp.dp
-            val uniformPagerHeight = (screenHeightDp * 0.44f).coerceIn(330.dp, 368.dp)
+            val uniformPagerHeight = (screenHeightDp * 0.37f).coerceIn(292.dp, 306.dp)
             val pagerState = rememberPagerState(
                 initialPage = selectedTab.ordinal,
                 pageCount = { QuickActionTab.entries.size }
@@ -1340,7 +1340,7 @@ private fun QuickAddShiftTemplateListContent(
                     .padding(horizontal = 20.dp)
                     .padding(
                         top = if (showShiftFooterDivider) 10.dp else 4.dp,
-                        bottom = if (imeVisible) 10.dp else 24.dp
+                        bottom = if (imeVisible) 10.dp else 20.dp
                     )
             ) {
                 when {
@@ -2632,7 +2632,7 @@ internal fun QuickExpenseFormContent(
                     .padding(horizontal = 20.dp)
                     .padding(
                         top = if (showFooterDivider) 10.dp else 4.dp,
-                        bottom = if (imeVisible) 10.dp else 24.dp
+                        bottom = if (imeVisible) 10.dp else 20.dp
                     )
             ) {
                 ShiftlyBlueSaveButton(
@@ -2877,6 +2877,7 @@ internal fun QuickExpenseFormContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuickLoanFormContent(
     repository: ShiftlyRepository,
@@ -2950,7 +2951,7 @@ private fun QuickLoanFormContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
-                        .padding(top = 4.dp, bottom = if (imeVisible) 10.dp else 24.dp)
+                        .padding(top = 4.dp, bottom = if (imeVisible) 10.dp else 20.dp)
                 ) {
                     ShiftlyBlueSaveButton(
                         text = "Add loan",
@@ -2991,12 +2992,13 @@ private fun QuickLoanFormContent(
         val selectedWalletOption = remember(walletOptions, selectedWalletKey) {
             walletOptions.firstOrNull { it.key.equals(selectedWalletKey, ignoreCase = true) } ?: walletOptions.firstOrNull()
         }
+        var showDetailsSheet by remember { mutableStateOf(false) }
         var showWalletPicker by remember { mutableStateOf(false) }
         var showDatePicker by remember { mutableStateOf(false) }
         var showTimePicker by remember { mutableStateOf(false) }
 
-        LaunchedEffect(showWalletPicker, showDatePicker, showTimePicker) {
-            onChildPickerVisibleChange(showWalletPicker || showDatePicker || showTimePicker)
+        LaunchedEffect(showDetailsSheet, showWalletPicker, showDatePicker, showTimePicker) {
+            onChildPickerVisibleChange(showDetailsSheet || showWalletPicker || showDatePicker || showTimePicker)
         }
 
         val parsedAmount = remember(amountText) {
@@ -3267,30 +3269,47 @@ private fun QuickLoanFormContent(
                             isError = isOverRemaining
                         )
 
-                        // Pay from, Time, Date
-                        QuickAddGroupedCard {
-                            QuickAddDetailRow(
-                                icon = PhosphorIcons.AccountBalanceWallet,
-                                label = "Pay from",
-                                value = selectedWalletOption?.displayName ?: selectedWalletKey,
-                                secondaryValue = selectedWalletOption?.let {
-                                    "Balance ${formatHomeCurrency(currencySymbol, it.balance)}"
-                                },
-                                onClick = { showWalletPicker = true }
-                            )
-                            QuickAddDetailDivider()
-                            QuickAddDetailRow(
-                                icon = PhosphorIcons.AccessTime,
-                                label = "Time",
-                                value = selectedTime.format(timeFormatter),
-                                onClick = { showTimePicker = true }
-                            )
-                            QuickAddDetailDivider()
-                            QuickAddDetailRow(
-                                icon = PhosphorIcons.CalendarToday,
-                                label = "Date",
-                                value = formatQuickDateLabel(selectedDate, shortDateFormatter),
-                                onClick = { showDatePicker = true }
+                        // Details button opening secondary bottom sheet for Pay from, Time, Date
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 46.dp)
+                                .clip(ShiftlyShapes.Control)
+                                .background(colors.inputSurface, ShiftlyShapes.Control)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    showDetailsSheet = true
+                                }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Edit,
+                                    contentDescription = null,
+                                    tint = colors.textSecondary,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                                Text(
+                                    text = "Details",
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp
+                                    ),
+                                    color = colors.textPrimary,
+                                    maxLines = 1
+                                )
+                            }
+                            Icon(
+                                imageVector = PhosphorIcons.ChevronRight,
+                                contentDescription = "Edit loan payment details",
+                                tint = colors.textMuted,
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }
@@ -3317,7 +3336,7 @@ private fun QuickLoanFormContent(
                         .padding(horizontal = 20.dp)
                         .padding(
                             top = if (showLoanFooterDivider) 10.dp else 4.dp,
-                            bottom = if (imeVisible) 10.dp else 24.dp
+                            bottom = if (imeVisible) 10.dp else 20.dp
                         )
                 ) {
                     if (selectedLoan == null) {
@@ -3353,6 +3372,48 @@ private fun QuickLoanFormContent(
                         )
                     }
                 }
+            }
+        }
+
+        if (showDetailsSheet) {
+            val loanDetailsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            ShiftlyModalBottomSheet(
+                onDismiss = { showDetailsSheet = false },
+                sheetState = loanDetailsSheetState,
+                verticalSpacing = 14.dp
+            ) {
+                ShiftlySheetHeader(title = "Loan details")
+
+                QuickAddGroupedCard {
+                    QuickAddDetailRow(
+                        icon = PhosphorIcons.AccountBalanceWallet,
+                        label = "Pay from",
+                        value = selectedWalletOption?.displayName ?: selectedWalletKey,
+                        secondaryValue = selectedWalletOption?.let {
+                            "Balance ${formatHomeCurrency(currencySymbol, it.balance)}"
+                        },
+                        onClick = { showWalletPicker = true }
+                    )
+                    QuickAddDetailDivider()
+                    QuickAddDetailRow(
+                        icon = PhosphorIcons.AccessTime,
+                        label = "Time",
+                        value = selectedTime.format(timeFormatter),
+                        onClick = { showTimePicker = true }
+                    )
+                    QuickAddDetailDivider()
+                    QuickAddDetailRow(
+                        icon = PhosphorIcons.CalendarToday,
+                        label = "Date",
+                        value = formatQuickDateLabel(selectedDate, shortDateFormatter),
+                        onClick = { showDatePicker = true }
+                    )
+                }
+
+                ShiftlyBlueSaveButton(
+                    text = "Done",
+                    onClick = { showDetailsSheet = false }
+                )
             }
         }
 

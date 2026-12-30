@@ -69,6 +69,7 @@ import com.example.shiftly.data.local.DeductionCalculationMode
 import com.example.shiftly.data.local.DeductionCutoffSplit
 import com.example.shiftly.data.local.GovernmentDeductionsConfig
 import com.example.shiftly.data.repository.ShiftlyRepository
+import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
@@ -375,14 +376,12 @@ fun PayrollTrackerScreen(
             ) {
                 // Hero summary card
                 item(key = "thirteenth_summary") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .shiftlyCard(ShiftlyShapes.Card)
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
+                    ShiftlyFolderSectionCard(
+                        label = "13th month",
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -494,54 +493,51 @@ fun PayrollTrackerScreen(
                                     )
                                 }
                             }
-                        }
                     }
                 }
 
                 // Government & payroll deductions (clean flat summary; tap to edit in sheet)
                 item(key = "gov_deductions") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .shiftlyCard(ShiftlyShapes.Card)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    showEditDeductionsSheet = true
-                                }
-                        ) {
-                            if (deductionRows.isNotEmpty()) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = modeSubtitle.ifEmpty { "Monthly deductions" },
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.Medium,
-                                            fontSize = 12.sp
-                                        ),
-                                        color = colors.azureAccent,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Text(
-                                        text = "Edit",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 12.sp
-                                        ),
-                                        color = colors.azureAccent,
-                                        modifier = Modifier.padding(start = 8.dp)
-                                    )
-                                }
+                    ShiftlyFolderSectionCard(
+                        label = "Deductions",
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            haptics.lightTick()
+                            showEditDeductionsSheet = true
+                        }
+                    ) {
+                        if (deductionRows.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = modeSubtitle,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 12.sp
+                                    ),
+                                    color = colors.azureAccent,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = "Edit",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp
+                                    ),
+                                    color = colors.azureAccent,
+                                    modifier = Modifier.padding(start = 8.dp)
+                                )
                             }
+                        }
                             if (deductionRows.isEmpty()) {
                                 Row(
                                     modifier = Modifier
@@ -637,7 +633,6 @@ fun PayrollTrackerScreen(
                                     )
                                 }
                             }
-                        }
                     }
                 }
 
@@ -671,32 +666,35 @@ fun PayrollTrackerScreen(
                         }
 
                         if (visibleMonths.isEmpty()) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .shiftlyCard(ShiftlyShapes.Card)
-                                    .padding(vertical = 24.dp, horizontal = 16.dp),
-                                contentAlignment = Alignment.Center
+                            ShiftlyFolderSectionCard(
+                                label = "Monthly",
+                                modifier = Modifier.fillMaxWidth(),
+                                contentPadding = PaddingValues(vertical = 24.dp, horizontal = 16.dp)
                             ) {
-                                Text(
-                                    text = "No shifts recorded in ${state.selectedYear} yet",
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Medium
-                                    ).tabular(),
-                                    color = colors.textMuted
-                                )
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "No shifts recorded in ${state.selectedYear} yet",
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Medium
+                                        ).tabular(),
+                                        color = colors.textMuted
+                                    )
+                                }
                             }
                         } else {
-                            Column(
+                            ShiftlyFolderSectionCard(
+                                label = "Monthly",
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .shiftlyCard(ShiftlyShapes.Card)
                                     .animateContentSize(
-                com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(
-                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
-                )
-            )
+                                        com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(
+                                            com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                                        )
+                                    )
                             ) {
                                 visibleMonths.forEachIndexed { idx, item ->
                                     Row(

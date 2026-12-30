@@ -93,6 +93,7 @@ import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.shiftly.data.local.InstallmentLoanEntity
 import com.example.shiftly.data.local.InstallmentLoanWithPayments
+import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
 import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.local.LoanPaymentEntity
 import com.example.shiftly.data.local.actualIsCompleted
@@ -242,29 +243,20 @@ fun LoanDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Hero card (Remaining + Next due + Progress bar)
-                Surface(
-                    shape = ShiftlyShapes.Card,
-                    color = colors.card,
-                    shadowElevation = 0.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shiftlyLightCardElevation(ShiftlyShapes.Card)
-                        .clip(ShiftlyShapes.Card)
-                        .shiftlyCardDepthOutline(ShiftlyShapes.Card)
+                ShiftlyFolderSectionCard(
+                    label = "Remaining",
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                    if (!isCompleted) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Remaining",
+                                text = "Next due",
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
@@ -272,18 +264,8 @@ fun LoanDetailScreen(
                                 ),
                                 color = colors.textMuted
                             )
-                            if (!isCompleted) {
-                                Text(
-                                    text = "Next due",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 12.sp
-                                    ),
-                                    color = colors.textMuted
-                                )
-                            }
                         }
+                    }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -341,17 +323,16 @@ fun LoanDetailScreen(
                                 ).tabular(),
                                 color = colors.textSecondary
                             )
-                            Text(
-                                text = if (isCompleted) {
-                                    "Ended ${loan.contractEndDate().format(dateFormatter)}"
-                                } else {
-                                    "Ends ${loan.contractEndDate().format(dateFormatter)}"
-                                },
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = GoogleSansFontFamily).tabular(),
-                                color = colors.textMuted
-                            )
-                        }
-                    }
+                                Text(
+                                    text = if (isCompleted) {
+                                        "Ended ${loan.contractEndDate().format(dateFormatter)}"
+                                    } else {
+                                        "Ends ${loan.contractEndDate().format(dateFormatter)}"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = GoogleSansFontFamily).tabular(),
+                                    color = colors.textMuted
+                                )
+                            }
                 }
 
                 // Side-by-side Pay loan & Payoff simulator so Payment history sits higher
@@ -416,15 +397,11 @@ fun LoanDetailScreen(
                 }
 
                 // Financial breakdown
-                Surface(
-                    shape = ShiftlyShapes.Card,
-                    color = colors.card,
-                    shadowElevation = 0.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shiftlyLightCardElevation(ShiftlyShapes.Card)
-                        .clip(ShiftlyShapes.Card)
-                        .shiftlyCardDepthOutline(ShiftlyShapes.Card)
+                ShiftlyFolderSectionCard(
+                    label = "Breakdown",
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     val breakdownItems = remember(loan, entry.actualTotalPaid, balancesHidden, colors) {
                         buildList {
@@ -458,24 +435,17 @@ fun LoanDetailScreen(
                         }
                     }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        breakdownItems.chunked(2).forEach { pair ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                LoanBreakdownCell(item = pair[0], modifier = Modifier.weight(1f))
-                                if (pair.size > 1) {
-                                    LoanBreakdownCell(item = pair[1], modifier = Modifier.weight(1f))
-                                } else {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                }
+                    breakdownItems.chunked(2).forEach { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            LoanBreakdownCell(item = pair[0], modifier = Modifier.weight(1f))
+                            if (pair.size > 1) {
+                                LoanBreakdownCell(item = pair[1], modifier = Modifier.weight(1f))
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }

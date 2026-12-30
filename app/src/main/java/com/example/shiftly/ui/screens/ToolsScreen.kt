@@ -299,7 +299,7 @@ fun ToolsScreenContent(
             ) {
                 toolGroups.forEach { (groupLabel, groupItems) ->
                     item(key = "group_$groupLabel", contentType = "tool_group") {
-                        ToolGroupCard {
+                        ToolGroupCard(label = groupLabel) {
                             groupItems.forEachIndexed { idx, spec ->
                                 ToolGroupRow(
                                     title = spec.title,

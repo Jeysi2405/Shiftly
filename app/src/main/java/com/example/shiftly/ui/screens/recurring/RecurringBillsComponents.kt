@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.RecurringBillEntity
+import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
@@ -98,20 +99,12 @@ fun RecurringBillsSummaryCard(
     val maskedText = "$cleanSymbol ××××"
     val dividerColor = colors.divider
 
-    Column(
+    ShiftlyFolderSectionCard(
+        label = "Monthly bills",
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlyLightCardElevation(ShiftlyShapes.Card)
-                .clip(ShiftlyShapes.Card)
-                .background(colors.card)
-                .shiftlyCardDepthOutline(ShiftlyShapes.Card)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
             Text(
                 text = if (state.balancesHidden) {
                     maskedText
@@ -187,7 +180,6 @@ fun RecurringBillsSummaryCard(
                     )
                 }
             }
-        }
     }
 }
 

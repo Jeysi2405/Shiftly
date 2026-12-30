@@ -126,8 +126,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.26.4",
+            versionName = "4.27.3",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Moved Quick Add Loan Pay from, Time, and Date into a Details button and bottom sheet matching Expense",
+                "Tightened the fixed Quick Add bottom sheet height so all three tabs fit snugly",
+                "Added seamless curved folder-tab section labels to cards across Home, Tools, Settings, and Tools sub-screens"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.26.4",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Made the glass bars accurately match the live background behind them with pure black over black backgrounds and clearer translucency",
                 "Placed the Quick Add Expense category selector beside the Details button on the right",

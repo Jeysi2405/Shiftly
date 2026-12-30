@@ -137,6 +137,7 @@ import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCard
+import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.components.shiftlyPressClickable
@@ -700,14 +701,12 @@ fun ActiveLoansScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Clean flat summary card
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .shiftlyCard(ShiftlyShapes.Card)
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
+                ShiftlyFolderSectionCard(
+                    label = "Summary",
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
                         val heroStyle = MaterialTheme.typography.displaySmall.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
@@ -820,7 +819,6 @@ fun ActiveLoansScreen(
                                 )
                             }
                         }
-                    }
                 }
 
                 if (sortedLoans.isEmpty()) {

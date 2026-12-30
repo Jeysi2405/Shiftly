@@ -40,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.data.local.RecurringBillEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
 import com.example.shiftly.ui.components.ShiftlyFrostedFloatingAddBar
 import com.example.shiftly.ui.components.ShiftlyFrostedFloatingBarBottomClearance
 import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
@@ -274,7 +275,7 @@ fun RecurringBillsScreenContent(
         .fillMaxWidth()
 ) {
                             RecurringBillsGroupSection(
-                                header = "",
+                                header = "Due",
                                 items = state.unpaidBills,
                                 currencySymbol = state.currencySymbol,
                                 balancesHidden = state.balancesHidden,
@@ -358,25 +359,31 @@ private fun RecurringBillsGroupSection(
 ) {
     val colors = ShiftlyColors.current
     val dividerColor = colors.divider
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        if (header.isNotBlank()) {
-            Text(
-                text = header,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
-                ),
-                color = colors.textSecondary,
-                modifier = Modifier
-                    .padding(horizontal = 4.dp)
-                    .semantics { heading() }
-            )
+    if (header.isNotBlank()) {
+        ShiftlyFolderSectionCard(
+            label = header,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            items.forEachIndexed { idx, item ->
+                RecurringBillRowItem(
+                    item = item,
+                    currencySymbol = currencySymbol,
+                    balancesHidden = balancesHidden,
+                    onClick = { onItemClick(item) },
+                    onMarkPaid = { onMarkPaidClick(item) }
+                )
+                if (idx < items.lastIndex) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .height(1.dp)
+                            .background(dividerColor)
+                    )
+                }
+            }
         }
-
+    } else {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

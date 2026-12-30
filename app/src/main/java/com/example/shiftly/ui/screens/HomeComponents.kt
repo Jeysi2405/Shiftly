@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -119,6 +120,7 @@ import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlyPrivacyContent
 import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
@@ -569,84 +571,58 @@ fun HomeCashFlowHeroCard(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         val cashFlowBoundsRef = remember { arrayOfNulls<Rect>(1) }
-        Column(
+        ShiftlyFolderSectionCard(
+            label = "Cash flow",
             modifier = Modifier
                 .fillMaxWidth()
                 .onGloballyPositioned { cashFlowBoundsRef[0] = it.boundsInRoot() }
-                .homeFlatSurface(
-                    shape = CashFlowHeroShape,
-                    backgroundColor = colors.card
-                )
-                .then(
-                    if (onCardClickWithBounds != null) {
-                        Modifier.shiftlyPressClickable(role = Role.Button) {
-                            cashFlowBoundsRef[0]?.let(onCardClickWithBounds)
-                        }
-                    } else {
-                        Modifier
-                    }
-                )
-                .animateContentSize(ShiftlyMotion.sizeSpring(rememberReduceMotionEnabled()))
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .animateContentSize(ShiftlyMotion.sizeSpring(rememberReduceMotionEnabled())),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            onClick = if (onCardClickWithBounds != null) {
+                { cashFlowBoundsRef[0]?.let(onCardClickWithBounds) }
+            } else {
+                null
+            }
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Box(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                        if (!hasAnyMovement) {
-                            ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
-                                Text(
-                                    text = if (hidden) "$currency ×××××" else "${currency}0",
-                                    style = MaterialTheme.typography.displayMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 34.sp,
-                                        lineHeight = 40.sp,
-                                        letterSpacing = (-0.6).sp,
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    color = colors.textMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        } else {
-                            ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
-                                Text(
-                                    text = if (hidden) "$currency ×××××" else formatHomeCurrency(currency, animatedNetCashFlow),
-                                    style = MaterialTheme.typography.displayMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 36.sp,
-                                        lineHeight = 42.sp,
-                                        letterSpacing = (-0.8).sp,
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    color = colors.textPrimary,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    if (!hasAnyMovement) {
+                        ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
+                            Text(
+                                text = if (hidden) "$currency ×××××" else "${currency}0",
+                                style = MaterialTheme.typography.displayMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 34.sp,
+                                    lineHeight = 40.sp,
+                                    letterSpacing = (-0.6).sp,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = colors.textMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    } else {
+                        ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
+                            Text(
+                                text = if (hidden) "$currency ×××××" else formatHomeCurrency(currency, animatedNetCashFlow),
+                                style = MaterialTheme.typography.displayMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 36.sp,
+                                    lineHeight = 42.sp,
+                                    letterSpacing = (-0.8).sp,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
-
-                    Text(
-                        text = "Cash flow",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.5.sp,
-                            lineHeight = 18.sp
-                        ),
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
                 }
                 if (!hasAnyMovement) {
                     Text(
@@ -807,44 +783,27 @@ fun HomePayAndLoansRow(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Shift card with mini current-month shift calendar
-        Column(
+        ShiftlyFolderSectionCard(
+            label = "Log shifts",
             modifier = Modifier
                 .fillMaxWidth()
-                .onGloballyPositioned { payCardBoundsRef[0] = it.boundsInRoot() }
-                .homeFlatSurface(
-                    shape = HomeFlatCardShape,
-                    backgroundColor = colors.card
-                )
-                .shiftlyPressClickable(role = Role.Button) {
-                    val b = payCardBoundsRef[0]
-                    if (b != null && onPayClickWithBounds != null) {
-                        onPayClickWithBounds(b)
-                    } else {
-                        onPayClick()
-                    }
+                .onGloballyPositioned { payCardBoundsRef[0] = it.boundsInRoot() },
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            onClick = {
+                val b = payCardBoundsRef[0]
+                if (b != null && onPayClickWithBounds != null) {
+                    onPayClickWithBounds(b)
+                } else {
+                    onPayClick()
                 }
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            }
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Log Shifts",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
-                        lineHeight = 22.sp,
-                        letterSpacing = (-0.2).sp
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(end = 12.dp)
-                )
                 Text(
                     text = monthYearLabel,
                     style = MaterialTheme.typography.labelMedium.copy(
@@ -894,25 +853,23 @@ fun HomePayAndLoansRow(
                         "${topLoan.monthsLeft} months left"
                     }
 
-                    Column(
+                    ShiftlyFolderSectionCard(
+                        label = "Loans",
+                        fillHeight = true,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .onGloballyPositioned { loansCardBoundsRef[0] = it.boundsInRoot() }
-                            .homeFlatSurface(
-                                shape = HomeFlatCardShape,
-                                backgroundColor = colors.card
-                            )
-                            .shiftlyPressClickable(role = Role.Button) {
-                                val b = loansCardBoundsRef[0]
-                                if (b != null && onLoansClickWithBounds != null) {
-                                    onLoansClickWithBounds(b)
-                                } else {
-                                    onLoansClick()
-                                }
+                            .onGloballyPositioned { loansCardBoundsRef[0] = it.boundsInRoot() },
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                        onClick = {
+                            val b = loansCardBoundsRef[0]
+                            if (b != null && onLoansClickWithBounds != null) {
+                                onLoansClickWithBounds(b)
+                            } else {
+                                onLoansClick()
                             }
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
+                        }
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(
@@ -995,94 +952,85 @@ fun HomePayAndLoansRow(
                     val displayedIOwe = if (usePendingSplitsInIouCard) 0.0 else iOweTotal
                     val hasOwedToMe = displayedOwedToMe > 0.004
                     val hasIOwe = displayedIOwe > 0.004
-                    Column(
+                    ShiftlyFolderSectionCard(
+                        label = "IOU",
+                        fillHeight = true,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .onGloballyPositioned { iouCardBoundsRef[0] = it.boundsInRoot() }
-                            .homeFlatSurface(
-                                shape = HomeFlatCardShape,
-                                backgroundColor = colors.card
-                            )
-                            .shiftlyPressClickable(role = Role.Button) {
-                                val b = iouCardBoundsRef[0]
-                                if (usePendingSplitsInIouCard) {
-                                    if (b != null && onPendingSplitsClickWithBounds != null) {
-                                        onPendingSplitsClickWithBounds(b)
-                                    } else {
-                                        onPendingSplitsClick()
-                                    }
+                            .onGloballyPositioned { iouCardBoundsRef[0] = it.boundsInRoot() },
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        onClick = {
+                            val b = iouCardBoundsRef[0]
+                            if (usePendingSplitsInIouCard) {
+                                if (b != null && onPendingSplitsClickWithBounds != null) {
+                                    onPendingSplitsClickWithBounds(b)
                                 } else {
-                                    if (b != null && onIouClickWithBounds != null) {
-                                        onIouClickWithBounds(b)
-                                    } else {
-                                        onIouClick()
-                                    }
+                                    onPendingSplitsClick()
+                                }
+                            } else {
+                                if (b != null && onIouClickWithBounds != null) {
+                                    onIouClickWithBounds(b)
+                                } else {
+                                    onIouClick()
                                 }
                             }
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        }
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.Top
                         ) {
-                            Text(
-                                text = "IOU",
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    lineHeight = 20.sp
-                                ),
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                                modifier = Modifier.weight(1f).padding(end = 6.dp)
-                            )
+                            Column(
+                                modifier = Modifier.weight(1f).padding(end = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (hasOwedToMe) {
+                                    Text(
+                                        text = if (balancesHidden) {
+                                            "+$currencySymbol ××××"
+                                        } else {
+                                            formatHomeCurrency(currencySymbol, displayedOwedToMe, showPlus = true)
+                                        },
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp,
+                                            lineHeight = 20.sp,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        color = colors.mintTextOnSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                if (hasIOwe) {
+                                    Text(
+                                        text = if (balancesHidden) {
+                                            "-$currencySymbol ××××"
+                                        } else {
+                                            formatHomeCurrency(currencySymbol, displayedIOwe, showMinus = true)
+                                        },
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp,
+                                            lineHeight = 20.sp,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        color = colors.coralTextOnSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                             Icon(
                                 imageVector = PhosphorIcons.ChevronRight,
                                 contentDescription = null,
                                 tint = colors.textMuted,
-                                modifier = Modifier.size(15.dp)
-                            )
-                        }
-                        if (hasOwedToMe) {
-                            Text(
-                                text = if (balancesHidden) {
-                                    "+$currencySymbol ××××"
-                                } else {
-                                    formatHomeCurrency(currencySymbol, displayedOwedToMe, showPlus = true)
-                                },
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    lineHeight = 20.sp,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = colors.mintTextOnSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        if (hasIOwe) {
-                            Text(
-                                text = if (balancesHidden) {
-                                    "-$currencySymbol ××××"
-                                } else {
-                                    formatHomeCurrency(currencySymbol, displayedIOwe, showMinus = true)
-                                },
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    lineHeight = 20.sp,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = colors.coralTextOnSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                modifier = Modifier.padding(top = 2.dp).size(15.dp)
                             )
                         }
                     }
@@ -1223,14 +1171,11 @@ fun HomeRemindersCard(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(
+        ShiftlyFolderSectionCard(
+            label = "Reminders",
             modifier = Modifier
                 .fillMaxWidth()
                 .onGloballyPositioned { cardBoundsRef[0] = it.boundsInRoot() }
-                .homeFlatSurface(
-                    shape = HomeFlatCardShape,
-                    backgroundColor = colors.card
-                )
         ) {
             if (dueSoonBill != null) {
                 val amountColor = if (dueSoonBill.isOverdue) colors.coralTextOnSurface else colors.textPrimary

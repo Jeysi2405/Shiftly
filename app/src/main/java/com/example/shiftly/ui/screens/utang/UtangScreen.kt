@@ -84,6 +84,7 @@ import com.example.shiftly.data.local.IouEntrySetting
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
 import com.example.shiftly.ui.components.ShiftlyFrostedFloatingAddBar
 import com.example.shiftly.ui.components.ShiftlyFrostedFloatingBarBottomClearance
 import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
@@ -297,12 +298,13 @@ fun UtangScreen(
             ) {
             // Summary card
             item(key = "iou_summary") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ShiftlyFolderSectionCard(
+                    label = "Summary",
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(16.dp)
+                ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .shiftlyCard(ShiftlyShapes.Card)
-                            .padding(16.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(
@@ -427,7 +429,8 @@ fun UtangScreen(
             } else {
                 item(key = "iou_list_group") {
                     val reduceMotionIou = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
-                    Column(
+                    ShiftlyFolderSectionCard(
+                        label = activeTab.label,
                         modifier = Modifier
                             .animateItem(
                                 fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
@@ -435,7 +438,6 @@ fun UtangScreen(
                                 fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
                             )
                             .fillMaxWidth()
-                            .shiftlyCard(ShiftlyShapes.Card)
                             .animateContentSize(
                                 com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(reduceMotionIou)
                             )

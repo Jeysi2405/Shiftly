@@ -24,14 +24,14 @@ android {
         applicationId = "com.example.shiftly"
         minSdk = 26
         targetSdk = 37
-        versionCode = 138
-        versionName = "4.26.4"
+        versionCode = 139
+        versionName = "4.27.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     base {
-        archivesName.set("Shifty 4.26.4")
+        archivesName.set("Shifty 4.27.3")
     }
 
     signingConfigs {

@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.shiftly.data.local.AppThemeMode
+import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
@@ -192,19 +193,28 @@ fun SettingsAppearanceCard(
 
 @Composable
 fun SettingsOutlinedGroupBox(
+    label: String? = null,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val colors = ShiftlyColors.current
-    val boxShape = ShiftlyShapes.Card
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .shiftlyLightCardElevation(shape = boxShape)
-            .clip(boxShape)
-            .background(colors.card, boxShape),
-        content = content
-    )
+    if (!label.isNullOrBlank()) {
+        ShiftlyFolderSectionCard(
+            label = label,
+            modifier = modifier.fillMaxWidth(),
+            content = content
+        )
+    } else {
+        val colors = ShiftlyColors.current
+        val boxShape = ShiftlyShapes.Card
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .shiftlyLightCardElevation(shape = boxShape)
+                .clip(boxShape)
+                .background(colors.card, boxShape),
+            content = content
+        )
+    }
 }
 
 @Composable

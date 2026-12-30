@@ -81,6 +81,7 @@ import com.example.shiftly.data.local.WalletEntity
 import com.example.shiftly.data.local.WalletTransferEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
 import com.example.shiftly.ui.components.ShiftlyFrostedFloatingAddBar
 import com.example.shiftly.ui.components.ShiftlyFrostedFloatingBarBottomClearance
 import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
@@ -205,12 +206,10 @@ fun WalletsScreen(
             ) {
             // Accounts & wallets grouped card
             item(key = "accounts_section") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .shiftlyCard(shape = ShiftlyShapes.Card)
-                    ) {
+                ShiftlyFolderSectionCard(
+                    label = "Accounts",
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                         state.accounts.forEachIndexed { idx, item ->
                             val card = item.bankCard
                             val wallet = item.wallet
@@ -345,7 +344,6 @@ fun WalletsScreen(
                                 )
                             }
                         }
-                    }
                 }
             }
 
