@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.shiftly.data.local.GovernmentDeductionsConfig
 import com.example.shiftly.data.local.PaydayAutoSplitRule
+import com.example.shiftly.data.local.SavedShiftTime
 import com.example.shiftly.data.local.ScheduledRepeatShift
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftTimePreset
@@ -20,6 +21,7 @@ import com.example.shiftly.utils.PhDeductionsCalculator
 import com.example.shiftly.utils.PhilippineHolidayCalendar
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
@@ -87,7 +89,8 @@ data class DutiesUiState(
     val scheduledEpochDays: Set<Long> = emptySet(),
     val shiftsByEpochDay: Map<Long, List<ShiftEntity>> = emptyMap(),
     val displayedShifts: List<ShiftEntity> = emptyList(),
-    val lastLoggedShift: ShiftEntity? = null
+    val lastLoggedShift: ShiftEntity? = null,
+    val lastSavedShiftTime: SavedShiftTime? = null
 )
 
 class DutiesViewModel(
@@ -216,6 +219,16 @@ class DutiesViewModel(
             payrollSource = ShiftlyRepository.PAYROLL_DEPOSIT_SOURCE
         )
 
+        val latestLoggedShift = allShifts.maxWithOrNull(
+            compareBy<ShiftEntity> { it.dateEpochDay }.thenBy { it.timeInMillis }
+        )
+        val resolvedLastSavedShiftTime = settings.lastSavedShiftTime ?: latestLoggedShift?.let { latest ->
+            val zone = ZoneId.systemDefault()
+            val s = Instant.ofEpochMilli(latest.timeInMillis).atZone(zone).toLocalTime()
+            val e = Instant.ofEpochMilli(latest.timeOutMillis).atZone(zone).toLocalTime()
+            SavedShiftTime(s.hour, s.minute, e.hour, e.minute)
+        }
+
         DutiesUiState(
             defaultHourlyRate = defaultRate,
             currencySymbol = currency,
@@ -263,9 +276,8 @@ class DutiesViewModel(
                 .toSet(),
             shiftsByEpochDay = shiftsByEpochDay,
             displayedShifts = monthShifts,
-            lastLoggedShift = allShifts.maxWithOrNull(
-                compareBy<ShiftEntity> { it.dateEpochDay }.thenBy { it.timeInMillis }
-            )
+            lastLoggedShift = latestLoggedShift,
+            lastSavedShiftTime = resolvedLastSavedShiftTime
         )
     }
         .flowOn(Dispatchers.IO)
@@ -510,6 +522,7 @@ class DutiesViewModel(
 
             if (toSchedule.isNotEmpty()) {
                 repository.addScheduledRepeatShifts(toSchedule)
+                repository.updateLastSavedShiftTime(startHour, startMinute, endHour, endMinute)
                 val earliestTrigger = toSchedule.minOf { it.triggerAtMillis }
                 com.example.shiftly.workers.ShiftlyDailyWorker.scheduleRepeatShiftCheck(
                     context = context,

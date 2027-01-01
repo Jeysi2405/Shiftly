@@ -152,6 +152,7 @@ import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.InstallmentLoanWithPayments
 import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.local.ReceiptStorageHelper
+import com.example.shiftly.data.local.SavedShiftTime
 import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
@@ -576,6 +577,7 @@ internal fun UnifiedQuickActionBottomSheet(
                             QuickActionTab.SHIFT -> {
                                 QuickAddShiftTemplateListContent(
                                     templates = dutiesState.shiftTimePresets,
+                                    lastSavedShiftTime = dutiesState.lastSavedShiftTime,
                                     hourlyRate = dutiesState.defaultHourlyRate,
                                     currencySymbol = dutiesState.currencySymbol,
                                     defaultBreakMinutes = dutiesState.defaultBreakMinutes,
@@ -782,6 +784,7 @@ private fun QuickActionSegmentedSwitcher(
 @Composable
 private fun QuickAddShiftTemplateListContent(
     templates: List<ShiftTimePreset>,
+    lastSavedShiftTime: SavedShiftTime? = null,
     hourlyRate: Double,
     currencySymbol: String,
     defaultBreakMinutes: Int,
@@ -836,15 +839,24 @@ private fun QuickAddShiftTemplateListContent(
     var isPayExpanded by remember(selectedShift?.id, selectedShift?.date) { mutableStateOf(false) }
     var showAddTemplateSheet by remember { mutableStateOf(false) }
 
-    // Custom time -> Time picker then Date picker flow
-    val defaultCustomStartH = displayTemplates.firstOrNull()?.startHour24 ?: 8
-    val defaultCustomStartM = displayTemplates.firstOrNull()?.startMinute ?: 0
-    val defaultCustomEndH = displayTemplates.firstOrNull()?.endHour24 ?: 17
-    val defaultCustomEndM = displayTemplates.firstOrNull()?.endMinute ?: 0
+    // Custom time -> Time picker then Date picker flow (defaults to auto-saved shift time)
+    val defaultCustomStartH = lastSavedShiftTime?.startHour24 ?: displayTemplates.firstOrNull()?.startHour24 ?: 8
+    val defaultCustomStartM = lastSavedShiftTime?.startMinute ?: displayTemplates.firstOrNull()?.startMinute ?: 0
+    val defaultCustomEndH = lastSavedShiftTime?.endHour24 ?: displayTemplates.firstOrNull()?.endHour24 ?: 17
+    val defaultCustomEndM = lastSavedShiftTime?.endMinute ?: displayTemplates.firstOrNull()?.endMinute ?: 0
+    var userPickedCustomTime by remember { mutableStateOf(false) }
     var customStartHour by remember { mutableIntStateOf(defaultCustomStartH) }
     var customStartMinute by remember { mutableIntStateOf(defaultCustomStartM) }
     var customEndHour by remember { mutableIntStateOf(defaultCustomEndH) }
     var customEndMinute by remember { mutableIntStateOf(defaultCustomEndM) }
+    LaunchedEffect(lastSavedShiftTime) {
+        if (!userPickedCustomTime && lastSavedShiftTime != null) {
+            customStartHour = lastSavedShiftTime.startHour24.coerceIn(0, 23)
+            customStartMinute = lastSavedShiftTime.startMinute.coerceIn(0, 59)
+            customEndHour = lastSavedShiftTime.endHour24.coerceIn(0, 23)
+            customEndMinute = lastSavedShiftTime.endMinute.coerceIn(0, 59)
+        }
+    }
     var customDate by remember { mutableStateOf(today) }
     var showCustomTimePicker by remember { mutableStateOf(false) }
     var showCustomDatePicker by remember { mutableStateOf(false) }
@@ -1402,6 +1414,7 @@ private fun QuickAddShiftTemplateListContent(
                 customStartMinute = sM
                 customEndHour = eH
                 customEndMinute = eM
+                userPickedCustomTime = true
                 showCustomTimePicker = false
                 showCustomDatePicker = true
             }

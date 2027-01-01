@@ -126,8 +126,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.28.6",
+            versionName = "4.29.3",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Automatically save the logged shift time as the saved time for the next shift log",
+                "Increased the month and year text size on the Home mini calendar card",
+                "Added Split Bill settings to set permanent person names for new split bills",
+                "Added the specific day below each Split Bill title",
+                "Updated the Split Bill Pending card to show and list only your unpaid shares"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.28.6",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Made Quick Add content fill the sheet space cleanly and adjusted the height so selected loan payment details fit in full",
                 "Moved the current month and year to the left side of the Home Log Shifts card",

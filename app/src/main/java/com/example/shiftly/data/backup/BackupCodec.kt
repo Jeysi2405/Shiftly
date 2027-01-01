@@ -10,6 +10,7 @@ import com.example.shiftly.data.local.IouEntrySetting
 import com.example.shiftly.data.local.LoanPaymentEntity
 import com.example.shiftly.data.local.PreferenceJsonCodec
 import com.example.shiftly.data.local.RecurringBillEntity
+import com.example.shiftly.data.local.SavedShiftTime
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.local.SplitBillEntity
@@ -20,6 +21,7 @@ import com.example.shiftly.data.local.normalizedOrNull
 import com.example.shiftly.data.local.toInstallmentLoanEntity
 import com.example.shiftly.utils.CutoffSchedule
 import com.example.shiftly.utils.ExpenseCategoryCatalog
+import com.example.shiftly.utils.SplitBillMath
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
@@ -173,6 +175,21 @@ object BackupCodec {
                                 "paydayAutoSplitRule",
                                 JSONObject(PreferenceJsonCodec.encodePaydayAutoSplitRule(s.paydayAutoSplitRule))
                             )
+                        }
+                        s.lastSavedShiftTime?.let { savedTime ->
+                            put(
+                                "lastSavedShiftTime",
+                                JSONObject().apply {
+                                    put("startHour24", savedTime.startHour24.coerceIn(0, 23))
+                                    put("startMinute", savedTime.startMinute.coerceIn(0, 59))
+                                    put("endHour24", savedTime.endHour24.coerceIn(0, 23))
+                                    put("endMinute", savedTime.endMinute.coerceIn(0, 59))
+                                }
+                            )
+                        }
+                        val splitDefaults = SplitBillMath.sanitizeDefaultParticipantNames(s.splitBillDefaultParticipants)
+                        if (splitDefaults.isNotEmpty()) {
+                            put("splitBillDefaultParticipants", JSONArray(PreferenceJsonCodec.encodeStringList(splitDefaults)))
                         }
                     }
                 )
@@ -481,6 +498,23 @@ object BackupCodec {
                 ),
                 paydayAutoSplitRule = PreferenceJsonCodec.decodePaydayAutoSplitRule(
                     s.optJSONObject("paydayAutoSplitRule")?.toString()
+                ),
+                lastSavedShiftTime = s.optJSONObject("lastSavedShiftTime")?.let { t ->
+                    val sH = t.optInt("startHour24", -1)
+                    val eH = t.optInt("endHour24", -1)
+                    if (sH in 0..23 && eH in 0..23) {
+                        SavedShiftTime(
+                            startHour24 = sH,
+                            startMinute = t.optInt("startMinute", 0).coerceIn(0, 59),
+                            endHour24 = eH,
+                            endMinute = t.optInt("endMinute", 0).coerceIn(0, 59)
+                        )
+                    } else {
+                        null
+                    }
+                },
+                splitBillDefaultParticipants = SplitBillMath.sanitizeDefaultParticipantNames(
+                    PreferenceJsonCodec.decodeStringList(s.optJSONArray("splitBillDefaultParticipants")?.toString())
                 )
             )
         }

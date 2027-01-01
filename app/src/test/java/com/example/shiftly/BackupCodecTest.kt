@@ -483,7 +483,9 @@ class BackupCodecTest {
         val payload = BackupPayload(
             settings = ShiftlySettingsSnapshot(
                 shiftTimePresets = listOf(template),
-                paydayAutoSplitRule = splitRule
+                paydayAutoSplitRule = splitRule,
+                lastSavedShiftTime = com.example.shiftly.data.local.SavedShiftTime(14, 30, 22, 0),
+                splitBillDefaultParticipants = listOf("Jeysi", "Alex", "Bea")
             )
         )
 
@@ -492,5 +494,13 @@ class BackupCodecTest {
         assertEquals(BackupPayload.CURRENT_VERSION, decoded.version)
         assertEquals(listOf(template), decoded.settings?.shiftTimePresets)
         assertEquals(splitRule, decoded.settings?.paydayAutoSplitRule)
+        assertEquals(
+            com.example.shiftly.data.local.SavedShiftTime(14, 30, 22, 0),
+            decoded.settings?.lastSavedShiftTime
+        )
+        assertEquals(
+            listOf("Jeysi", "Alex", "Bea"),
+            decoded.settings?.splitBillDefaultParticipants
+        )
     }
 }

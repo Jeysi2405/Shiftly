@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -80,6 +81,7 @@ import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.formatHomeCurrency
@@ -91,8 +93,11 @@ import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.SplitBillMath
+import com.example.shiftly.utils.SplitMyPendingShare
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -112,9 +117,15 @@ fun SplitBillSummaryCard(
     activeSplitBillCount: Int,
     paidParticipantsCount: Int,
     totalParticipantsCount: Int,
+    myPendingShares: List<SplitMyPendingShare> = emptyList(),
+    onPayShare: ((SplitBillEntity, SplitParticipantEntity) -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val locale = LocalConfiguration.current.locales[0]
+    val dayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEEE, MMM d", locale) }
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
+    val maskedText = "$cleanSymbol ××××"
     val paidFraction = remember(paidParticipantsCount, totalParticipantsCount) {
         if (totalParticipantsCount > 0) {
             (paidParticipantsCount.toFloat() / totalParticipantsCount.toFloat()).coerceIn(0f, 1f)
@@ -131,7 +142,7 @@ fun SplitBillSummaryCard(
     ) {
             Text(
                 text = if (balancesHidden) {
-                    "$cleanSymbol ××××"
+                    maskedText
                 } else {
                     formatHomeCurrency(cleanSymbol, totalPendingAmount)
                 },
@@ -152,6 +163,92 @@ fun SplitBillSummaryCard(
                     trackColor = colors.progressTrack,
                     height = 5.dp
                 )
+            }
+
+            if (myPendingShares.isNotEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(ShiftlyShapes.Control)
+                        .background(colors.sheetSurface)
+                ) {
+                    myPendingShares.forEachIndexed { idx, entry ->
+                        val dateLabel = remember(entry.bill.dateEpochDay, dayFormatter) {
+                            LocalDate.ofEpochDay(entry.bill.dateEpochDay).format(dayFormatter)
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 50.dp)
+                                .then(
+                                    if (onPayShare != null) {
+                                        Modifier.shiftlyPressClickable(role = Role.Button) {
+                                            haptics.lightTick()
+                                            onPayShare(entry.bill, entry.participant)
+                                        }
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = entry.bill.title,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp
+                                    ),
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = dateLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 11.5.sp
+                                    ).tabular(),
+                                    color = colors.textMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Text(
+                                text = if (balancesHidden) {
+                                    maskedText
+                                } else {
+                                    formatHomeCurrency(cleanSymbol, entry.participant.amountOwed)
+                                },
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp
+                                ).tabular(),
+                                color = colors.coralTextOnSurface,
+                                maxLines = 1
+                            )
+                        }
+                        if (idx < myPendingShares.lastIndex) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp)
+                                    .height(1.dp)
+                                    .background(colors.divider)
+                            )
+                        }
+                    }
+                }
             }
     }
 }
@@ -183,6 +280,7 @@ fun NewSplitBillBottomSheet(
     initialAmount: String = "",
     initialTitle: String = "",
     initialPersonCount: Int = 2,
+    defaultParticipantNames: List<String> = emptyList(),
     onDismiss: () -> Unit,
     onSaveSplitBill: (
         title: String,
@@ -208,6 +306,7 @@ fun NewSplitBillBottomSheet(
             initialAmount = initialAmount,
             initialTitle = initialTitle,
             initialPersonCount = initialPersonCount,
+            defaultParticipantNames = defaultParticipantNames,
             onDismiss = onDismiss,
             onSaveSplitBill = onSaveSplitBill
         )
@@ -229,7 +328,8 @@ fun NewSplitBillSheetContent(
     ) -> Unit,
     initialAmount: String = "",
     initialTitle: String = "",
-    initialPersonCount: Int = 2
+    initialPersonCount: Int = 2,
+    defaultParticipantNames: List<String> = emptyList()
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
@@ -237,19 +337,35 @@ fun NewSplitBillSheetContent(
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
     val dividerColor = colors.divider
 
+    val savedPermanentNames = remember(defaultParticipantNames) {
+        SplitBillMath.sanitizeDefaultParticipantNames(defaultParticipantNames)
+    }
+    val resolvedInitialPersonCount = remember(savedPermanentNames, initialPersonCount) {
+        if (savedPermanentNames.size >= 2) {
+            savedPermanentNames.size.coerceIn(2, 20)
+        } else {
+            initialPersonCount.coerceIn(2, 20)
+        }
+    }
+
     var titleInput by remember { mutableStateOf(initialTitle) }
     var amountInput by remember { mutableStateOf(initialAmount) }
     var personCount by remember {
-        mutableIntStateOf(initialPersonCount.coerceIn(2, 20))
+        mutableIntStateOf(resolvedInitialPersonCount)
     }
     var isCustomMode by remember { mutableStateOf(false) }
-    var customNames by remember { mutableStateOf(listOf("You", "Person 2")) }
-    var customAmounts by remember { mutableStateOf(listOf("", "")) }
+    var customNames by remember {
+        mutableStateOf(
+            SplitBillMath.resolveDefaultParticipantNames(savedPermanentNames, resolvedInitialPersonCount)
+        )
+    }
+    var customAmounts by remember { mutableStateOf(List(resolvedInitialPersonCount) { "" }) }
 
-    LaunchedEffect(personCount) {
+    LaunchedEffect(personCount, savedPermanentNames) {
         if (customNames.size < personCount) {
             val extra = (customNames.size until personCount).map { idx ->
-                if (idx == 0) "You" else "Person ${idx + 1}"
+                savedPermanentNames.getOrNull(idx)?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: if (idx == 0) "You" else "Person ${idx + 1}"
             }
             customNames = customNames + extra
             customAmounts = customAmounts + List(personCount - customAmounts.size) { "" }
@@ -257,6 +373,10 @@ fun NewSplitBillSheetContent(
             customNames = customNames.take(personCount)
             customAmounts = customAmounts.take(personCount)
         }
+    }
+
+    val equalParticipantNames = remember(savedPermanentNames, personCount) {
+        SplitBillMath.resolveDefaultParticipantNames(savedPermanentNames, personCount)
     }
 
     val parsedCustomShares = remember(customAmounts, personCount) {
@@ -649,6 +769,38 @@ fun NewSplitBillSheetContent(
                         }
                     }
                 }
+
+                if (savedPermanentNames.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        equalParticipantNames.forEachIndexed { idx, name ->
+                            val chipLabel = if (idx == 0 && !name.equals("You", ignoreCase = true)) {
+                                "$name (You)"
+                            } else {
+                                name
+                            }
+                            Text(
+                                text = chipLabel,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp
+                                ),
+                                color = if (idx == 0) colors.azureAccent else colors.textSecondary,
+                                maxLines = 1,
+                                modifier = Modifier
+                                    .clip(ShiftlyShapes.Chip)
+                                    .background(if (idx == 0) colors.azureContainer else flatFill)
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
             } else {
                 // Custom shares mode: bill label + people count + live total + thin-outlined rows
                 ShiftlyFormTextField(
@@ -853,7 +1005,7 @@ fun NewSplitBillSheetContent(
                             titleInput,
                             totalAmount,
                             personCount,
-                            if (isCustomMode) customNames.take(personCount) else emptyList(),
+                            if (isCustomMode) customNames.take(personCount) else equalParticipantNames,
                             if (isCustomMode) parsedCustomShares else emptyList()
                         )
                     }
@@ -928,6 +1080,11 @@ fun SplitBillLogItemCard(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
+    val locale = LocalConfiguration.current.locales[0]
+    val billDayLabel = remember(item.bill.dateEpochDay, locale) {
+        LocalDate.ofEpochDay(item.bill.dateEpochDay)
+            .format(DateTimeFormatter.ofPattern("EEEE, MMM d", locale))
+    }
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
     val maskedText = "$cleanSymbol ××××"
     val bill = item.bill
@@ -958,43 +1115,58 @@ fun SplitBillLogItemCard(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Header row: Bill label + paid badge + delete icon (no hint below)
+        // Header row: Bill label + paid badge + specific day below + share/delete icons
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(end = 8.dp)
+                    .padding(end = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = bill.title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp
+                        ),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Text(
+                        text = if (allPaid) "Paid" else "$paidCount/${summary.trackedCount} paid",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = if (allPaid) colors.mintTextOnSurface else colors.azureAccent,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(if (allPaid) colors.mintContainer else colors.azureContainer)
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
                 Text(
-                    text = bill.title,
-                    style = MaterialTheme.typography.titleMedium.copy(
+                    text = billDayLabel,
+                    style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                Text(
-                    text = if (allPaid) "Paid" else "$paidCount/${summary.trackedCount} paid",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         fontSize = 12.sp
                     ).tabular(),
-                    color = if (allPaid) colors.mintTextOnSurface else colors.azureAccent,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (allPaid) colors.mintContainer else colors.azureContainer)
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -1303,6 +1475,228 @@ private fun EditParticipantNameSheet(
             },
             actionLabel = "Save",
             actionEnabled = canSave
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SplitBillSettingsBottomSheet(
+    savedNames: List<String>,
+    onDismiss: () -> Unit,
+    onSave: (List<String>) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    var nameInputs by remember(savedNames) {
+        val sanitized = SplitBillMath.sanitizeDefaultParticipantNames(savedNames)
+        val initialFirst = sanitized.firstOrNull()
+            ?.takeUnless { it.equals("You", ignoreCase = true) }
+            .orEmpty()
+        val initial = when {
+            sanitized.isEmpty() -> listOf("", "")
+            sanitized.size == 1 -> listOf(initialFirst, "")
+            else -> listOf(initialFirst) + sanitized.drop(1)
+        }
+        mutableStateOf(initial)
+    }
+
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
+        sheetState = sheetState,
+        verticalSpacing = 14.dp
+    ) {
+        ShiftlySheetHeader(title = "Split bill settings")
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Permanent people",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp
+                ),
+                color = colors.textSecondary
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(ShiftlyShapes.Card)
+                    .background(colors.inputSurface, ShiftlyShapes.Card)
+                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+            ) {
+                nameInputs.forEachIndexed { idx, value ->
+                    val placeholderText = if (idx == 0) "You" else "Person ${idx + 1}"
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 52.dp)
+                            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier.weight(1f),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (value.isEmpty()) {
+                                Text(
+                                    text = placeholderText,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontSize = 15.sp
+                                    ),
+                                    color = colors.textMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            BasicTextField(
+                                value = value,
+                                onValueChange = { updated ->
+                                    nameInputs = nameInputs.toMutableList().also { list ->
+                                        list[idx] = updated.take(40)
+                                    }
+                                },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 15.sp,
+                                    color = colors.textPrimary
+                                ),
+                                cursorBrush = SolidColor(colors.azureAccent),
+                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+
+                        if (idx == 0) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (value.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = {
+                                            haptics.lightTick()
+                                            nameInputs = nameInputs.toMutableList().also { it[0] = "" }
+                                        },
+                                        modifier = Modifier.size(34.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = PhosphorIcons.Close,
+                                            contentDescription = "Clear your name",
+                                            tint = colors.textMuted,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = "You",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.sp
+                                    ),
+                                    color = colors.azureAccent,
+                                    modifier = Modifier
+                                        .padding(end = 6.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.azureContainer)
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        } else if (nameInputs.size > 2) {
+                            IconButton(
+                                onClick = {
+                                    haptics.lightTick()
+                                    nameInputs = nameInputs.toMutableList().also { it.removeAt(idx) }
+                                },
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.DeleteOutline,
+                                    contentDescription = "Remove person",
+                                    tint = colors.textMuted,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        } else if (value.isNotEmpty()) {
+                            IconButton(
+                                onClick = {
+                                    haptics.lightTick()
+                                    nameInputs = nameInputs.toMutableList().also { it[idx] = "" }
+                                },
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Close,
+                                    contentDescription = "Clear name",
+                                    tint = colors.textMuted,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    if (idx < nameInputs.lastIndex || nameInputs.size < 20) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .height(1.dp)
+                                .background(colors.divider)
+                        )
+                    }
+                }
+
+                if (nameInputs.size < 20) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 50.dp)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                nameInputs = nameInputs + ""
+                            }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.Add,
+                            contentDescription = null,
+                            tint = colors.azureAccent,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Add person",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            ),
+                            color = colors.azureAccent
+                        )
+                    }
+                }
+            }
+        }
+
+        ShiftlyBlueSaveButton(
+            text = "Save",
+            onClick = {
+                haptics.confirm()
+                onSave(SplitBillMath.sanitizeDefaultParticipantNames(nameInputs))
+            }
         )
     }
 }

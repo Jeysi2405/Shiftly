@@ -139,6 +139,7 @@ import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.InstallmentLoanWithPayments
 import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.local.ReceiptStorageHelper
+import com.example.shiftly.data.local.SavedShiftTime
 import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
@@ -226,6 +227,7 @@ internal fun QuickLogShiftBottomSheet(
     hourlyRate: Double,
     currencySymbol: String,
     savedPresets: List<ShiftTimePreset>,
+    lastSavedShiftTime: SavedShiftTime? = null,
     defaultBreakMinutes: Int = 0,
     blockedEpochDays: Set<Long> = emptySet(),
     onSwitchToEdit: ((LocalDate) -> Unit)? = null,
@@ -268,6 +270,7 @@ internal fun QuickLogShiftBottomSheet(
             hourlyRate = hourlyRate,
             currencySymbol = currencySymbol,
             savedPresets = savedPresets,
+            lastSavedShiftTime = lastSavedShiftTime,
             defaultBreakMinutes = defaultBreakMinutes,
             blockedEpochDays = blockedEpochDays,
             onSwitchToEdit = onSwitchToEdit,
@@ -287,6 +290,7 @@ internal fun QuickShiftFormContent(
     hourlyRate: Double,
     currencySymbol: String,
     savedPresets: List<ShiftTimePreset>,
+    lastSavedShiftTime: SavedShiftTime? = null,
     defaultBreakMinutes: Int = 0,
     initialStartHour24: Int? = null,
     initialStartMinute: Int? = null,
@@ -330,17 +334,18 @@ internal fun QuickShiftFormContent(
     val hasExplicitInitialTime = isEditing || (initialStartHour24 != null && initialEndHour24 != null)
 
     var selectedDate by remember(defaultDate) { mutableStateOf(defaultDate) }
+    var userModifiedTime by remember(hasExplicitInitialTime) { mutableStateOf(false) }
     var startHour by remember(initialStartHour24, isEditing) {
-        mutableIntStateOf((initialStartHour24 ?: initialPreset?.startHour24 ?: 9).coerceIn(0, 23))
+        mutableIntStateOf((initialStartHour24 ?: lastSavedShiftTime?.startHour24 ?: initialPreset?.startHour24 ?: 9).coerceIn(0, 23))
     }
     var startMinute by remember(initialStartMinute, isEditing) {
-        mutableIntStateOf((initialStartMinute ?: initialPreset?.startMinute ?: 0).coerceIn(0, 59))
+        mutableIntStateOf((initialStartMinute ?: lastSavedShiftTime?.startMinute ?: initialPreset?.startMinute ?: 0).coerceIn(0, 59))
     }
     var endHour by remember(initialEndHour24, isEditing) {
-        mutableIntStateOf((initialEndHour24 ?: initialPreset?.endHour24 ?: 17).coerceIn(0, 23))
+        mutableIntStateOf((initialEndHour24 ?: lastSavedShiftTime?.endHour24 ?: initialPreset?.endHour24 ?: 17).coerceIn(0, 23))
     }
     var endMinute by remember(initialEndMinute, isEditing) {
-        mutableIntStateOf((initialEndMinute ?: initialPreset?.endMinute ?: 0).coerceIn(0, 59))
+        mutableIntStateOf((initialEndMinute ?: lastSavedShiftTime?.endMinute ?: initialPreset?.endMinute ?: 0).coerceIn(0, 59))
     }
     val detectedHoliday = remember(selectedDate) { PhilippineHolidayCalendar.findHoliday(selectedDate) }
     var selectedDayType by remember(defaultDate, initialDayType, isEditing) {
@@ -380,9 +385,20 @@ internal fun QuickShiftFormContent(
     var showDayTypePicker by remember { mutableStateOf(false) }
     var showPresetTimePicker by remember { mutableStateOf(false) }
 
+    // Sync auto-saved shift time if it finishes loading after sheet opens before the user picks a time
+    LaunchedEffect(lastSavedShiftTime, hasExplicitInitialTime) {
+        if (!hasExplicitInitialTime && !userModifiedTime && lastSavedShiftTime != null) {
+            startHour = lastSavedShiftTime.startHour24.coerceIn(0, 23)
+            startMinute = lastSavedShiftTime.startMinute.coerceIn(0, 59)
+            endHour = lastSavedShiftTime.endHour24.coerceIn(0, 23)
+            endMinute = lastSavedShiftTime.endMinute.coerceIn(0, 59)
+            hasChosenTime = true
+        }
+    }
+
     // If presets load asynchronously after sheet opens, auto-select the first preset for 1-tap logging
     LaunchedEffect(availablePresets) {
-        if (!hasChosenTime && availablePresets.isNotEmpty()) {
+        if (!hasChosenTime && !userModifiedTime && lastSavedShiftTime == null && availablePresets.isNotEmpty()) {
             val first = availablePresets.first()
             startHour = first.startHour24
             startMinute = first.startMinute
@@ -805,6 +821,7 @@ internal fun QuickShiftFormContent(
                 startMinute = sM
                 endHour = eH
                 endMinute = eM
+                userModifiedTime = true
                 selectedPresetId = null
                 hasChosenTime = true
                 showManualTimeSheet = false
@@ -836,6 +853,7 @@ internal fun QuickShiftFormContent(
                 startMinute = preset.startMinute
                 endHour = preset.endHour24
                 endMinute = preset.endMinute
+                userModifiedTime = true
                 selectedPresetId = preset.id
                 hasChosenTime = true
             },
@@ -845,6 +863,7 @@ internal fun QuickShiftFormContent(
                 startMinute = sM
                 endHour = eH
                 endMinute = eM
+                userModifiedTime = true
                 selectedPresetId = null
                 hasChosenTime = true
             },

@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.shiftly.data.local.SavedShiftTime
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.ui.components.ShiftlyFormTextField
@@ -73,6 +74,7 @@ fun BulkLogShiftsBottomSheet(
     hourlyRate: Double,
     currencySymbol: String,
     presets: List<ShiftTimePreset>,
+    lastSavedShiftTime: SavedShiftTime? = null,
     defaultBreakMinutes: Int,
     lastLoggedShift: ShiftEntity?,
     loggedEpochDays: Set<Long>,
@@ -105,8 +107,15 @@ fun BulkLogShiftsBottomSheet(
         presets.map { it.copy(label = ShiftlyFormatters.sanitizePresetLabel(it.label)) }
     }
 
-    val initialTimes = remember(lastLoggedShift, availablePresets) {
-        if (lastLoggedShift != null) {
+    val initialTimes = remember(lastSavedShiftTime, lastLoggedShift, availablePresets) {
+        if (lastSavedShiftTime != null) {
+            listOf(
+                lastSavedShiftTime.startHour24,
+                lastSavedShiftTime.startMinute,
+                lastSavedShiftTime.endHour24,
+                lastSavedShiftTime.endMinute
+            )
+        } else if (lastLoggedShift != null) {
             val s = Instant.ofEpochMilli(lastLoggedShift.timeInMillis).atZone(zone).toLocalTime()
             val e = Instant.ofEpochMilli(lastLoggedShift.timeOutMillis).atZone(zone).toLocalTime()
             listOf(s.hour, s.minute, e.hour, e.minute)

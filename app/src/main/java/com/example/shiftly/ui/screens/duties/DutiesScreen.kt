@@ -258,6 +258,7 @@ fun DutiesScreen(
             hourlyRate = state.defaultHourlyRate,
             currencySymbol = state.currencySymbol,
             presets = state.shiftTimePresets,
+            lastSavedShiftTime = state.lastSavedShiftTime,
             defaultBreakMinutes = state.defaultBreakMinutes,
             lastLoggedShift = state.lastLoggedShift,
             loggedEpochDays = state.loggedEpochDays,
@@ -405,6 +406,7 @@ fun DutiesScreen(
             hourlyRate = state.defaultHourlyRate,
             currencySymbol = state.currencySymbol,
             savedPresets = state.shiftTimePresets,
+            lastSavedShiftTime = state.lastSavedShiftTime,
             defaultBreakMinutes = state.defaultBreakMinutes,
             blockedEpochDays = state.loggedEpochDays,
             onSwitchToEdit = { targetDate ->

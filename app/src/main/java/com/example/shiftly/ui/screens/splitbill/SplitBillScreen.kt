@@ -108,6 +108,7 @@ fun SplitBillScreen(
     val listState = rememberLazyListState()
 
     var showNewSplitSheet by remember { mutableStateOf(false) }
+    var showSplitSettingsSheet by remember { mutableStateOf(false) }
     var pendingDeleteBill by remember { mutableStateOf<SplitBillEntity?>(null) }
     var pendingMySharePay by remember { mutableStateOf<Pair<SplitBillEntity, SplitParticipantEntity>?>(null) }
 
@@ -118,6 +119,7 @@ fun SplitBillScreen(
         onSelectMonthYear = { year, month -> viewModel.selectMonthYear(year, month) },
         onClearMonthFilter = { viewModel.clearMonthFilter() },
         onOpenNewSplit = { showNewSplitSheet = true },
+        onOpenSettings = { showSplitSettingsSheet = true },
         onToggleParticipantPaid = { bill, participant ->
             haptics.lightTick()
             val willBePaid = !participant.hasPaid
@@ -185,6 +187,7 @@ fun SplitBillScreen(
     if (showNewSplitSheet) {
         NewSplitBillBottomSheet(
             currencySymbol = state.currencySymbol,
+            defaultParticipantNames = state.defaultParticipantNames,
             onDismiss = { showNewSplitSheet = false },
             onSaveSplitBill = { title, totalAmount, personCount, participantNames, customShares ->
                 haptics.lightTick()
@@ -197,6 +200,19 @@ fun SplitBillScreen(
                 )
                 showNewSplitSheet = false
                 onShowMessage("Split bill saved")
+            }
+        )
+    }
+
+    if (showSplitSettingsSheet) {
+        SplitBillSettingsBottomSheet(
+            savedNames = state.defaultParticipantNames,
+            onDismiss = { showSplitSettingsSheet = false },
+            onSave = { updatedNames ->
+                haptics.confirm()
+                viewModel.updateDefaultParticipantNames(updatedNames)
+                showSplitSettingsSheet = false
+                onShowMessage("Split bill settings saved")
             }
         )
     }
@@ -375,6 +391,7 @@ fun SplitBillScreenContent(
     onToggleParticipantPaid: (SplitBillEntity, SplitParticipantEntity) -> Unit,
     onRenameParticipant: (SplitParticipantEntity, String) -> Unit,
     onDeleteBill: (SplitBillEntity) -> Unit,
+    onOpenSettings: () -> Unit = {},
     onShareBill: (SplitBillWithParticipants) -> Unit = {},
     onBack: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
@@ -417,7 +434,7 @@ fun SplitBillScreenContent(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-            // Flat Pending hero card
+            // Flat Pending hero card (only current user's needed shares)
             item(key = "split_summary", contentType = "summary") {
                 SplitBillSummaryCard(
                     currencySymbol = state.currencySymbol,
@@ -425,7 +442,9 @@ fun SplitBillScreenContent(
                     totalPendingAmount = state.totalPendingAmount,
                     activeSplitBillCount = state.activeSplitBillCount,
                     paidParticipantsCount = state.paidParticipantsCount,
-                    totalParticipantsCount = state.totalParticipantsCount
+                    totalParticipantsCount = state.totalParticipantsCount,
+                    myPendingShares = state.myPendingShares,
+                    onPayShare = onToggleParticipantPaid
                 )
             }
 
@@ -572,6 +591,20 @@ fun SplitBillScreenContent(
                             )
                         }
                     }
+                }
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        onOpenSettings()
+                    },
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.SettingsInactive,
+                        contentDescription = "Split bill settings",
+                        tint = colors.iconNeutral,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             },
             modifier = Modifier.align(Alignment.TopCenter)

@@ -10,6 +10,7 @@ import com.example.shiftly.data.local.SplitParticipantEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.SplitBillMath
+import com.example.shiftly.utils.SplitMyPendingShare
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -43,7 +44,9 @@ data class SplitBillUiState(
     val activeSplitBillCount: Int = 0,
     val totalPendingAmount: Double = 0.0,
     val paidParticipantsCount: Int = 0,
-    val totalParticipantsCount: Int = 0
+    val totalParticipantsCount: Int = 0,
+    val myPendingShares: List<SplitMyPendingShare> = emptyList(),
+    val defaultParticipantNames: List<String> = emptyList()
 )
 
 class SplitBillViewModel(
@@ -68,14 +71,15 @@ class SplitBillViewModel(
         repository.currencySymbol,
         repository.balancesHidden,
         repository.allSplitBills,
+        repository.settingsSnapshot,
         _selectedMonth
-    ) { currency, hidden, allBills, selectedMonth ->
+    ) { currency, hidden, allBills, settings, selectedMonth ->
         val filteredBills = filterBillsByMonth(allBills, selectedMonth)
             .sortedWith(
                 compareByDescending<SplitBillWithParticipants> { it.bill.dateEpochDay }
                     .thenByDescending { it.bill.id }
             )
-        val summary = SplitBillMath.summarizeAllParticipants(filteredBills)
+        val mySummary = SplitBillMath.summarizeCurrentUserShares(filteredBills)
         val dataYears = allBills.map { LocalDate.ofEpochDay(it.bill.dateEpochDay).year }
         val years = (ShiftlyFormatters.defaultSelectableYears() + dataYears + listOfNotNull(selectedMonth?.year))
             .distinct()
@@ -109,10 +113,12 @@ class SplitBillViewModel(
             billsWithParticipants = filteredBills,
             monthGroups = monthGroups,
             totalBillsCount = filteredBills.size,
-            activeSplitBillCount = summary.activeSplitBillCount,
-            totalPendingAmount = summary.pendingAmount,
-            paidParticipantsCount = summary.paidParticipantsCount,
-            totalParticipantsCount = summary.totalParticipantsCount
+            activeSplitBillCount = mySummary.pendingShares.size,
+            totalPendingAmount = mySummary.pendingAmount,
+            paidParticipantsCount = mySummary.paidSharesCount,
+            totalParticipantsCount = mySummary.totalSharesCount,
+            myPendingShares = mySummary.pendingShares,
+            defaultParticipantNames = settings.splitBillDefaultParticipants
         )
     }
         .flowOn(Dispatchers.IO)
@@ -138,6 +144,12 @@ class SplitBillViewModel(
 
     fun clearMonthFilter() {
         _selectedMonth.value = null
+    }
+
+    fun updateDefaultParticipantNames(names: List<String>) {
+        viewModelScope.launch {
+            repository.updateSplitBillDefaultParticipants(names)
+        }
     }
 
     fun createSplitBill(
@@ -174,8 +186,12 @@ class SplitBillViewModel(
             isLoggedToExpense = false
         )
 
+        val savedDefaults = uiState.value.defaultParticipantNames
         val participants = (0 until personCount).map { index ->
-            val fallbackName = if (index == 0) "You" else "Person ${index + 1}"
+            val fallbackName = savedDefaults.getOrNull(index)
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?: if (index == 0) "You" else "Person ${index + 1}"
             val label = participantNames.getOrNull(index)?.trim().orEmpty().ifBlank { fallbackName }
             val isSelf = index == 0
             val isPaid = participantPaidStates.getOrElse(index) { false }

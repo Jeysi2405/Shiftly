@@ -52,9 +52,11 @@ import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.SplitBillMath
 import com.example.shiftly.widget.ShiftlyWidgetUpdater
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
+import java.time.ZoneId
 import kotlin.math.roundToLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -424,6 +426,19 @@ class ShiftlyRepository(context: Context) {
         prefs.setPaydayAutoSplitRule(rule)
     }
 
+    suspend fun updateLastSavedShiftTime(
+        startHour24: Int,
+        startMinute: Int,
+        endHour24: Int,
+        endMinute: Int
+    ) = withContext(Dispatchers.IO) {
+        prefs.setLastSavedShiftTime(startHour24, startMinute, endHour24, endMinute)
+    }
+
+    suspend fun updateSplitBillDefaultParticipants(names: List<String>) = withContext(Dispatchers.IO) {
+        prefs.setSplitBillDefaultParticipants(names)
+    }
+
     suspend fun getLastShiftNotifiedDay(): Long = withContext(Dispatchers.IO) {
         prefs.getLastShiftNotifiedDay()
     }
@@ -595,6 +610,15 @@ class ShiftlyRepository(context: Context) {
             }
             shiftDao.insertShift(shift).also {
                 if (it > 0L) {
+                    val zone = ZoneId.systemDefault()
+                    val startLocal = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime()
+                    val endLocal = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime()
+                    prefs.setLastSavedShiftTime(
+                        startHour24 = startLocal.hour,
+                        startMinute = startLocal.minute,
+                        endHour24 = endLocal.hour,
+                        endMinute = endLocal.minute
+                    )
                     removeScheduledRepeatShiftsForDate(shift.dateEpochDay)
                     notifyWidgets()
                 }

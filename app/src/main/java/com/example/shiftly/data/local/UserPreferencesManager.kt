@@ -325,6 +325,14 @@ enum class AppThemeMode(val label: String) {
 }
 
 @Immutable
+data class SavedShiftTime(
+    val startHour24: Int,
+    val startMinute: Int,
+    val endHour24: Int,
+    val endMinute: Int
+)
+
+@Immutable
 data class ShiftlySettingsSnapshot(
     val notificationsEnabled: Boolean = true,
     val shiftTimePresets: List<ShiftTimePreset> = DEFAULT_SHIFT_TIME_PRESETS,
@@ -340,7 +348,9 @@ data class ShiftlySettingsSnapshot(
     val appLockEnabled: Boolean = false,
     val customExpenseCategories: List<String> = emptyList(),
     val hiddenDefaultExpenseCategories: List<String> = emptyList(),
-    val paydayAutoSplitRule: PaydayAutoSplitRule = PaydayAutoSplitRule()
+    val paydayAutoSplitRule: PaydayAutoSplitRule = PaydayAutoSplitRule(),
+    val lastSavedShiftTime: SavedShiftTime? = null,
+    val splitBillDefaultParticipants: List<String> = emptyList()
 ) {
     companion object {
         val DEFAULT_SHIFT_TIME_PRESETS: List<ShiftTimePreset> = emptyList()
@@ -822,6 +832,11 @@ class UserPreferencesManager(private val context: Context) {
         private val KEY_HIDDEN_DEFAULT_EXPENSE_CATEGORIES = stringPreferencesKey("hidden_default_expense_categories_serialized")
         private val KEY_PAYDAY_AUTO_SPLIT_RULE = stringPreferencesKey("payday_auto_split_rule_serialized")
         private val KEY_SCHEDULED_REPEAT_SHIFTS = stringPreferencesKey("scheduled_repeat_shifts_serialized")
+        private val KEY_LAST_SHIFT_START_HOUR = intPreferencesKey("last_shift_start_hour")
+        private val KEY_LAST_SHIFT_START_MINUTE = intPreferencesKey("last_shift_start_minute")
+        private val KEY_LAST_SHIFT_END_HOUR = intPreferencesKey("last_shift_end_hour")
+        private val KEY_LAST_SHIFT_END_MINUTE = intPreferencesKey("last_shift_end_minute")
+        private val KEY_SPLIT_BILL_DEFAULT_PARTICIPANTS = stringPreferencesKey("split_bill_default_participants_serialized")
     }
 
     private val safeData: Flow<Preferences> = context.dataStore.data.catch { exception ->
@@ -938,6 +953,18 @@ class UserPreferencesManager(private val context: Context) {
             firstEndDay = prefs[KEY_CUSTOM_CUTOFF_FIRST_DAY] ?: 15,
             secondEndDay = prefs[KEY_CUSTOM_CUTOFF_SECOND_DAY] ?: 31
         )
+        val savedStartHour = prefs[KEY_LAST_SHIFT_START_HOUR]
+        val savedEndHour = prefs[KEY_LAST_SHIFT_END_HOUR]
+        val lastSavedShiftTime = if (savedStartHour != null && savedEndHour != null) {
+            SavedShiftTime(
+                startHour24 = savedStartHour.coerceIn(0, 23),
+                startMinute = (prefs[KEY_LAST_SHIFT_START_MINUTE] ?: 0).coerceIn(0, 59),
+                endHour24 = savedEndHour.coerceIn(0, 23),
+                endMinute = (prefs[KEY_LAST_SHIFT_END_MINUTE] ?: 0).coerceIn(0, 59)
+            )
+        } else {
+            null
+        }
         ShiftlySettingsSnapshot(
             notificationsEnabled = prefs[KEY_NOTIFICATIONS_ENABLED] ?: true,
             shiftTimePresets = PreferenceJsonCodec.decodeShiftTimePresets(prefs[KEY_SHIFT_TIME_PRESETS]),
@@ -959,6 +986,10 @@ class UserPreferencesManager(private val context: Context) {
             ),
             paydayAutoSplitRule = PreferenceJsonCodec.decodePaydayAutoSplitRule(
                 prefs[KEY_PAYDAY_AUTO_SPLIT_RULE]
+            ),
+            lastSavedShiftTime = lastSavedShiftTime,
+            splitBillDefaultParticipants = com.example.shiftly.utils.SplitBillMath.sanitizeDefaultParticipantNames(
+                PreferenceJsonCodec.decodeStringList(prefs[KEY_SPLIT_BILL_DEFAULT_PARTICIPANTS])
             )
         )
     }.distinctUntilChanged()
@@ -1234,6 +1265,27 @@ class UserPreferencesManager(private val context: Context) {
         }
     }
 
+    suspend fun setLastSavedShiftTime(
+        startHour24: Int,
+        startMinute: Int,
+        endHour24: Int,
+        endMinute: Int
+    ) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_LAST_SHIFT_START_HOUR] = startHour24.coerceIn(0, 23)
+            prefs[KEY_LAST_SHIFT_START_MINUTE] = startMinute.coerceIn(0, 59)
+            prefs[KEY_LAST_SHIFT_END_HOUR] = endHour24.coerceIn(0, 23)
+            prefs[KEY_LAST_SHIFT_END_MINUTE] = endMinute.coerceIn(0, 59)
+        }
+    }
+
+    suspend fun setSplitBillDefaultParticipants(names: List<String>) {
+        val sanitized = com.example.shiftly.utils.SplitBillMath.sanitizeDefaultParticipantNames(names)
+        context.dataStore.edit { prefs ->
+            prefs[KEY_SPLIT_BILL_DEFAULT_PARTICIPANTS] = PreferenceJsonCodec.encodeStringList(sanitized)
+        }
+    }
+
     suspend fun applyRestoredSettings(
         currencySymbol: String?,
         defaultHourlyRate: Double?,
@@ -1274,6 +1326,18 @@ class UserPreferencesManager(private val context: Context) {
                 val sanitizedHidden = ExpenseCategoryCatalog.sanitizeHiddenDefaultCategories(settings.hiddenDefaultExpenseCategories)
                 prefs[KEY_HIDDEN_DEFAULT_EXPENSE_CATEGORIES] = PreferenceJsonCodec.encodeStringList(sanitizedHidden)
                 prefs[KEY_PAYDAY_AUTO_SPLIT_RULE] = PreferenceJsonCodec.encodePaydayAutoSplitRule(settings.paydayAutoSplitRule)
+                settings.lastSavedShiftTime?.let { savedTime ->
+                    prefs[KEY_LAST_SHIFT_START_HOUR] = savedTime.startHour24.coerceIn(0, 23)
+                    prefs[KEY_LAST_SHIFT_START_MINUTE] = savedTime.startMinute.coerceIn(0, 59)
+                    prefs[KEY_LAST_SHIFT_END_HOUR] = savedTime.endHour24.coerceIn(0, 23)
+                    prefs[KEY_LAST_SHIFT_END_MINUTE] = savedTime.endMinute.coerceIn(0, 59)
+                }
+                val sanitizedSplitNames = com.example.shiftly.utils.SplitBillMath.sanitizeDefaultParticipantNames(
+                    settings.splitBillDefaultParticipants
+                )
+                if (sanitizedSplitNames.isNotEmpty()) {
+                    prefs[KEY_SPLIT_BILL_DEFAULT_PARTICIPANTS] = PreferenceJsonCodec.encodeStringList(sanitizedSplitNames)
+                }
             }
             if (iouEntries != null) {
                 prefs[KEY_IOU_ENTRIES] = PreferenceJsonCodec.encodeIouEntries(iouEntries)
