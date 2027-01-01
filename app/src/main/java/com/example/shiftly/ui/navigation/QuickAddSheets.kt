@@ -858,6 +858,7 @@ private fun QuickAddShiftTemplateListContent(
         }
     }
     var customDate by remember { mutableStateOf(today) }
+    var pendingTemplateTitle by remember { mutableStateOf<String?>(null) }
     var showCustomTimePicker by remember { mutableStateOf(false) }
     var showCustomDatePicker by remember { mutableStateOf(false) }
 
@@ -904,7 +905,7 @@ private fun QuickAddShiftTemplateListContent(
             label = "quickAddShiftStep"
         ) { activeShift ->
             if (activeShift == null) {
-                if (isTodayLogged) {
+                if (displayTemplates.isEmpty() && isTodayLogged) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -1022,16 +1023,27 @@ private fun QuickAddShiftTemplateListContent(
                                             .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
                                             .shiftlyPressClickable(role = Role.Button) {
                                                 haptics.lightTick()
-                                                selectedShift = PendingShiftSelection(
-                                                    id = template.id,
-                                                    title = template.displayTitle,
-                                                    date = today,
-                                                    startHour24 = template.startHour24,
-                                                    startMinute = template.startMinute,
-                                                    endHour24 = template.endHour24,
-                                                    endMinute = template.endMinute,
-                                                    isCustom = false
-                                                )
+                                                if (isTodayLogged) {
+                                                    customStartHour = template.startHour24
+                                                    customStartMinute = template.startMinute
+                                                    customEndHour = template.endHour24
+                                                    customEndMinute = template.endMinute
+                                                    userPickedCustomTime = true
+                                                    pendingTemplateTitle = template.displayTitle
+                                                    customDate = today.minusDays(1)
+                                                    showCustomDatePicker = true
+                                                } else {
+                                                    selectedShift = PendingShiftSelection(
+                                                        id = template.id,
+                                                        title = template.displayTitle,
+                                                        date = today,
+                                                        startHour24 = template.startHour24,
+                                                        startMinute = template.startMinute,
+                                                        endHour24 = template.endHour24,
+                                                        endMinute = template.endMinute,
+                                                        isCustom = false
+                                                    )
+                                                }
                                             }
                                             .padding(horizontal = 12.dp, vertical = 14.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1094,8 +1106,8 @@ private fun QuickAddShiftTemplateListContent(
                     animationSpec = if (reduceMotion) tween(0) else ShiftlyMotion.snappyControlSpring(),
                     label = "quickShiftPayChevron"
                 )
-                val showBackButton = activeShift.isCustom || displayTemplates.size > 1
-                val timeSubtitle = if (activeShift.isCustom) {
+                val showBackButton = activeShift.isCustom || displayTemplates.size > 1 || isTodayLogged
+                val timeSubtitle = if (activeShift.isCustom || activeShift.date != today) {
                     "${activeShift.timeRangeLabel} · ${formatQuickDateLabel(activeShift.date, shortDateFormatter)}"
                 } else {
                     activeShift.timeRangeLabel
@@ -1415,6 +1427,7 @@ private fun QuickAddShiftTemplateListContent(
                 customEndHour = eH
                 customEndMinute = eM
                 userPickedCustomTime = true
+                pendingTemplateTitle = null
                 showCustomTimePicker = false
                 showCustomDatePicker = true
             }
@@ -1424,25 +1437,30 @@ private fun QuickAddShiftTemplateListContent(
     if (showCustomDatePicker) {
         ShiftlyDatePickerDialog(
             initialDate = customDate,
-            onDismiss = { showCustomDatePicker = false },
+            onDismiss = {
+                pendingTemplateTitle = null
+                showCustomDatePicker = false
+            },
             onConfirm = { pickedDate ->
                 customDate = pickedDate
                 showCustomDatePicker = false
-                val inferredType = com.example.shiftly.data.local.WorkShiftType.inferFromTime(
+                val pickedTitle = pendingTemplateTitle ?: com.example.shiftly.data.local.WorkShiftType.inferFromTime(
                     customStartHour,
                     customStartMinute,
                     customEndHour,
                     customEndMinute
-                )
+                ).label
+                val isFromCustom = pendingTemplateTitle == null
+                pendingTemplateTitle = null
                 selectedShift = PendingShiftSelection(
                     id = "custom_${pickedDate.toEpochDay()}_${customStartHour}_${customStartMinute}_${customEndHour}_${customEndMinute}",
-                    title = inferredType.label,
+                    title = pickedTitle,
                     date = pickedDate,
                     startHour24 = customStartHour,
                     startMinute = customStartMinute,
                     endHour24 = customEndHour,
                     endMinute = customEndMinute,
-                    isCustom = true
+                    isCustom = isFromCustom
                 )
             }
         )

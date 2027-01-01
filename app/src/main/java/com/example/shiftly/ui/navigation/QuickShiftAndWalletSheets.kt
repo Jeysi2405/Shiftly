@@ -272,6 +272,7 @@ internal fun QuickLogShiftBottomSheet(
             savedPresets = savedPresets,
             lastSavedShiftTime = lastSavedShiftTime,
             defaultBreakMinutes = defaultBreakMinutes,
+            canManagePresets = true,
             blockedEpochDays = blockedEpochDays,
             onSwitchToEdit = onSwitchToEdit,
             onChildPickerVisibleChange = { hasChildPickerOpen = it },
@@ -300,6 +301,7 @@ internal fun QuickShiftFormContent(
     initialDayType: DayType = DayType.ORDINARY,
     initialWorkdayCost: Double = 0.0,
     isEditing: Boolean = false,
+    canManagePresets: Boolean = false,
     confirmButtonText: String = "Save shift",
     blockedEpochDays: Set<Long> = emptySet(),
     onSwitchToEdit: ((LocalDate) -> Unit)? = null,
@@ -328,7 +330,9 @@ internal fun QuickShiftFormContent(
     val yesterday = remember(today) { today.minusDays(1) }
 
     val availablePresets = remember(savedPresets) {
-        savedPresets.map { it.copy(label = ShiftlyFormatters.sanitizePresetLabel(it.label)) }
+        ShiftTimePreset.normalizePresetNames(
+            savedPresets.map { it.copy(label = ShiftlyFormatters.sanitizePresetLabel(it.label)) }
+        )
     }
     val initialPreset = remember(availablePresets) { availablePresets.firstOrNull() }
     val hasExplicitInitialTime = isEditing || (initialStartHour24 != null && initialEndHour24 != null)
@@ -494,14 +498,85 @@ internal fun QuickShiftFormContent(
             )
         }
 
-        // 1. Direct shift time picker button (no preset clutter)
-        QuickAddSelectChip(
-            label = compactTimeRange,
-            leadingIcon = PhosphorIcons.AccessTime,
-            selected = true,
-            onClick = { showManualTimeSheet = true },
-            modifier = Modifier.fillMaxWidth()
-        )
+        // 1. Saved shift time choices + custom shift time picker
+        if (availablePresets.isEmpty()) {
+            QuickAddSelectChip(
+                label = compactTimeRange,
+                leadingIcon = PhosphorIcons.AccessTime,
+                selected = true,
+                onClick = { showManualTimeSheet = true },
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                availablePresets.chunked(2).forEach { rowPresets ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        rowPresets.forEach { preset ->
+                            val isSelected = displayedMatchedPreset?.id == preset.id
+                            QuickAddSelectChip(
+                                label = preset.displayTitle,
+                                subtitle = preset.displaySubtitle,
+                                stackSubtitle = preset.hasCustomName,
+                                leadingIcon = if (preset.hasCustomName) null else PhosphorIcons.AccessTime,
+                                selected = isSelected,
+                                onClick = {
+                                    startHour = preset.startHour24
+                                    startMinute = preset.startMinute
+                                    endHour = preset.endHour24
+                                    endMinute = preset.endMinute
+                                    userModifiedTime = true
+                                    selectedPresetId = preset.id
+                                    hasChosenTime = true
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    QuickAddSelectChip(
+                        label = if (hasCustomTime) compactTimeRange else "Custom time",
+                        leadingIcon = PhosphorIcons.AccessTime,
+                        selected = hasCustomTime,
+                        onClick = { showManualTimeSheet = true },
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (canManagePresets) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(QuickAddChipShape)
+                                .background(colors.inputSurface, QuickAddChipShape)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    showPresetTimePicker = true
+                                }
+                                .semantics { contentDescription = "Manage saved shift times" },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Edit,
+                                contentDescription = null,
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
 
         // 2. Shift date quick buttons filling the full bottom sheet width
         Column(

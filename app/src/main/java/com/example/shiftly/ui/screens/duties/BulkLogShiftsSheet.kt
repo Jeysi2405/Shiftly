@@ -104,7 +104,9 @@ fun BulkLogShiftsBottomSheet(
     val twoWeeksDays = remember(thisMonday) { List(14) { thisMonday.plusDays(it.toLong()) } }
 
     val availablePresets = remember(presets) {
-        presets.map { it.copy(label = ShiftlyFormatters.sanitizePresetLabel(it.label)) }
+        ShiftTimePreset.normalizePresetNames(
+            presets.map { it.copy(label = ShiftlyFormatters.sanitizePresetLabel(it.label)) }
+        )
     }
 
     val initialTimes = remember(lastSavedShiftTime, lastLoggedShift, availablePresets) {

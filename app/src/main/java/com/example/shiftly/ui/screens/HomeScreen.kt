@@ -132,6 +132,8 @@ fun HomeScreen(
         onOpenUtang = onOpenUtang,
         onOpenSettings = onOpenSettings,
         onLogShiftClick = onLogShiftClick,
+        onPreviousCalendarMonth = viewModel::previousCalendarMonth,
+        onNextCalendarMonth = viewModel::nextCalendarMonth,
         onToggleBalancesHidden = { viewModel.toggleBalancesHidden(state.balancesHidden) },
         onSaveCard = { id, bank, balance, holder, number, cvv, validThru, style, existing ->
             viewModel.saveBankCard(id, bank, balance, holder, number, cvv, validThru, style, existing)
@@ -203,6 +205,8 @@ fun HomeScreenContent(
     onOpenUtang: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onLogShiftClick: () -> Unit = onNavigateToDuties,
+    onPreviousCalendarMonth: () -> Unit = {},
+    onNextCalendarMonth: () -> Unit = {},
     onToggleBalancesHidden: () -> Unit = {},
     onSaveCard: (
         id: Long,
@@ -344,6 +348,9 @@ fun HomeScreenContent(
                         balancesHidden = state.balancesHidden,
                         currentMonth = state.currentMonth,
                         currentMonthShiftDays = state.currentMonthShiftDays,
+                        loggedShiftEpochDays = state.loggedShiftEpochDays,
+                        onPreviousMonth = onPreviousCalendarMonth,
+                        onNextMonth = onNextCalendarMonth,
                         onPayClick = onNavigateToDuties,
                         onLoansClick = onOpenLoans,
                         onIouClick = onOpenUtang,

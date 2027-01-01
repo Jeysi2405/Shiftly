@@ -41,6 +41,7 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -198,6 +199,7 @@ data class HomeUiState(
     ),
     val currentMonth: YearMonth = YearMonth.now(),
     val currentMonthShiftDays: Set<Int> = emptySet(),
+    val loggedShiftEpochDays: Set<Long> = emptySet(),
     val activeLoans: List<HomeActiveLoanItem> = emptyList(),
     val openIouCount: Int = 0,
     val owedToMeTotal: Double = 0.0,
@@ -229,6 +231,8 @@ class HomeViewModel(
         ).also { cachedFormatters = it }
     }
 
+    private val _displayedCalendarMonth = MutableStateFlow(YearMonth.now())
+
     private data class HomeExtraState(
         val settings: ShiftlySettingsSnapshot,
         val inbox: List<InAppNotificationItem>,
@@ -239,15 +243,17 @@ class HomeViewModel(
         val hasCardVaultPin: Boolean,
         val wallets: List<WalletEntity>,
         val walletTransfers: List<WalletTransferEntity>,
-        val iouEntries: List<IouEntrySetting>
+        val iouEntries: List<IouEntrySetting>,
+        val displayedCalendarMonth: YearMonth
     )
 
     private val walletLedgerFlow = combine(
         repository.allWallets,
         repository.allWalletTransfers,
-        repository.iouEntries
-    ) { wallets, transfers, ious ->
-        Triple(wallets, transfers, ious)
+        repository.iouEntries,
+        _displayedCalendarMonth
+    ) { wallets, transfers, ious, calendarMonth ->
+        arrayOf(wallets, transfers, ious, calendarMonth)
     }
 
     private val cardAndPrivacyFlow = combine(
@@ -257,7 +263,7 @@ class HomeViewModel(
         repository.hasCardVaultPin,
         walletLedgerFlow
     ) { hidden, rate, cards, hasPin, ledger ->
-        arrayOf(hidden, rate, cards, hasPin, ledger.first, ledger.second, ledger.third)
+        arrayOf(hidden, rate, cards, hasPin, ledger[0], ledger[1], ledger[2], ledger[3])
     }
 
     private val settingsAndInboxFlow = combine(
@@ -277,7 +283,8 @@ class HomeViewModel(
             hasCardVaultPin = extra[3] as Boolean,
             wallets = extra[4] as List<WalletEntity>,
             walletTransfers = extra[5] as List<WalletTransferEntity>,
-            iouEntries = extra[6] as List<IouEntrySetting>
+            iouEntries = extra[6] as List<IouEntrySetting>,
+            displayedCalendarMonth = extra[7] as YearMonth
         )
     }
 
@@ -377,10 +384,12 @@ class HomeViewModel(
             totalRecordsCount = shifts.size + expenses.size
         )
 
+        val displayedCalendarMonth = extra.displayedCalendarMonth
+        val loggedShiftEpochDays = shifts.mapTo(HashSet(shifts.size)) { it.dateEpochDay }
         val currentMonthShiftDays = shifts
             .asSequence()
             .map { LocalDate.ofEpochDay(it.dateEpochDay) }
-            .filter { YearMonth.from(it) == currentMonth }
+            .filter { YearMonth.from(it) == displayedCalendarMonth }
             .map { it.dayOfMonth }
             .toSet()
 
@@ -406,8 +415,9 @@ class HomeViewModel(
             unreadNotificationCount = unreadCount,
             pendingHeadsUpNotification = pendingToast,
             cutoffSummary = cutoffSummary,
-            currentMonth = currentMonth,
+            currentMonth = displayedCalendarMonth,
             currentMonthShiftDays = currentMonthShiftDays,
+            loggedShiftEpochDays = loggedShiftEpochDays,
             activeLoans = activeLoans,
             openIouCount = openIous.size,
             owedToMeTotal = owedToMeTotal,
@@ -480,6 +490,14 @@ class HomeViewModel(
         viewModelScope.launch {
             repository.setBalancesHidden(!currentlyHidden)
         }
+    }
+
+    fun previousCalendarMonth() {
+        _displayedCalendarMonth.value = _displayedCalendarMonth.value.minusMonths(1)
+    }
+
+    fun nextCalendarMonth() {
+        _displayedCalendarMonth.value = _displayedCalendarMonth.value.plusMonths(1)
     }
 
     fun saveBankCard(

@@ -83,6 +83,55 @@ class PreferenceJsonCodecTest {
     }
 
     @Test
+    fun shiftTimePresetAddIfAbsent_savesUniqueLoggedTimesAsChoicesAndSkipsDuplicates() {
+        val afterFirst = ShiftTimePreset.addIfAbsent(
+            presets = emptyList(),
+            startHour24 = 8,
+            startMinute = 0,
+            endHour24 = 17,
+            endMinute = 0,
+            id = "p1"
+        )
+        assertEquals(1, afterFirst.size)
+        assertEquals("Opening", afterFirst[0].displayTitle)
+        assertEquals("8 AM – 5 PM", afterFirst[0].timeRangeLabel)
+
+        // Logging the same time again must not create a duplicate choice
+        val afterDuplicate = ShiftTimePreset.addIfAbsent(
+            presets = afterFirst,
+            startHour24 = 8,
+            startMinute = 0,
+            endHour24 = 17,
+            endMinute = 0,
+            id = "p_dup"
+        )
+        assertEquals(1, afterDuplicate.size)
+        assertEquals("p1", afterDuplicate[0].id)
+
+        // Logging a different opening time adds and numbers it cleanly
+        val afterSecondOpening = ShiftTimePreset.addIfAbsent(
+            presets = afterDuplicate,
+            startHour24 = 7,
+            startMinute = 30,
+            endHour24 = 16,
+            endMinute = 30,
+            id = "p2"
+        )
+        assertEquals(listOf("Opening", "Opening 2"), afterSecondOpening.map { it.displayTitle })
+
+        // Logging a closing shift adds Closing choice
+        val afterClosing = ShiftTimePreset.addIfAbsent(
+            presets = afterSecondOpening,
+            startHour24 = 14,
+            startMinute = 0,
+            endHour24 = 22,
+            endMinute = 0,
+            id = "p3"
+        )
+        assertEquals(listOf("Opening", "Opening 2", "Closing"), afterClosing.map { it.displayTitle })
+    }
+
+    @Test
     fun paydayAutoSplitRule_roundTripViaJsonAndHandlesMalformedInput() {
         assertEquals(PaydayAutoSplitRule(), PreferenceJsonCodec.decodePaydayAutoSplitRule(null))
         assertEquals(PaydayAutoSplitRule(), PreferenceJsonCodec.decodePaydayAutoSplitRule("bad"))

@@ -126,8 +126,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.29.3",
+            versionName = "4.29.8",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Automatically save every logged shift time as a selectable choice for future shifts",
+                "Show saved shift time choices across Log Shift, Edit Shift, Repeat Shifts, and Quick Add Shift",
+                "Added previous and next month navigation buttons to the Home mini calendar card and Work Shift calendar card"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.29.3",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Automatically save the logged shift time as the saved time for the next shift log",
                 "Increased the month and year text size on the Home mini calendar card",

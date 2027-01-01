@@ -432,7 +432,7 @@ class ShiftlyRepository(context: Context) {
         endHour24: Int,
         endMinute: Int
     ) = withContext(Dispatchers.IO) {
-        prefs.setLastSavedShiftTime(startHour24, startMinute, endHour24, endMinute)
+        prefs.recordLoggedShiftTime(startHour24, startMinute, endHour24, endMinute)
     }
 
     suspend fun updateSplitBillDefaultParticipants(names: List<String>) = withContext(Dispatchers.IO) {
@@ -613,7 +613,7 @@ class ShiftlyRepository(context: Context) {
                     val zone = ZoneId.systemDefault()
                     val startLocal = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime()
                     val endLocal = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime()
-                    prefs.setLastSavedShiftTime(
+                    prefs.recordLoggedShiftTime(
                         startHour24 = startLocal.hour,
                         startMinute = startLocal.minute,
                         endHour24 = endLocal.hour,

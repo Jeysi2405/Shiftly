@@ -149,6 +149,44 @@ data class ShiftTimePreset(
                 if (preset.name == numberedName) preset else preset.copy(name = numberedName)
             }
         }
+
+        /**
+         * Appends the given shift time as a saved choice (and normalizes shift type names)
+         * if no existing saved choice already has the exact same start and end hours/minutes.
+         */
+        fun addIfAbsent(
+            presets: List<ShiftTimePreset>,
+            startHour24: Int,
+            startMinute: Int,
+            endHour24: Int,
+            endMinute: Int,
+            id: String = "p_${System.currentTimeMillis()}"
+        ): List<ShiftTimePreset> {
+            val safeStartH = startHour24.coerceIn(0, 23)
+            val safeStartM = startMinute.coerceIn(0, 59)
+            val safeEndH = endHour24.coerceIn(0, 23)
+            val safeEndM = endMinute.coerceIn(0, 59)
+            val exists = presets.any {
+                it.startHour24 == safeStartH &&
+                    it.startMinute == safeStartM &&
+                    it.endHour24 == safeEndH &&
+                    it.endMinute == safeEndM
+            }
+            if (exists) return presets
+            val shiftType = WorkShiftType.inferFromTime(safeStartH, safeStartM, safeEndH, safeEndM)
+            val label = "${com.example.shiftly.utils.ShiftlyFormatters.formatCompact12h(safeStartH, safeStartM)} – ${com.example.shiftly.utils.ShiftlyFormatters.formatCompact12h(safeEndH, safeEndM)}"
+            return normalizePresetNames(
+                presets + ShiftTimePreset(
+                    id = id,
+                    label = label,
+                    startHour24 = safeStartH,
+                    startMinute = safeStartM,
+                    endHour24 = safeEndH,
+                    endMinute = safeEndM,
+                    name = shiftType.label
+                )
+            )
+        }
     }
 }
 
@@ -1271,11 +1309,40 @@ class UserPreferencesManager(private val context: Context) {
         endHour24: Int,
         endMinute: Int
     ) {
+        recordLoggedShiftTime(startHour24, startMinute, endHour24, endMinute)
+    }
+
+    /**
+     * Atomically remembers the logged shift time as the latest time AND appends it to
+     * saved shift time choices if not already saved.
+     */
+    suspend fun recordLoggedShiftTime(
+        startHour24: Int,
+        startMinute: Int,
+        endHour24: Int,
+        endMinute: Int
+    ) {
+        val safeStartH = startHour24.coerceIn(0, 23)
+        val safeStartM = startMinute.coerceIn(0, 59)
+        val safeEndH = endHour24.coerceIn(0, 23)
+        val safeEndM = endMinute.coerceIn(0, 59)
         context.dataStore.edit { prefs ->
-            prefs[KEY_LAST_SHIFT_START_HOUR] = startHour24.coerceIn(0, 23)
-            prefs[KEY_LAST_SHIFT_START_MINUTE] = startMinute.coerceIn(0, 59)
-            prefs[KEY_LAST_SHIFT_END_HOUR] = endHour24.coerceIn(0, 23)
-            prefs[KEY_LAST_SHIFT_END_MINUTE] = endMinute.coerceIn(0, 59)
+            prefs[KEY_LAST_SHIFT_START_HOUR] = safeStartH
+            prefs[KEY_LAST_SHIFT_START_MINUTE] = safeStartM
+            prefs[KEY_LAST_SHIFT_END_HOUR] = safeEndH
+            prefs[KEY_LAST_SHIFT_END_MINUTE] = safeEndM
+
+            val existingPresets = PreferenceJsonCodec.decodeShiftTimePresets(prefs[KEY_SHIFT_TIME_PRESETS])
+            val updatedPresets = ShiftTimePreset.addIfAbsent(
+                presets = existingPresets,
+                startHour24 = safeStartH,
+                startMinute = safeStartM,
+                endHour24 = safeEndH,
+                endMinute = safeEndM
+            )
+            if (updatedPresets !== existingPresets) {
+                prefs[KEY_SHIFT_TIME_PRESETS] = PreferenceJsonCodec.encodeShiftTimePresets(updatedPresets)
+            }
         }
     }
 

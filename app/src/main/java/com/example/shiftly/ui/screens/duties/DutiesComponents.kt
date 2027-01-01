@@ -1278,6 +1278,7 @@ fun ShiftCalendarCard(
     }
 
     var showMonthPicker by remember { mutableStateOf(false) }
+    val haptics = rememberShiftlyHaptics()
     val calendarReduceMotion = rememberReduceMotionEnabled()
     val monthYearLabel = remember(displayedMonth, locale) {
         displayedMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
@@ -1289,18 +1290,21 @@ fun ShiftCalendarCard(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-            Box(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.CenterEnd
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     modifier = Modifier
+                        .weight(1f, fill = false)
                         .defaultMinSize(minHeight = 36.dp)
                         .clip(CircleShape)
                         .shiftlyPressClickable(role = Role.Button) {
+                            haptics.lightTick()
                             showMonthPicker = true
                         }
-                        .padding(horizontal = 8.dp, vertical = 7.dp),
+                        .padding(start = 4.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
@@ -1318,20 +1322,79 @@ fun ShiftCalendarCard(
                     ) { labelText ->
                         Text(
                             text = labelText,
-                            style = MaterialTheme.typography.titleSmall.copy(
+                            style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                                lineHeight = 20.sp
                             ).tabular(),
-                            color = colors.textPrimary
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Icon(
                         imageVector = PhosphorIcons.ArrowDown,
                         contentDescription = "Choose month and year",
                         tint = colors.iconNeutral,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(colors.inputSurface, CircleShape)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                val prev = displayedMonth.minusMonths(1)
+                                if (onSelectMonthYear != null) {
+                                    onSelectMonthYear(prev.year, prev.monthValue)
+                                } else {
+                                    onSelectYear(prev.year)
+                                    onSelectMonth(prev.monthValue)
+                                }
+                            }
+                            .semantics { contentDescription = "Previous month" },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.ChevronLeft,
+                            contentDescription = null,
+                            tint = colors.iconNeutral,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(colors.inputSurface, CircleShape)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                val next = displayedMonth.plusMonths(1)
+                                if (onSelectMonthYear != null) {
+                                    onSelectMonthYear(next.year, next.monthValue)
+                                } else {
+                                    onSelectYear(next.year)
+                                    onSelectMonth(next.monthValue)
+                                }
+                            }
+                            .semantics { contentDescription = "Next month" },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.ChevronRight,
+                            contentDescription = null,
+                            tint = colors.iconNeutral,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
 

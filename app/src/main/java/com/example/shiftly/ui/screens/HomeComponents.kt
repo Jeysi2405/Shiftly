@@ -757,12 +757,17 @@ fun HomePayAndLoansRow(
     onPendingSplitsClick: () -> Unit = {},
     currentMonth: YearMonth = YearMonth.now(),
     currentMonthShiftDays: Set<Int> = emptySet(),
+    loggedShiftEpochDays: Set<Long> = emptySet(),
+    onPreviousMonth: (() -> Unit)? = null,
+    onNextMonth: (() -> Unit)? = null,
     onPayClickWithBounds: ((Rect) -> Unit)? = null,
     onLoansClickWithBounds: ((Rect) -> Unit)? = null,
     onIouClickWithBounds: ((Rect) -> Unit)? = null,
     onPendingSplitsClickWithBounds: ((Rect) -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val reduceMotion = rememberReduceMotionEnabled()
     val locale = LocalConfiguration.current.locales[0]
     val monthYearLabel = remember(currentMonth, locale) {
         currentMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
@@ -800,27 +805,117 @@ fun HomePayAndLoansRow(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Start,
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = monthYearLabel,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                        lineHeight = 22.sp
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                AnimatedContent(
+                    targetState = monthYearLabel,
+                    transitionSpec = {
+                        if (reduceMotion) {
+                            fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                        } else {
+                            fadeIn(tween(180, easing = ShiftlyMotion.FluidEasing)) togetherWith
+                                fadeOut(tween(120, easing = ShiftlyMotion.EmphasizedAccelerate))
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    label = "homeMiniCalendarMonthLabelFade"
+                ) { labelText ->
+                    Text(
+                        text = labelText,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
+                            lineHeight = 22.sp
+                        ),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                if (onPreviousMonth != null && onNextMonth != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    onPreviousMonth()
+                                }
+                                .semantics { contentDescription = "Previous month" },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.ChevronLeft,
+                                contentDescription = null,
+                                tint = colors.iconNeutral,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    onNextMonth()
+                                }
+                                .semantics { contentDescription = "Next month" },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.ChevronRight,
+                                contentDescription = null,
+                                tint = colors.iconNeutral,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
             }
 
-            HomeMiniShiftCalendar(
-                month = currentMonth,
-                loggedDays = currentMonthShiftDays
-            )
+            AnimatedContent(
+                targetState = currentMonth,
+                transitionSpec = {
+                    if (reduceMotion) {
+                        fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                    } else {
+                        fadeIn(tween(180, easing = ShiftlyMotion.FluidEasing)) togetherWith
+                            fadeOut(tween(120, easing = ShiftlyMotion.EmphasizedAccelerate))
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize(ShiftlyMotion.sizeSpring(reduceMotion)),
+                label = "homeMiniCalendarMonthGridFade"
+            ) { month ->
+                val monthDays = remember(month, loggedShiftEpochDays, currentMonth, currentMonthShiftDays) {
+                    if (loggedShiftEpochDays.isNotEmpty()) {
+                        val daysInMonth = month.lengthOfMonth()
+                        buildSet {
+                            for (d in 1..daysInMonth) {
+                                if (month.atDay(d).toEpochDay() in loggedShiftEpochDays) add(d)
+                            }
+                        }
+                    } else if (month == currentMonth) {
+                        currentMonthShiftDays
+                    } else {
+                        emptySet()
+                    }
+                }
+                HomeMiniShiftCalendar(
+                    month = month,
+                    loggedDays = monthDays
+                )
+            }
         }
 
         // Two-column Active loans + IOU cards

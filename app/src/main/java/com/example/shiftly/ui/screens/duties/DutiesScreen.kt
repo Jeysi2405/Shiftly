@@ -360,6 +360,7 @@ fun DutiesScreen(
             initialBreakMinutes = scheduled.breakMinutes,
             isEditing = true,
             showPresets = true,
+            canManagePresets = true,
             blockedEpochDays = state.loggedEpochDays,
             onSavePreset = { name, sH, sM, eH, eM ->
                 viewModel.saveShiftTimePreset(sH, sM, eH, eM, name)
@@ -504,6 +505,7 @@ fun DutiesScreen(
             initialBreakMinutes = targetShift.breakMinutes,
             isEditing = true,
             showPresets = false,
+            canManagePresets = true,
             blockedEpochDays = state.loggedEpochDays - targetShift.dateEpochDay,
             onSavePreset = { name, sH, sM, eH, eM ->
                 viewModel.saveShiftTimePreset(sH, sM, eH, eM, name)
