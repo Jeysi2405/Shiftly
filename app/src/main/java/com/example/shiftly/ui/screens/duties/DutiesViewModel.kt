@@ -348,6 +348,9 @@ class DutiesViewModel(
         val safeBreak = breakMinutes.coerceIn(0, (rawMinutes - 1L).coerceAtLeast(0L).toInt())
         val paidMinutes = (rawMinutes - safeBreak).toInt().coerceAtLeast(1)
         val lockedRate = current.defaultHourlyRate
+            .takeIf { it.isFinite() && it > 0.0 }
+            ?: current.lastLoggedShift?.lockedHourlyRate?.takeIf { it.isFinite() && it > 0.0 }
+            ?: 0.0
 
         val totalEarned = WageCalculator.calculateTotalEarned(
             startMillis = startMillis,
@@ -395,6 +398,9 @@ class DutiesViewModel(
         }
         val current = uiState.value
         val lockedRate = current.defaultHourlyRate
+            .takeIf { it.isFinite() && it > 0.0 }
+            ?: current.lastLoggedShift?.lockedHourlyRate?.takeIf { it.isFinite() && it > 0.0 }
+            ?: 0.0
         val safeWorkdayCost = workdayCost.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
         val cleanNote = overtimeNote.trim()
         val zone = ZoneId.systemDefault()
@@ -465,6 +471,9 @@ class DutiesViewModel(
         }
         val current = uiState.value
         val lockedRate = current.defaultHourlyRate
+            .takeIf { it.isFinite() && it > 0.0 }
+            ?: current.lastLoggedShift?.lockedHourlyRate?.takeIf { it.isFinite() && it > 0.0 }
+            ?: 0.0
         val safeWorkdayCost = workdayCost.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
         val cleanNote = overtimeNote.trim()
         val cleanTemplateName = templateName.trim()

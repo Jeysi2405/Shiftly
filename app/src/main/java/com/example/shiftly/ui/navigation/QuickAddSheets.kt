@@ -153,6 +153,7 @@ import com.example.shiftly.data.local.InstallmentLoanWithPayments
 import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.local.ReceiptStorageHelper
 import com.example.shiftly.data.local.SavedShiftTime
+import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
@@ -220,6 +221,7 @@ import com.example.shiftly.utils.WageCalculator
 import com.example.shiftly.utils.WalletBalanceCalculator
 import com.example.shiftly.workers.ShiftlyDailyWorker
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -308,6 +310,12 @@ internal fun UnifiedQuickActionBottomSheet(
     val allExpenses by repository.allExpenses.collectAsStateWithLifecycle(initialValue = emptyList())
     val allTransfers by repository.allWalletTransfers.collectAsStateWithLifecycle(initialValue = emptyList())
     val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
+    val directHourlyRate by repository.defaultHourlyRate.collectAsStateWithLifecycle(initialValue = 0.0)
+    val effectiveShiftHourlyRate = dutiesState.defaultHourlyRate
+        .takeIf { it.isFinite() && it > 0.0 }
+        ?: directHourlyRate.takeIf { it.isFinite() && it > 0.0 }
+        ?: dutiesState.lastLoggedShift?.lockedHourlyRate?.takeIf { it.isFinite() && it > 0.0 }
+        ?: 0.0
 
     val walletOptions = remember(allWallets, allBankCards, allExpenses, allLoans, allTransfers) {
         val allPayments = allLoans.flatMap { it.payments }
@@ -578,10 +586,11 @@ internal fun UnifiedQuickActionBottomSheet(
                                 QuickAddShiftTemplateListContent(
                                     templates = dutiesState.loggedShiftTimeChoices,
                                     lastSavedShiftTime = dutiesState.lastSavedShiftTime,
-                                    hourlyRate = dutiesState.defaultHourlyRate,
+                                    hourlyRate = effectiveShiftHourlyRate,
                                     currencySymbol = dutiesState.currencySymbol,
                                     defaultBreakMinutes = dutiesState.defaultBreakMinutes,
                                     loggedEpochDays = dutiesState.loggedEpochDays,
+                                    shiftsByEpochDay = dutiesState.shiftsByEpochDay,
                                     onChildPickerVisibleChange = { shiftPickerOpen = it },
                                     onLogShift = { date, startH, startM, endH, endM ->
                                         val detectedDayType = PhilippineHolidayCalendar.findHoliday(date)?.dayType
@@ -785,6 +794,7 @@ private fun QuickAddShiftTemplateListContent(
     currencySymbol: String,
     defaultBreakMinutes: Int,
     loggedEpochDays: Set<Long>,
+    shiftsByEpochDay: Map<Long, List<ShiftEntity>> = emptyMap(),
     onChildPickerVisibleChange: (Boolean) -> Unit = {},
     onLogShift: (date: LocalDate, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit
 ) {
@@ -840,12 +850,21 @@ private fun QuickAddShiftTemplateListContent(
     }
 
     val listScrollState = rememberScrollState()
+    val detailScrollState = rememberScrollState()
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val activeShiftForFooter = selectedShift
     val activeShiftAlreadyLogged = remember(activeShiftForFooter?.date, loggedEpochDays) {
         activeShiftForFooter?.let { it.date.toEpochDay() in loggedEpochDays } ?: false
     }
-    val showShiftFooterDivider = activeShiftForFooter == null && listScrollState.canScrollForward
+    val showShiftFooterDivider = if (activeShiftForFooter == null) {
+        listScrollState.canScrollForward
+    } else {
+        detailScrollState.canScrollForward
+    }
+
+    LaunchedEffect(selectedShift?.id, selectedShift?.date) {
+        detailScrollState.scrollTo(0)
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         AnimatedContent(
@@ -972,21 +991,87 @@ private fun QuickAddShiftTemplateListContent(
                     }
                 }
             } else {
-                // Step 3: Show "Already logged" only if logged, else show estimated pay price only
+                // Step 3: If already logged -> show "Already logged" + full pay breakdown;
+                // if not logged -> show Estimated pay price only (no full breakdown).
                 val isSelectedDateLogged = remember(activeShift.date, loggedEpochDays) {
                     activeShift.date.toEpochDay() in loggedEpochDays
+                }
+                val loggedShiftOnDate = remember(activeShift.date, shiftsByEpochDay) {
+                    shiftsByEpochDay[activeShift.date.toEpochDay()]?.firstOrNull()
                 }
                 val dateLabel = remember(activeShift.date, shortDateFormatter) {
                     formatQuickDateLabel(activeShift.date, shortDateFormatter)
                 }
-                val timeSubtitle = "${activeShift.timeRangeLabel} · $dateLabel"
+                val loggedTimeRangeLabel = remember(loggedShiftOnDate, zone) {
+                    loggedShiftOnDate?.let { shift ->
+                        val s = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime()
+                        val e = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime()
+                        "${ShiftlyFormatters.formatCompact12h(s.hour, s.minute)} – ${ShiftlyFormatters.formatCompact12h(e.hour, e.minute)}"
+                    }
+                }
+                val timeSubtitle = "${if (isSelectedDateLogged && loggedTimeRangeLabel != null) loggedTimeRangeLabel else activeShift.timeRangeLabel} · $dateLabel"
+
+                val detectedDayType = remember(activeShift.date) {
+                    PhilippineHolidayCalendar.findHoliday(activeShift.date)?.dayType ?: DayType.ORDINARY
+                }
+                val safeHourlyRate = remember(hourlyRate) {
+                    hourlyRate.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                }
+                val loggedDayType = remember(loggedShiftOnDate, detectedDayType) {
+                    loggedShiftOnDate?.let { shift ->
+                        runCatching { DayType.valueOf(shift.dayType) }.getOrDefault(DayType.ORDINARY)
+                    } ?: detectedDayType
+                }
+                val loggedBreakMinutes = remember(loggedShiftOnDate, defaultBreakMinutes) {
+                    loggedShiftOnDate?.breakMinutes ?: defaultBreakMinutes
+                }
+                val loggedWorkdayCost = remember(loggedShiftOnDate) {
+                    loggedShiftOnDate?.workdayCost?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                }
+                val wageDetails = remember(
+                    activeShift,
+                    isSelectedDateLogged,
+                    loggedShiftOnDate,
+                    safeHourlyRate,
+                    defaultBreakMinutes,
+                    detectedDayType,
+                    zone
+                ) {
+                    if (isSelectedDateLogged && loggedShiftOnDate != null) {
+                        val effectiveRate = loggedShiftOnDate.lockedHourlyRate
+                            .takeIf { it.isFinite() && it > 0.0 }
+                            ?: safeHourlyRate
+                        WageCalculator.calculateTotalEarned(
+                            startMillis = loggedShiftOnDate.timeInMillis,
+                            endMillis = loggedShiftOnDate.timeOutMillis,
+                            hourlyRate = effectiveRate,
+                            dayTypeStr = loggedShiftOnDate.dayType,
+                            breakMinutes = loggedShiftOnDate.breakMinutes
+                        )
+                    } else {
+                        val startDt = activeShift.date.atTime(LocalTime.of(activeShift.startHour24, activeShift.startMinute))
+                        var endDt = activeShift.date.atTime(LocalTime.of(activeShift.endHour24, activeShift.endMinute))
+                        if (!endDt.isAfter(startDt)) endDt = endDt.plusDays(1)
+                        WageCalculator.calculateTotalEarned(
+                            startMillis = startDt.atZone(zone).toInstant().toEpochMilli(),
+                            endMillis = endDt.atZone(zone).toInstant().toEpochMilli(),
+                            hourlyRate = safeHourlyRate,
+                            dayTypeStr = detectedDayType.name,
+                            breakMinutes = defaultBreakMinutes
+                        )
+                    }
+                }
+                val displayTotalPay = if (isSelectedDateLogged && loggedShiftOnDate != null && loggedShiftOnDate.totalEarned > 0.004) {
+                    loggedShiftOnDate.totalEarned
+                } else {
+                    wageDetails.totalEarned
+                }
 
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 20.dp)
-                        .padding(bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(bottom = 12.dp)
                 ) {
                     Column(
                         modifier = Modifier
@@ -995,8 +1080,9 @@ private fun QuickAddShiftTemplateListContent(
                             .clip(ShiftlyShapes.Card)
                             .background(colors.inputSurface, ShiftlyShapes.Card)
                             .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
-                            .padding(horizontal = 16.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
+                            .verticalScroll(detailScrollState)
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Box(modifier = Modifier.fillMaxWidth()) {
                             Box(
@@ -1066,63 +1152,98 @@ private fun QuickAddShiftTemplateListContent(
                             }
                         }
 
-                        if (isSelectedDateLogged) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(colors.divider)
-                            )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(colors.divider)
+                        )
 
-                            Box(
+                        if (isSelectedDateLogged) {
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(ShiftlyShapes.Control)
                                     .background(colors.card, ShiftlyShapes.Control)
-                                    .padding(horizontal = 14.dp, vertical = 14.dp),
-                                contentAlignment = Alignment.Center
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(
-                                    text = "Already logged",
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 14.5.sp
-                                    ),
-                                    color = colors.textSecondary,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        } else if (hourlyRate > 0.0) {
-                            val detectedDayType = remember(activeShift.date) {
-                                PhilippineHolidayCalendar.findHoliday(activeShift.date)?.dayType ?: DayType.ORDINARY
-                            }
-                            val wageDetails = remember(
-                                activeShift,
-                                hourlyRate,
-                                defaultBreakMinutes,
-                                detectedDayType,
-                                zone
-                            ) {
-                                val startDt = activeShift.date.atTime(LocalTime.of(activeShift.startHour24, activeShift.startMinute))
-                                var endDt = activeShift.date.atTime(LocalTime.of(activeShift.endHour24, activeShift.endMinute))
-                                if (!endDt.isAfter(startDt)) endDt = endDt.plusDays(1)
-                                WageCalculator.calculateTotalEarned(
-                                    startMillis = startDt.atZone(zone).toInstant().toEpochMilli(),
-                                    endMillis = endDt.atZone(zone).toInstant().toEpochMilli(),
-                                    hourlyRate = hourlyRate,
-                                    dayTypeStr = detectedDayType.name,
-                                    breakMinutes = defaultBreakMinutes
-                                )
-                            }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Already logged",
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 13.5.sp
+                                        ),
+                                        color = colors.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = formatHomeCurrency(currencySymbol, displayTotalPay),
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 16.sp
+                                        ).tabular(),
+                                        color = if (displayTotalPay > 0.004) colors.mintTextOnSurface else colors.textMuted,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
 
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(colors.divider)
-                            )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(colors.divider)
+                                )
 
+                                val totalPaidHours = (wageDetails.regularBaseMinutes.takeIf { it > 0L }
+                                    ?: (wageDetails.regularMinutes + wageDetails.nightDiffMinutes + wageDetails.overtimeMinutes)) / 60.0
+                                QuickShiftPayBreakdownRow(
+                                    label = "Regular (${ShiftlyFormatters.formatHours(totalPaidHours, compact = true)})",
+                                    value = formatHomeCurrency(currencySymbol, wageDetails.regularPay)
+                                )
+                                if (wageDetails.nightDiffMinutes > 0L && wageDetails.nightDiffPay > 0.004) {
+                                    QuickShiftPayBreakdownRow(
+                                        label = "Night diff (${ShiftlyFormatters.formatHours(wageDetails.nightDiffMinutes / 60.0, compact = true)})",
+                                        value = formatHomeCurrency(currencySymbol, wageDetails.nightDiffPay, showPlus = true)
+                                    )
+                                }
+                                if (wageDetails.overtimeMinutes > 0L && wageDetails.overtimePay > 0.004) {
+                                    QuickShiftPayBreakdownRow(
+                                        label = "Overtime (${ShiftlyFormatters.formatHours(wageDetails.overtimeMinutes / 60.0, compact = true)})",
+                                        value = formatHomeCurrency(currencySymbol, wageDetails.overtimePay, showPlus = true)
+                                    )
+                                }
+                                if (loggedDayType != DayType.ORDINARY) {
+                                    QuickShiftPayBreakdownRow(
+                                        label = loggedDayType.shortLabel,
+                                        value = loggedDayType.multiplierLabel
+                                    )
+                                }
+                                if (loggedBreakMinutes > 0) {
+                                    QuickShiftPayBreakdownRow(
+                                        label = "Meal break",
+                                        value = "${loggedBreakMinutes}m"
+                                    )
+                                }
+                                if (loggedWorkdayCost > 0.004) {
+                                    QuickShiftPayBreakdownRow(
+                                        label = "Workday cost",
+                                        value = "-${formatHomeCurrency(currencySymbol, loggedWorkdayCost)}"
+                                    )
+                                }
+                            }
+                        } else {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1132,23 +1253,45 @@ private fun QuickAddShiftTemplateListContent(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "Estimated pay",
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 13.5.sp
-                                    ),
-                                    color = colors.textSecondary
-                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = "Estimated pay",
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 14.sp
+                                        ),
+                                        color = colors.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (safeHourlyRate <= 0.0) {
+                                        Text(
+                                            text = "Set hourly rate in Settings",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontSize = 11.5.sp
+                                            ),
+                                            color = colors.textMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Text(
                                     text = formatHomeCurrency(currencySymbol, wageDetails.totalEarned),
-                                    style = MaterialTheme.typography.titleSmall.copy(
+                                    style = MaterialTheme.typography.titleMedium.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp
+                                        fontSize = 18.sp
                                     ).tabular(),
-                                    color = colors.mintTextOnSurface
+                                    color = if (safeHourlyRate > 0.0) colors.mintTextOnSurface else colors.textMuted,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -1259,6 +1402,37 @@ private fun QuickAddShiftTemplateListContent(
                     isCustom = isFromCustom
                 )
             }
+        )
+    }
+}
+
+@Composable
+private fun QuickShiftPayBreakdownRow(
+    label: String,
+    value: String
+) {
+    val colors = ShiftlyColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontSize = 12.5.sp
+            ).tabular(),
+            color = colors.textMuted
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.5.sp
+            ).tabular(),
+            color = colors.textPrimary
         )
     }
 }

@@ -126,8 +126,16 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.30.3",
+            versionName = "4.30.6",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Display Already logged with the full pay breakdown when the selected date in Quick Add Shift is already logged",
+                "Fixed Estimated pay visibility after selecting a date in Quick Add Shift so the estimated pay price always shows before logging"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.30.3",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Updated Quick Add Shift to show all logged shift times first",
                 "Added date selection right after picking a shift time in Quick Add with today selected by default",
