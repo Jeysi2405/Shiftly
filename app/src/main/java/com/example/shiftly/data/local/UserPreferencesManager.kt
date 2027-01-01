@@ -187,6 +187,28 @@ data class ShiftTimePreset(
                 )
             )
         }
+
+        /**
+         * Combines saved shift time presets with unique times from logged shift history
+         * (deduplicated by exact start and end hour/minute) and normalizes display names.
+         */
+        fun mergeWithLoggedTimes(
+            presets: List<ShiftTimePreset>,
+            loggedTimes: List<SavedShiftTime>
+        ): List<ShiftTimePreset> {
+            var merged = normalizePresetNames(presets)
+            loggedTimes.forEach { logged ->
+                merged = addIfAbsent(
+                    presets = merged,
+                    startHour24 = logged.startHour24,
+                    startMinute = logged.startMinute,
+                    endHour24 = logged.endHour24,
+                    endMinute = logged.endMinute,
+                    id = "logged_${logged.startHour24}_${logged.startMinute}_${logged.endHour24}_${logged.endMinute}"
+                )
+            }
+            return merged
+        }
     }
 }
 

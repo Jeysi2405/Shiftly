@@ -576,17 +576,13 @@ internal fun UnifiedQuickActionBottomSheet(
 
                             QuickActionTab.SHIFT -> {
                                 QuickAddShiftTemplateListContent(
-                                    templates = dutiesState.shiftTimePresets,
+                                    templates = dutiesState.loggedShiftTimeChoices,
                                     lastSavedShiftTime = dutiesState.lastSavedShiftTime,
                                     hourlyRate = dutiesState.defaultHourlyRate,
                                     currencySymbol = dutiesState.currencySymbol,
                                     defaultBreakMinutes = dutiesState.defaultBreakMinutes,
                                     loggedEpochDays = dutiesState.loggedEpochDays,
                                     onChildPickerVisibleChange = { shiftPickerOpen = it },
-                                    onAddTemplate = { name, startH, startM, endH, endM ->
-                                        dutiesViewModel.saveShiftTimePreset(startH, startM, endH, endM, name)
-                                        onShowMessage("Template saved")
-                                    },
                                     onLogShift = { date, startH, startM, endH, endM ->
                                         val detectedDayType = PhilippineHolidayCalendar.findHoliday(date)?.dayType
                                             ?: DayType.ORDINARY
@@ -790,7 +786,6 @@ private fun QuickAddShiftTemplateListContent(
     defaultBreakMinutes: Int,
     loggedEpochDays: Set<Long>,
     onChildPickerVisibleChange: (Boolean) -> Unit = {},
-    onAddTemplate: (name: String, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit,
     onLogShift: (date: LocalDate, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit
 ) {
     val colors = ShiftlyColors.current
@@ -798,9 +793,7 @@ private fun QuickAddShiftTemplateListContent(
     val reduceMotion = rememberReduceMotionEnabled()
     val locale = LocalConfiguration.current.locales[0]
     val shortDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
-    val today = remember { LocalDate.now() }
     val zone = remember { ZoneId.systemDefault() }
-    val isTodayLogged = remember(today, loggedEpochDays) { today.toEpochDay() in loggedEpochDays }
     val displayTemplates = remember(templates) { ShiftTimePreset.normalizePresetNames(templates) }
 
     data class PendingShiftSelection(
@@ -817,27 +810,7 @@ private fun QuickAddShiftTemplateListContent(
             get() = "${ShiftlyFormatters.formatCompact12h(startHour24, startMinute)} – ${ShiftlyFormatters.formatCompact12h(endHour24, endMinute)}"
     }
 
-    var selectedShift by remember(displayTemplates, isTodayLogged) {
-        mutableStateOf(
-            if (!isTodayLogged && displayTemplates.size == 1) {
-                val only = displayTemplates.first()
-                PendingShiftSelection(
-                    id = only.id,
-                    title = only.displayTitle,
-                    date = today,
-                    startHour24 = only.startHour24,
-                    startMinute = only.startMinute,
-                    endHour24 = only.endHour24,
-                    endMinute = only.endMinute,
-                    isCustom = false
-                )
-            } else {
-                null
-            }
-        )
-    }
-    var isPayExpanded by remember(selectedShift?.id, selectedShift?.date) { mutableStateOf(false) }
-    var showAddTemplateSheet by remember { mutableStateOf(false) }
+    var selectedShift by remember { mutableStateOf<PendingShiftSelection?>(null) }
 
     // Custom time -> Time picker then Date picker flow (defaults to auto-saved shift time)
     val defaultCustomStartH = lastSavedShiftTime?.startHour24 ?: displayTemplates.firstOrNull()?.startHour24 ?: 8
@@ -857,27 +830,22 @@ private fun QuickAddShiftTemplateListContent(
             customEndMinute = lastSavedShiftTime.endMinute.coerceIn(0, 59)
         }
     }
-    var customDate by remember { mutableStateOf(today) }
+    var customDate by remember { mutableStateOf(LocalDate.now()) }
     var pendingTemplateTitle by remember { mutableStateOf<String?>(null) }
     var showCustomTimePicker by remember { mutableStateOf(false) }
     var showCustomDatePicker by remember { mutableStateOf(false) }
 
-    LaunchedEffect(showAddTemplateSheet, showCustomTimePicker, showCustomDatePicker) {
-        onChildPickerVisibleChange(showAddTemplateSheet || showCustomTimePicker || showCustomDatePicker)
+    LaunchedEffect(showCustomTimePicker, showCustomDatePicker) {
+        onChildPickerVisibleChange(showCustomTimePicker || showCustomDatePicker)
     }
 
     val listScrollState = rememberScrollState()
-    val detailScrollState = rememberScrollState()
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val activeShiftForFooter = selectedShift
     val activeShiftAlreadyLogged = remember(activeShiftForFooter?.date, loggedEpochDays) {
         activeShiftForFooter?.let { it.date.toEpochDay() in loggedEpochDays } ?: false
     }
-    val showShiftFooterDivider = if (activeShiftForFooter == null) {
-        listScrollState.canScrollForward
-    } else {
-        detailScrollState.canScrollForward
-    }
+    val showShiftFooterDivider = activeShiftForFooter == null && listScrollState.canScrollForward
 
     Column(modifier = Modifier.fillMaxSize()) {
         AnimatedContent(
@@ -905,7 +873,7 @@ private fun QuickAddShiftTemplateListContent(
             label = "quickAddShiftStep"
         ) { activeShift ->
             if (activeShift == null) {
-                if (displayTemplates.isEmpty() && isTodayLogged) {
+                if (displayTemplates.isEmpty()) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -918,81 +886,17 @@ private fun QuickAddShiftTemplateListContent(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Shift already logged today",
-                            style = MaterialTheme.typography.titleSmall.copy(
+                            text = "No logged shift times yet",
+                            style = MaterialTheme.typography.bodyMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.5.sp
+                                fontWeight = FontWeight.Medium
                             ),
                             color = colors.textSecondary,
                             textAlign = TextAlign.Center
                         )
                     }
-                } else if (displayTemplates.isEmpty()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 20.dp)
-                            .padding(bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .clip(ShiftlyShapes.Card)
-                                .background(colors.inputSurface, ShiftlyShapes.Card)
-                                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
-                                .padding(horizontal = 16.dp, vertical = 20.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "No templates yet",
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium
-                                ),
-                                color = colors.textSecondary,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 46.dp)
-                                .clip(ShiftlyShapes.Control)
-                                .background(colors.inputSurface, ShiftlyShapes.Control)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    customDate = today
-                                    showCustomTimePicker = true
-                                }
-                                .padding(horizontal = 16.dp, vertical = 11.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.AccessTime,
-                                contentDescription = null,
-                                tint = colors.azureAccent,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Custom time",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
-                                ),
-                                color = colors.azureAccent
-                            )
-                        }
-                    }
                 } else {
-                    // 2-column grid of shift templates filling available vertical space cleanly
+                    // Step 1: Show all logged shift times in a 2-column grid
                     val templateRows = remember(displayTemplates) { displayTemplates.chunked(2) }
                     val fillRowsToSpace = templateRows.size <= 2
                     Column(
@@ -1023,27 +927,15 @@ private fun QuickAddShiftTemplateListContent(
                                             .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
                                             .shiftlyPressClickable(role = Role.Button) {
                                                 haptics.lightTick()
-                                                if (isTodayLogged) {
-                                                    customStartHour = template.startHour24
-                                                    customStartMinute = template.startMinute
-                                                    customEndHour = template.endHour24
-                                                    customEndMinute = template.endMinute
-                                                    userPickedCustomTime = true
-                                                    pendingTemplateTitle = template.displayTitle
-                                                    customDate = today.minusDays(1)
-                                                    showCustomDatePicker = true
-                                                } else {
-                                                    selectedShift = PendingShiftSelection(
-                                                        id = template.id,
-                                                        title = template.displayTitle,
-                                                        date = today,
-                                                        startHour24 = template.startHour24,
-                                                        startMinute = template.startMinute,
-                                                        endHour24 = template.endHour24,
-                                                        endMinute = template.endMinute,
-                                                        isCustom = false
-                                                    )
-                                                }
+                                                // Step 2: After selecting time, select date defaulted to today
+                                                customStartHour = template.startHour24
+                                                customStartMinute = template.startMinute
+                                                customEndHour = template.endHour24
+                                                customEndMinute = template.endMinute
+                                                userPickedCustomTime = true
+                                                pendingTemplateTitle = template.displayTitle
+                                                customDate = LocalDate.now()
+                                                showCustomDatePicker = true
                                             }
                                             .padding(horizontal = 12.dp, vertical = 14.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1080,43 +972,18 @@ private fun QuickAddShiftTemplateListContent(
                     }
                 }
             } else {
-                val detectedDayType = remember(activeShift.date) {
-                    PhilippineHolidayCalendar.findHoliday(activeShift.date)?.dayType ?: DayType.ORDINARY
+                // Step 3: Show "Already logged" only if logged, else show estimated pay price only
+                val isSelectedDateLogged = remember(activeShift.date, loggedEpochDays) {
+                    activeShift.date.toEpochDay() in loggedEpochDays
                 }
-                val wageDetails = remember(
-                    activeShift,
-                    hourlyRate,
-                    defaultBreakMinutes,
-                    detectedDayType,
-                    zone
-                ) {
-                    val startDt = activeShift.date.atTime(LocalTime.of(activeShift.startHour24, activeShift.startMinute))
-                    var endDt = activeShift.date.atTime(LocalTime.of(activeShift.endHour24, activeShift.endMinute))
-                    if (!endDt.isAfter(startDt)) endDt = endDt.plusDays(1)
-                    WageCalculator.calculateTotalEarned(
-                        startMillis = startDt.atZone(zone).toInstant().toEpochMilli(),
-                        endMillis = endDt.atZone(zone).toInstant().toEpochMilli(),
-                        hourlyRate = hourlyRate,
-                        dayTypeStr = detectedDayType.name,
-                        breakMinutes = defaultBreakMinutes
-                    )
+                val dateLabel = remember(activeShift.date, shortDateFormatter) {
+                    formatQuickDateLabel(activeShift.date, shortDateFormatter)
                 }
-                val payChevronRotation by animateFloatAsState(
-                    targetValue = if (isPayExpanded) 180f else 0f,
-                    animationSpec = if (reduceMotion) tween(0) else ShiftlyMotion.snappyControlSpring(),
-                    label = "quickShiftPayChevron"
-                )
-                val showBackButton = activeShift.isCustom || displayTemplates.size > 1 || isTodayLogged
-                val timeSubtitle = if (activeShift.isCustom || activeShift.date != today) {
-                    "${activeShift.timeRangeLabel} · ${formatQuickDateLabel(activeShift.date, shortDateFormatter)}"
-                } else {
-                    activeShift.timeRangeLabel
-                }
+                val timeSubtitle = "${activeShift.timeRangeLabel} · $dateLabel"
 
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .then(if (isPayExpanded) Modifier.verticalScroll(detailScrollState) else Modifier)
                         .padding(horizontal = 20.dp)
                         .padding(bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -1124,54 +991,38 @@ private fun QuickAddShiftTemplateListContent(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .then(if (!isPayExpanded) Modifier.weight(1f) else Modifier)
+                            .weight(1f)
                             .clip(ShiftlyShapes.Card)
                             .background(colors.inputSurface, ShiftlyShapes.Card)
                             .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
                             .padding(horizontal = 16.dp, vertical = 16.dp),
-                        verticalArrangement = if (!isPayExpanded) Arrangement.SpaceBetween else Arrangement.spacedBy(14.dp)
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Box(modifier = Modifier.fillMaxWidth()) {
-                            if (showBackButton) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.CenterStart)
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.card, CircleShape)
-                                        .clickable(role = Role.Button) {
-                                            haptics.lightTick()
-                                            selectedShift = if (activeShift.isCustom && !isTodayLogged && displayTemplates.size == 1) {
-                                                val only = displayTemplates.first()
-                                                PendingShiftSelection(
-                                                    id = only.id,
-                                                    title = only.displayTitle,
-                                                    date = today,
-                                                    startHour24 = only.startHour24,
-                                                    startMinute = only.startMinute,
-                                                    endHour24 = only.endHour24,
-                                                    endMinute = only.endMinute,
-                                                    isCustom = false
-                                                )
-                                            } else {
-                                                null
-                                            }
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = PhosphorIcons.ChevronLeft,
-                                        contentDescription = "Back",
-                                        tint = colors.textPrimary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.CenterStart)
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.card, CircleShape)
+                                    .clickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        selectedShift = null
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.ChevronLeft,
+                                    contentDescription = "Back",
+                                    tint = colors.textPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
 
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = if (showBackButton) 42.dp else 0.dp),
+                                    .padding(horizontal = 42.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -1196,12 +1047,26 @@ private fun QuickAddShiftTemplateListContent(
                                     ).tabular(),
                                     color = colors.textSecondary,
                                     textAlign = TextAlign.Center,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    modifier = Modifier
+                                        .clip(QuickAddChipShape)
+                                        .clickable(role = Role.Button) {
+                                            haptics.lightTick()
+                                            customStartHour = activeShift.startHour24
+                                            customStartMinute = activeShift.startMinute
+                                            customEndHour = activeShift.endHour24
+                                            customEndMinute = activeShift.endMinute
+                                            userPickedCustomTime = true
+                                            pendingTemplateTitle = if (activeShift.isCustom) null else activeShift.title
+                                            customDate = activeShift.date
+                                            showCustomDatePicker = true
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 2.dp)
                                 )
                             }
                         }
 
-                        if (hourlyRate > 0.0) {
+                        if (isSelectedDateLogged) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1209,139 +1074,83 @@ private fun QuickAddShiftTemplateListContent(
                                     .background(colors.divider)
                             )
 
-                            Column(
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(ShiftlyShapes.Control)
                                     .background(colors.card, ShiftlyShapes.Control)
-                                    .clickable(role = Role.Button) {
-                                        haptics.lightTick()
-                                        isPayExpanded = !isPayExpanded
-                                    }
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "Estimated pay",
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.Medium,
-                                            fontSize = 13.5.sp
-                                        ),
-                                        color = colors.textSecondary
-                                    )
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Text(
-                                            text = formatHomeCurrency(currencySymbol, wageDetails.totalEarned),
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 15.sp
-                                            ).tabular(),
-                                            color = colors.mintTextOnSurface
-                                        )
-                                        Icon(
-                                            imageVector = PhosphorIcons.ArrowDown,
-                                            contentDescription = if (isPayExpanded) "Collapse pay" else "Expand pay",
-                                            tint = colors.textMuted,
-                                            modifier = Modifier
-                                                .size(16.dp)
-                                                .graphicsLayer { rotationZ = payChevronRotation }
-                                        )
-                                    }
-                                }
-
-                                AnimatedVisibility(
-                                    visible = isPayExpanded,
-                                    enter = ShiftlyMotion.expandEnter(reduceMotion),
-                                    exit = ShiftlyMotion.shrinkExit(reduceMotion)
-                                ) {
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(1.dp)
-                                                .background(colors.divider)
-                                        )
-                                        val totalPaidHours = (wageDetails.regularBaseMinutes.takeIf { it > 0L }
-                                            ?: (wageDetails.regularMinutes + wageDetails.nightDiffMinutes + wageDetails.overtimeMinutes)) / 60.0
-                                        QuickShiftPayBreakdownRow(
-                                            label = "Regular (${ShiftlyFormatters.formatHours(totalPaidHours, compact = true)})",
-                                            value = formatHomeCurrency(currencySymbol, wageDetails.regularPay)
-                                        )
-                                        if (wageDetails.nightDiffMinutes > 0L && wageDetails.nightDiffPay > 0.004) {
-                                            QuickShiftPayBreakdownRow(
-                                                label = "Night diff (${ShiftlyFormatters.formatHours(wageDetails.nightDiffMinutes / 60.0, compact = true)})",
-                                                value = formatHomeCurrency(currencySymbol, wageDetails.nightDiffPay, showPlus = true)
-                                            )
-                                        }
-                                        if (wageDetails.overtimeMinutes > 0L && wageDetails.overtimePay > 0.004) {
-                                            QuickShiftPayBreakdownRow(
-                                                label = "Overtime (${ShiftlyFormatters.formatHours(wageDetails.overtimeMinutes / 60.0, compact = true)})",
-                                                value = formatHomeCurrency(currencySymbol, wageDetails.overtimePay, showPlus = true)
-                                            )
-                                        }
-                                        if (detectedDayType != DayType.ORDINARY) {
-                                            QuickShiftPayBreakdownRow(
-                                                label = detectedDayType.shortLabel,
-                                                value = detectedDayType.multiplierLabel
-                                            )
-                                        }
-                                        if (defaultBreakMinutes > 0) {
-                                            QuickShiftPayBreakdownRow(
-                                                label = "Meal break",
-                                                value = "${defaultBreakMinutes}m"
-                                            )
-                                        }
-                                    }
-                                }
+                                Text(
+                                    text = "Already logged",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.5.sp
+                                    ),
+                                    color = colors.textSecondary,
+                                    textAlign = TextAlign.Center
+                                )
                             }
-                        }
-                    }
+                        } else if (hourlyRate > 0.0) {
+                            val detectedDayType = remember(activeShift.date) {
+                                PhilippineHolidayCalendar.findHoliday(activeShift.date)?.dayType ?: DayType.ORDINARY
+                            }
+                            val wageDetails = remember(
+                                activeShift,
+                                hourlyRate,
+                                defaultBreakMinutes,
+                                detectedDayType,
+                                zone
+                            ) {
+                                val startDt = activeShift.date.atTime(LocalTime.of(activeShift.startHour24, activeShift.startMinute))
+                                var endDt = activeShift.date.atTime(LocalTime.of(activeShift.endHour24, activeShift.endMinute))
+                                if (!endDt.isAfter(startDt)) endDt = endDt.plusDays(1)
+                                WageCalculator.calculateTotalEarned(
+                                    startMillis = startDt.atZone(zone).toInstant().toEpochMilli(),
+                                    endMillis = endDt.atZone(zone).toInstant().toEpochMilli(),
+                                    hourlyRate = hourlyRate,
+                                    dayTypeStr = detectedDayType.name,
+                                    breakMinutes = defaultBreakMinutes
+                                )
+                            }
 
-                    if (!activeShift.isCustom && displayTemplates.size == 1) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 46.dp)
-                                .clip(ShiftlyShapes.Control)
-                                .background(colors.inputSurface, ShiftlyShapes.Control)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    customDate = today
-                                    showCustomTimePicker = true
-                                }
-                                .padding(horizontal = 16.dp, vertical = 11.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.AccessTime,
-                                contentDescription = null,
-                                tint = colors.azureAccent,
-                                modifier = Modifier.size(16.dp)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(colors.divider)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Custom time",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
-                                ),
-                                color = colors.azureAccent
-                            )
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(ShiftlyShapes.Control)
+                                    .background(colors.card, ShiftlyShapes.Control)
+                                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Estimated pay",
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 13.5.sp
+                                    ),
+                                    color = colors.textSecondary
+                                )
+                                Text(
+                                    text = formatHomeCurrency(currencySymbol, wageDetails.totalEarned),
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp
+                                    ).tabular(),
+                                    color = colors.mintTextOnSurface
+                                )
+                            }
                         }
                     }
                 }
@@ -1371,44 +1180,30 @@ private fun QuickAddShiftTemplateListContent(
                         bottom = if (imeVisible) 10.dp else 20.dp
                     )
             ) {
-                when {
-                    activeShiftForFooter != null -> {
-                        ShiftlyBlueSaveButton(
-                            text = if (activeShiftAlreadyLogged) "Already logged on this date" else "Log shift",
-                            enabled = !activeShiftAlreadyLogged,
-                            onClick = {
-                                haptics.confirm()
-                                onLogShift(
-                                    activeShiftForFooter.date,
-                                    activeShiftForFooter.startHour24,
-                                    activeShiftForFooter.startMinute,
-                                    activeShiftForFooter.endHour24,
-                                    activeShiftForFooter.endMinute
-                                )
-                            }
-                        )
-                    }
-
-                    !isTodayLogged && displayTemplates.isEmpty() -> {
-                        ShiftlyBlueSaveButton(
-                            text = "Add template",
-                            onClick = {
-                                haptics.lightTick()
-                                showAddTemplateSheet = true
-                            }
-                        )
-                    }
-
-                    else -> {
-                        ShiftlyBlueSaveButton(
-                            text = "Custom time",
-                            onClick = {
-                                haptics.lightTick()
-                                customDate = today
-                                showCustomTimePicker = true
-                            }
-                        )
-                    }
+                if (activeShiftForFooter != null) {
+                    ShiftlyBlueSaveButton(
+                        text = if (activeShiftAlreadyLogged) "Already logged" else "Log shift",
+                        enabled = !activeShiftAlreadyLogged,
+                        onClick = {
+                            haptics.confirm()
+                            onLogShift(
+                                activeShiftForFooter.date,
+                                activeShiftForFooter.startHour24,
+                                activeShiftForFooter.startMinute,
+                                activeShiftForFooter.endHour24,
+                                activeShiftForFooter.endMinute
+                            )
+                        }
+                    )
+                } else {
+                    ShiftlyBlueSaveButton(
+                        text = "Custom time",
+                        onClick = {
+                            haptics.lightTick()
+                            customDate = LocalDate.now()
+                            showCustomTimePicker = true
+                        }
+                    )
                 }
             }
         }
@@ -1428,6 +1223,7 @@ private fun QuickAddShiftTemplateListContent(
                 customEndMinute = eM
                 userPickedCustomTime = true
                 pendingTemplateTitle = null
+                customDate = LocalDate.now()
                 showCustomTimePicker = false
                 showCustomDatePicker = true
             }
@@ -1453,7 +1249,7 @@ private fun QuickAddShiftTemplateListContent(
                 val isFromCustom = pendingTemplateTitle == null
                 pendingTemplateTitle = null
                 selectedShift = PendingShiftSelection(
-                    id = "custom_${pickedDate.toEpochDay()}_${customStartHour}_${customStartMinute}_${customEndHour}_${customEndMinute}",
+                    id = "shift_${pickedDate.toEpochDay()}_${customStartHour}_${customStartMinute}_${customEndHour}_${customEndMinute}",
                     title = pickedTitle,
                     date = pickedDate,
                     startHour24 = customStartHour,
@@ -1463,48 +1259,6 @@ private fun QuickAddShiftTemplateListContent(
                     isCustom = isFromCustom
                 )
             }
-        )
-    }
-
-    if (showAddTemplateSheet) {
-        com.example.shiftly.ui.screens.duties.AddEditShiftTemplateBottomSheet(
-            editingPreset = null,
-            onDismiss = { showAddTemplateSheet = false },
-            onSave = { name, sH, sM, eH, eM ->
-                onAddTemplate(name, sH, sM, eH, eM)
-                showAddTemplateSheet = false
-            }
-        )
-    }
-}
-
-@Composable
-private fun QuickShiftPayBreakdownRow(
-    label: String,
-    value: String
-) {
-    val colors = ShiftlyColors.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontSize = 12.5.sp
-            ).tabular(),
-            color = colors.textMuted
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.5.sp
-            ).tabular(),
-            color = colors.textPrimary
         )
     }
 }

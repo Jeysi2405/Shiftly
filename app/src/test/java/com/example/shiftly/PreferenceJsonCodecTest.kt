@@ -132,6 +132,35 @@ class PreferenceJsonCodecTest {
     }
 
     @Test
+    fun shiftTimePresetMergeWithLoggedTimes_includesHistoricalTimesWithoutDuplicates() {
+        val existingPresets = listOf(
+            ShiftTimePreset(
+                id = "p_existing",
+                label = "8 AM – 5 PM",
+                startHour24 = 8,
+                startMinute = 0,
+                endHour24 = 17,
+                endMinute = 0,
+                name = "Opening"
+            )
+        )
+        val loggedHistory = listOf(
+            com.example.shiftly.data.local.SavedShiftTime(8, 0, 17, 0),
+            com.example.shiftly.data.local.SavedShiftTime(9, 0, 18, 0),
+            com.example.shiftly.data.local.SavedShiftTime(22, 0, 7, 0),
+            com.example.shiftly.data.local.SavedShiftTime(9, 0, 18, 0)
+        )
+
+        val merged = ShiftTimePreset.mergeWithLoggedTimes(existingPresets, loggedHistory)
+        assertEquals(3, merged.size)
+        assertEquals(listOf("Opening", "Opening 2", "Graveyard"), merged.map { it.displayTitle })
+        assertEquals(
+            listOf("8 AM – 5 PM", "9 AM – 6 PM", "10 PM – 7 AM"),
+            merged.map { it.timeRangeLabel }
+        )
+    }
+
+    @Test
     fun paydayAutoSplitRule_roundTripViaJsonAndHandlesMalformedInput() {
         assertEquals(PaydayAutoSplitRule(), PreferenceJsonCodec.decodePaydayAutoSplitRule(null))
         assertEquals(PaydayAutoSplitRule(), PreferenceJsonCodec.decodePaydayAutoSplitRule("bad"))

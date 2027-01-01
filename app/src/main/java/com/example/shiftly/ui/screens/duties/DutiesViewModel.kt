@@ -71,6 +71,7 @@ data class DutiesUiState(
     val cutoffSchedule: CutoffSchedule = CutoffSchedule.SEMI_MONTHLY_1_15,
     val defaultBreakMinutes: Int = 0,
     val shiftTimePresets: List<ShiftTimePreset> = ShiftlySettingsSnapshot.DEFAULT_SHIFT_TIME_PRESETS,
+    val loggedShiftTimeChoices: List<ShiftTimePreset> = ShiftlySettingsSnapshot.DEFAULT_SHIFT_TIME_PRESETS,
     val paydayAutoSplitRule: PaydayAutoSplitRule = PaydayAutoSplitRule(),
     val selectedDutyDate: LocalDate = LocalDate.now(),
     val displayedMonth: YearMonth = YearMonth.now(),
@@ -219,15 +220,29 @@ class DutiesViewModel(
             payrollSource = ShiftlyRepository.PAYROLL_DEPOSIT_SOURCE
         )
 
+        val zone = ZoneId.systemDefault()
         val latestLoggedShift = allShifts.maxWithOrNull(
             compareBy<ShiftEntity> { it.dateEpochDay }.thenBy { it.timeInMillis }
         )
         val resolvedLastSavedShiftTime = settings.lastSavedShiftTime ?: latestLoggedShift?.let { latest ->
-            val zone = ZoneId.systemDefault()
             val s = Instant.ofEpochMilli(latest.timeInMillis).atZone(zone).toLocalTime()
             val e = Instant.ofEpochMilli(latest.timeOutMillis).atZone(zone).toLocalTime()
             SavedShiftTime(s.hour, s.minute, e.hour, e.minute)
         }
+        val historicalLoggedTimes = allShifts
+            .sortedWith(compareByDescending<ShiftEntity> { it.dateEpochDay }.thenByDescending { it.timeInMillis })
+            .map { shift ->
+                val s = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime()
+                val e = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime()
+                SavedShiftTime(s.hour, s.minute, e.hour, e.minute)
+            }
+        val loggedShiftTimeChoices = ShiftTimePreset.mergeWithLoggedTimes(
+            presets = settings.shiftTimePresets,
+            loggedTimes = buildList {
+                addAll(historicalLoggedTimes)
+                if (resolvedLastSavedShiftTime != null) add(resolvedLastSavedShiftTime)
+            }
+        )
 
         DutiesUiState(
             defaultHourlyRate = defaultRate,
@@ -235,6 +250,7 @@ class DutiesViewModel(
             cutoffSchedule = settings.cutoffSchedule,
             defaultBreakMinutes = settings.defaultBreakMinutes,
             shiftTimePresets = settings.shiftTimePresets,
+            loggedShiftTimeChoices = loggedShiftTimeChoices,
             paydayAutoSplitRule = settings.paydayAutoSplitRule,
             selectedDutyDate = dutyDate,
             displayedMonth = month,
