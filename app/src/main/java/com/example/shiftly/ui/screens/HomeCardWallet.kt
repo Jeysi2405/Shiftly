@@ -133,6 +133,7 @@ import java.math.RoundingMode
 import java.util.Locale
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.icons.PhosphorIcons
+import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 enum class BankCardTheme(
@@ -455,9 +456,9 @@ fun HomeStackedCardWallet(
                     modifier = Modifier
                         .padding(start = 10.dp)
                         .size(30.dp)
-                        .clip(ShiftlyShapes.IconBadgeSmall)
-                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
-                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeSmall),
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -884,21 +885,26 @@ private fun FlippableBankCard(
                         )
                     }
                     if (isFrontCard) {
+                        var editCardTap by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                         IconButton(
-                            onClick = onEditClick,
+                            onClick = {
+                                editCardTap++
+                                onEditClick()
+                            },
                             modifier = Modifier.size(48.dp)
                         ) {
                             Box(
                                 modifier = Modifier
                                     .size(30.dp)
-                                    .clip(ShiftlyShapes.IconBadgeSmall)
-                                    .background(pillFill, ShiftlyShapes.IconBadgeSmall),
+                                    .clip(CircleShape)
+                                    .background(pillFill, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
+                                ShiftlyAnimatedIcon(
                                     imageVector = PhosphorIcons.Edit,
                                     contentDescription = "Edit ${card.bankName}",
                                     tint = contentColor,
+                                    triggerKey = editCardTap,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -1563,7 +1569,7 @@ internal fun AddEditBankCardSheet(
                                             Box(
                                                 modifier = Modifier
                                                     .size(32.dp)
-                                                    .clip(ShiftlyShapes.IconBadgeSmall)
+                                                    .clip(CircleShape)
                                                     .clickable(role = Role.Button) { bankName = "" },
                                                 contentAlignment = Alignment.Center
                                             ) {
@@ -1716,17 +1722,19 @@ internal fun AddEditBankCardSheet(
                                         },
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                         trailingIcon = {
+                                            var cvvTap by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                                             Box(
                                                 modifier = Modifier
                                                     .size(36.dp)
-                                                    .clip(ShiftlyShapes.IconBadgeCompact)
+                                                    .clip(CircleShape)
                                                     .clickable(role = Role.Button) {
+                                                        cvvTap++
                                                         haptics.lightTick()
                                                         cvvVisible = !cvvVisible
                                                     },
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Icon(
+                                                ShiftlyAnimatedIcon(
                                                     imageVector = if (cvvVisible) {
                                                         PhosphorIcons.EyeOff
                                                     } else {
@@ -1734,6 +1742,7 @@ internal fun AddEditBankCardSheet(
                                                     },
                                                     contentDescription = if (cvvVisible) "Hide CVV" else "Show CVV",
                                                     tint = colors.iconNeutral,
+                                                    triggerKey = cvvTap,
                                                     modifier = Modifier.size(18.dp)
                                                 )
                                             }
@@ -1958,7 +1967,7 @@ private fun BankBrandPickerSheet(
                 Box(
                     modifier = Modifier
                         .size(28.dp)
-                        .clip(ShiftlyShapes.IconBadgeSmall)
+                        .clip(CircleShape)
                         .clickable(role = Role.Button) { query = "" },
                     contentAlignment = Alignment.Center
                 ) {
@@ -2240,7 +2249,7 @@ private fun FlatCardBalanceRow(
                 Box(
                     modifier = Modifier
                         .size(32.dp)
-                        .clip(ShiftlyShapes.IconBadgeSmall)
+                        .clip(CircleShape)
                         .clickable(role = Role.Button) { onValueChange("") },
                     contentAlignment = Alignment.Center
                 ) {

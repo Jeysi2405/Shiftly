@@ -106,7 +106,8 @@ internal fun SettingsIconBadge(
     icon: ImageVector,
     highlighted: Boolean = false,
     tint: Color? = null,
-    containerColor: Color? = null
+    containerColor: Color? = null,
+    triggerKey: Any? = null
 ) {
     val colors = ShiftlyColors.current
     Box(
@@ -117,10 +118,11 @@ internal fun SettingsIconBadge(
             .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
+        com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
             imageVector = icon,
             contentDescription = null,
             tint = if (highlighted) colors.textPrimary else colors.iconNeutral,
+            triggerKey = triggerKey,
             modifier = Modifier.size(18.dp)
         )
     }
@@ -267,11 +269,15 @@ fun ProfilePitchBlackRow(
     onClick: () -> Unit
 ) {
     val colors = ShiftlyColors.current
+    var tapCount by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 58.dp)
-            .shiftlyPressClickable(role = Role.Button, onClick = onClick)
+            .shiftlyPressClickable(role = Role.Button) {
+                tapCount++
+                onClick()
+            }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -279,7 +285,8 @@ fun ProfilePitchBlackRow(
         SettingsIconBadge(
             icon = icon,
             tint = iconTint,
-            containerColor = iconFill
+            containerColor = iconFill,
+            triggerKey = tapCount
         )
         Column(
             modifier = Modifier.weight(1f),
@@ -332,11 +339,13 @@ fun ProfilePitchBlackSwitchRow(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
+    var tapCount by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 58.dp)
             .shiftlyPressClickable(role = Role.Switch) {
+                tapCount++
                 haptics.lightTick()
                 onRowClick()
             }
@@ -348,7 +357,8 @@ fun ProfilePitchBlackSwitchRow(
             icon = icon,
             highlighted = false,
             tint = iconTint,
-            containerColor = iconFill
+            containerColor = iconFill,
+            triggerKey = tapCount
         )
         Column(
             modifier = Modifier.weight(1f),
@@ -382,6 +392,7 @@ fun ProfilePitchBlackSwitchRow(
         ShiftlyIosSwitch(
             checked = checked,
             onCheckedChange = { next ->
+                tapCount++
                 haptics.lightTick()
                 onCheckedChange(next)
             }
@@ -413,10 +424,12 @@ fun SettingsInlineUpdateSection(
         UpdateState.Idle -> ""
     }
 
+    var updateTapCount by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     Column(
         modifier = modifier
             .fillMaxWidth()
             .shiftlyPressClickable(role = Role.Button) {
+                updateTapCount++
                 haptics.lightTick()
                 when (state) {
                     is UpdateState.Downloading,
@@ -438,7 +451,8 @@ fun SettingsInlineUpdateSection(
         ) {
             SettingsIconBadge(
                 icon = PhosphorIcons.Refresh,
-                highlighted = hasUpdate
+                highlighted = hasUpdate,
+                triggerKey = updateTapCount
             )
             Column(
                 modifier = Modifier.weight(1f),

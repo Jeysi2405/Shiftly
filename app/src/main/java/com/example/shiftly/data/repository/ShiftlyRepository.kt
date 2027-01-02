@@ -923,6 +923,34 @@ class ShiftlyRepository(context: Context) {
         insertedId
     }
 
+    suspend fun updateSplitBill(
+        bill: SplitBillEntity,
+        participants: List<SplitParticipantEntity>
+    ) = withContext(Dispatchers.IO) {
+        if (bill.id <= 0L) return@withContext
+        db.withTransaction {
+            splitBillDao.updateBill(bill)
+            splitBillDao.deleteParticipantsForBill(bill.id)
+            val linkedParticipants = participants.map { it.copy(id = 0L, billId = bill.id) }
+            splitBillDao.insertParticipants(linkedParticipants)
+            if (bill.isLoggedToExpense) {
+                val myShare = linkedParticipants.firstOrNull { it.isCurrentUser }?.amountOwed
+                    ?: bill.perPersonAmount
+                val linkedExpenses = expenseDao.getExpensesByLinkedSplitBillIdOnce(bill.id)
+                linkedExpenses.forEach { expense ->
+                    expenseDao.updateExpense(
+                        expense.copy(
+                            title = "Split: ${bill.title}",
+                            amount = myShare
+                        )
+                    )
+                }
+            }
+        }
+        syncInAppNotifications()
+        notifyWidgets()
+    }
+
     suspend fun toggleParticipantPaid(participantId: Long, hasPaid: Boolean) = withContext(Dispatchers.IO) {
         splitBillDao.updateParticipantPaidStatus(participantId, hasPaid)
     }

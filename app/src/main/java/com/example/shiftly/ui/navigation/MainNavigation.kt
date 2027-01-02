@@ -1453,6 +1453,7 @@ fun FloatingPillBottomBar(
 
     val fabInteraction = remember { MutableInteractionSource() }
     val fabPressed by fabInteraction.collectIsPressedAsState()
+    var fabTapCount by remember { mutableIntStateOf(0) }
     val fabScaleState = animateFloatAsState(
         targetValue = if (!reduceMotion && fabPressed) ShiftlyMotion.PRESS_SCALE else 1f,
         animationSpec = ShiftlyMotion.tactilePressSpring(),
@@ -1536,6 +1537,7 @@ fun FloatingPillBottomBar(
                                     indication = null,
                                     role = Role.Button
                                 ) {
+                                    fabTapCount++
                                     haptics.lightTick()
                                     onFabClick()
                                 }
@@ -1548,6 +1550,7 @@ fun FloatingPillBottomBar(
                                 imageVector = PhosphorIcons.Add,
                                 contentDescription = null,
                                 tint = Color.White,
+                                triggerKey = fabTapCount,
                                 animateOnMount = false,
                                 modifier = Modifier
                                     .size(25.dp)
@@ -1601,6 +1604,7 @@ private fun BottomNavItemSlot(
         label = "navItemContentTint"
     )
     val displayIcon = if (selected) screen.activeIcon else screen.icon
+    var tapCount by remember { mutableIntStateOf(0) }
 
     Box(
         modifier = modifier
@@ -1611,6 +1615,7 @@ private fun BottomNavItemSlot(
                 indication = null,
                 role = Role.Tab
             ) {
+                tapCount++
                 haptics.lightTick()
                 onClick()
             }
@@ -1634,10 +1639,11 @@ private fun BottomNavItemSlot(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(
+            ShiftlyAnimatedIcon(
                 imageVector = displayIcon,
                 contentDescription = null,
                 tint = itemTint,
+                triggerKey = tapCount,
                 modifier = Modifier
                     .size(22.dp)
                     .graphicsLayer {

@@ -596,23 +596,26 @@ fun ShiftlySheetCloseButton(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
+    var tapCount by remember { mutableIntStateOf(0) }
     Box(
         modifier = modifier
             .size(34.dp)
-            .clip(ShiftlyShapes.IconBadgeCompact)
-            .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+            .clip(CircleShape)
+            .background(colors.inputSurface, CircleShape)
+            .border(0.5.dp, colors.divider, CircleShape)
             .shiftlyPressClickable(role = Role.Button) {
+                tapCount++
                 haptics.lightTick()
                 onClick()
             }
             .semantics { contentDescription = "Close" },
         contentAlignment = Alignment.Center
     ) {
-        Icon(
+        ShiftlyAnimatedIcon(
             imageVector = PhosphorIcons.Close,
             contentDescription = null,
             tint = colors.textSecondary,
+            triggerKey = tapCount,
             modifier = Modifier.size(15.dp)
         )
     }

@@ -1354,22 +1354,25 @@ private fun AddEditIouSheet(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
                 leadingContent = if (onRequestDelete != null) {
                     {
+                        var delIouTap by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
-                                .clip(ShiftlyShapes.IconBadgeCompact)
-                                .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                                .clip(CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape)
                                 .shiftlyPressClickable(role = Role.Button) {
+                                    delIouTap++
                                     haptics.lightTick()
                                     onRequestDelete()
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
+                            com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete IOU",
                                 tint = colors.iconNeutral,
+                                triggerKey = delIouTap,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -1453,7 +1456,7 @@ private fun AddEditIouSheet(
                                 Box(
                                     modifier = Modifier
                                         .size(32.dp)
-                                        .clip(ShiftlyShapes.IconBadgeSmall)
+                                        .clip(CircleShape)
                                         .clickable(role = Role.Button) {
                                             haptics.lightTick()
                                             amountText = ""
@@ -1518,7 +1521,7 @@ private fun AddEditIouSheet(
                             Box(
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .clip(ShiftlyShapes.IconBadgeSmall)
+                                    .clip(CircleShape)
                                     .clickable(role = Role.Button) {
                                         haptics.lightTick()
                                         personName = ""

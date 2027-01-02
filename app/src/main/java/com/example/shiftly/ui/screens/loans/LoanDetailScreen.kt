@@ -1297,7 +1297,7 @@ private fun LoanSimulatorAmountRow(
                 Box(
                     modifier = Modifier
                         .size(28.dp)
-                        .clip(ShiftlyShapes.IconBadgeSmall)
+                        .clip(CircleShape)
                         .clickable(role = Role.Button) { onValueChange("") },
                     contentAlignment = Alignment.Center
                 ) {

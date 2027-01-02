@@ -18,7 +18,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -119,6 +122,7 @@ internal fun ToolGroupRow(
 ) {
     val colors = ShiftlyColors.current
     val rowBoundsRef = remember { arrayOfNulls<Rect>(1) }
+    var iconTapCount by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val resolvedIconFill = colors.inputSurface
     val resolvedIconTint = colors.iconNeutral
     val subtitleText = if (isActive) secondaryText else ""
@@ -131,6 +135,7 @@ internal fun ToolGroupRow(
             .defaultMinSize(minHeight = 66.dp)
             .onGloballyPositioned { rowBoundsRef[0] = it.boundsInRoot() }
             .shiftlyPressClickable(role = Role.Button) {
+                iconTapCount++
                 val b = rowBoundsRef[0]
                 if (b != null && onClickWithBounds != null) {
                     onClickWithBounds(b)
@@ -157,10 +162,11 @@ internal fun ToolGroupRow(
                     .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
+                com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = resolvedIconTint,
+                    triggerKey = iconTapCount,
                     modifier = Modifier.size(19.dp)
                 )
             }

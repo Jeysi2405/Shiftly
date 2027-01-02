@@ -127,8 +127,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.49.1",
+            versionName = "4.49.7",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added full editing for saved split bills so title, amount, split mode, people count, and custom shares can be updated anytime",
+                "Removed the default participant name chips at the bottom of the Add Split Bill sheet",
+                "Restored rounded pill styling on all buttons while keeping icon badges as rounded squares",
+                "Added optimistic spring tap animations to clickable icons across navigation, buttons, cards, and list rows"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.49.1",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Removed hint text and placeholder clutter across inputs, cards, settings, tools, and empty states for cleaner typography",
                 "Changed icon badge and icon button outlines across the app from circles to rounded squares",

@@ -714,8 +714,8 @@ private fun ExpenseSearchPill(
             Box(
                 modifier = Modifier
                     .size(28.dp)
-                    .clip(ShiftlyShapes.IconBadgeSmall)
-                    .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
+                    .clip(CircleShape)
+                    .background(colors.inputSurface, CircleShape)
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
                         onQueryChange("")

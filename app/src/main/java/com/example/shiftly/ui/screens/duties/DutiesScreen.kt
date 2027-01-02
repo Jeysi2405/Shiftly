@@ -851,9 +851,9 @@ fun DutiesScreenContent(
                                 Box(
                                     modifier = Modifier
                                         .size(28.dp)
-                                        .clip(ShiftlyShapes.IconBadgeSmall)
-                                        .background(colors.card, ShiftlyShapes.IconBadgeSmall)
-                                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeSmall),
+                                        .clip(CircleShape)
+                                        .background(colors.card, CircleShape)
+                                        .border(0.5.dp, colors.divider, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(

@@ -82,6 +82,7 @@ import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyMonthYearPickerSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.icons.PhosphorIcons
+import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyDialogEntrance
@@ -116,6 +117,7 @@ fun SplitBillScreen(
     val listState = rememberLazyListState()
 
     var showNewSplitSheet by remember { mutableStateOf(false) }
+    var editingSplitBill by remember { mutableStateOf<SplitBillWithParticipants?>(null) }
     var showSplitSettingsSheet by remember { mutableStateOf(false) }
     var pendingDeleteBill by remember { mutableStateOf<SplitBillEntity?>(null) }
     var pendingMySharePay by remember { mutableStateOf<Pair<SplitBillEntity, SplitParticipantEntity>?>(null) }
@@ -127,6 +129,7 @@ fun SplitBillScreen(
         onSelectMonthYear = { year, month -> viewModel.selectMonthYear(year, month) },
         onClearMonthFilter = { viewModel.clearMonthFilter() },
         onOpenNewSplit = { showNewSplitSheet = true },
+        onEditBill = { editingSplitBill = it },
         onOpenSettings = { showSplitSettingsSheet = true },
         onToggleParticipantPaid = { bill, participant ->
             haptics.lightTick()
@@ -208,6 +211,28 @@ fun SplitBillScreen(
                 )
                 showNewSplitSheet = false
                 onShowMessage("Split bill saved")
+            }
+        )
+    }
+
+    editingSplitBill?.let { targetBill ->
+        NewSplitBillBottomSheet(
+            currencySymbol = state.currencySymbol,
+            defaultParticipantNames = state.defaultParticipantNames,
+            editingBill = targetBill,
+            onDismiss = { editingSplitBill = null },
+            onSaveSplitBill = { title, totalAmount, personCount, participantNames, customShares ->
+                haptics.confirm()
+                viewModel.updateSplitBill(
+                    existing = targetBill,
+                    rawTitle = title,
+                    totalAmount = totalAmount,
+                    personCount = personCount,
+                    participantNames = participantNames,
+                    customShares = customShares
+                )
+                editingSplitBill = null
+                onShowMessage("Split bill updated")
             }
         )
     }
@@ -399,6 +424,7 @@ fun SplitBillScreenContent(
     onToggleParticipantPaid: (SplitBillEntity, SplitParticipantEntity) -> Unit,
     onRenameParticipant: (SplitParticipantEntity, String) -> Unit,
     onDeleteBill: (SplitBillEntity) -> Unit,
+    onEditBill: (SplitBillWithParticipants) -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onShareBill: (SplitBillWithParticipants) -> Unit = {},
     onBack: () -> Unit = {},
@@ -583,6 +609,7 @@ fun SplitBillScreenContent(
                                             onToggleParticipantPaid(billWithParticipants.bill, participant)
                                         },
                                         onRenameParticipant = onRenameParticipant,
+                                        onEditBill = onEditBill,
                                         onShareBill = onShareBill,
                                         onDeleteBill = onDeleteBill
                                     )
@@ -611,22 +638,25 @@ fun SplitBillScreenContent(
                         onOpenPicker = { showMonthYearPicker = true },
                         onClear = onClearMonthFilter
                     )
+                    var settingsTapCount by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .clip(ShiftlyShapes.IconBadgeCompact)
-                            .background(colors.card, ShiftlyShapes.IconBadgeCompact)
-                            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                            .clip(CircleShape)
+                            .background(colors.card, CircleShape)
+                            .border(0.5.dp, colors.divider, CircleShape)
                             .shiftlyPressClickable(role = Role.Button) {
+                                settingsTapCount++
                                 haptics.lightTick()
                                 onOpenSettings()
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
+                        ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.SettingsInactive,
                             contentDescription = "Split bill settings",
                             tint = colors.textSecondary,
+                            triggerKey = settingsTapCount,
                             modifier = Modifier.size(17.dp)
                         )
                     }

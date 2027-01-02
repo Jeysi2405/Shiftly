@@ -1001,7 +1001,7 @@ fun SettingsCustomCategoriesSheet(
                                             }
                                         },
                                         enabled = canAdd,
-                                        shape = ShiftlyShapes.Control,
+                                        shape = ShiftlyShapes.Button,
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = colors.azurePrimary,
                                             contentColor = colors.onAccent,

@@ -285,8 +285,8 @@ internal fun QuickAddOpenHeroAmount(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .size(28.dp)
-                        .clip(ShiftlyShapes.IconBadgeSmall)
-                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
                         .clickable(role = Role.Button) {
                             haptics.lightTick()
                             onValueChange("")
@@ -324,7 +324,11 @@ internal fun QuickAddSelectorTile(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
+    var tapCount by remember { androidx.compose.runtime.mutableIntStateOf(0) }
 
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.example.shiftly.ui.components.icons.LocalShiftlyIconTapTrigger provides tapCount
+    ) {
     Row(
         modifier = modifier
             .height(54.dp)
@@ -332,6 +336,7 @@ internal fun QuickAddSelectorTile(
             .background(colors.inputSurface, QuickAddTileShape)
             .border(0.5.dp, colors.divider, QuickAddTileShape)
             .shiftlyPressClickable(role = Role.Button) {
+                tapCount++
                 haptics.lightTick()
                 onClick()
             }
@@ -368,12 +373,14 @@ internal fun QuickAddSelectorTile(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Icon(
+        com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
             imageVector = trailingIcon,
             contentDescription = null,
             tint = colors.textMuted,
+            triggerKey = tapCount,
             modifier = Modifier.size(14.dp)
         )
+    }
     }
 }
 
@@ -502,6 +509,7 @@ internal fun QuickAddCategoryPickerSheet(
                     rowItems.forEach { category ->
                         if (category == null) {
                             val isActive = showNewCreator
+                            var newCatTap by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
@@ -511,6 +519,7 @@ internal fun QuickAddCategoryPickerSheet(
                                         shape = QuickAddTileShape
                                     )
                                     .shiftlyPressClickable(role = Role.Button) {
+                                        newCatTap++
                                         haptics.lightTick()
                                         showNewCreator = !showNewCreator
                                     }
@@ -526,10 +535,11 @@ internal fun QuickAddCategoryPickerSheet(
                                         .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
+                                    com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                                         imageVector = PhosphorIcons.Add,
                                         contentDescription = null,
                                         tint = colors.iconNeutral,
+                                        triggerKey = newCatTap,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -547,6 +557,7 @@ internal fun QuickAddCategoryPickerSheet(
                         } else {
                             val isSelected = selectedCategory.equals(category, ignoreCase = true)
                             val accent = quickAddCategoryAccent(category, colors)
+                            var catTap by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
@@ -556,6 +567,7 @@ internal fun QuickAddCategoryPickerSheet(
                                         shape = QuickAddTileShape
                                     )
                                     .shiftlyPressClickable(role = Role.RadioButton) {
+                                        catTap++
                                         haptics.lightTick()
                                         onSelect(category)
                                         onDismiss()
@@ -582,10 +594,11 @@ internal fun QuickAddCategoryPickerSheet(
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
+                                        com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                                             imageVector = categoryMaterialIcon(category),
                                             contentDescription = null,
                                             tint = if (isSelected) colors.background else colors.iconNeutral,
+                                            triggerKey = catTap,
                                             modifier = Modifier.size(20.dp)
                                         )
                                     }
@@ -957,11 +970,13 @@ internal fun QuickAddDetailRow(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
+    var tapCount by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 56.dp)
             .shiftlyPressClickable(role = Role.Button) {
+                tapCount++
                 haptics.lightTick()
                 onClick()
             }
@@ -985,10 +1000,11 @@ internal fun QuickAddDetailRow(
                         .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
+                    com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = colors.textSecondary,
+                        triggerKey = tapCount,
                         modifier = Modifier.size(16.dp)
                     )
                 }

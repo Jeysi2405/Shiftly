@@ -524,11 +524,13 @@ fun ExpenseDayGroupRow(
     }
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
 
+    var rowTapCount by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.card)
             .shiftlyPressClickable(role = Role.Button, onClickLabel = "Edit ${expense.title}") {
+                rowTapCount++
                 haptics.lightTick()
                 onClick()
             }
@@ -551,10 +553,11 @@ fun ExpenseDayGroupRow(
                     .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
+                com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                     imageVector = categoryMaterialIcon(expense.category),
                     contentDescription = expense.category,
                     tint = colors.iconNeutral,
+                    triggerKey = rowTapCount,
                     modifier = Modifier.size(19.dp)
                 )
             }
@@ -580,22 +583,25 @@ fun ExpenseDayGroupRow(
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     if (hasReceipt) {
+                        var receiptTap by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                         Box(
                             modifier = Modifier
                                 .size(24.dp)
-                                .clip(ShiftlyShapes.IconBadgeSmall)
-                                .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
-                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeSmall)
+                                .clip(CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape)
                                 .shiftlyPressClickable(onClickLabel = "View receipt for ${expense.title}") {
+                                    receiptTap++
                                     haptics.lightTick()
                                     onViewReceipt(expense)
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
+                            com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                                 imageVector = PhosphorIcons.AttachFile,
                                 contentDescription = "View receipt",
                                 tint = colors.iconNeutral,
+                                triggerKey = receiptTap,
                                 modifier = Modifier.size(12.dp)
                             )
                         }
@@ -1081,22 +1087,25 @@ fun AddExpenseSheetContent(
                 onClose = onDismiss,
                 leadingContent = if (isEditing && onDelete != null) {
                     {
+                        var delExpTap by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
-                                .clip(ShiftlyShapes.IconBadgeCompact)
-                                .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                                .clip(CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape)
                                 .shiftlyPressClickable(role = Role.Button) {
+                                    delExpTap++
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onDelete()
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
+                            com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete expense",
                                 tint = colors.iconNeutral,
+                                triggerKey = delExpTap,
                                 modifier = Modifier.size(16.dp)
                             )
                         }

@@ -74,6 +74,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.ui.components.icons.PhosphorIcons
+import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.PureWhite
@@ -380,41 +381,47 @@ fun ShiftlyDatePickerDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        var prevTapCount by remember { mutableIntStateOf(0) }
+                        var nextTapCount by remember { mutableIntStateOf(0) }
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
-                                .clip(ShiftlyShapes.IconBadgeCompact)
-                                .background(colors.card, ShiftlyShapes.IconBadgeCompact)
-                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                                .clip(CircleShape)
+                                .background(colors.card, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape)
                                 .shiftlyPressClickable(role = Role.Button) {
+                                    prevTapCount++
                                     haptics.lightTick()
                                     displayedMonth = displayedMonth.minusMonths(1)
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
+                            ShiftlyAnimatedIcon(
                                 imageVector = PhosphorIcons.ChevronLeft,
                                 contentDescription = "Previous month",
                                 tint = colors.textPrimary,
+                                triggerKey = prevTapCount,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
-                                .clip(ShiftlyShapes.IconBadgeCompact)
-                                .background(colors.card, ShiftlyShapes.IconBadgeCompact)
-                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                                .clip(CircleShape)
+                                .background(colors.card, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape)
                                 .shiftlyPressClickable(role = Role.Button) {
+                                    nextTapCount++
                                     haptics.lightTick()
                                     displayedMonth = displayedMonth.plusMonths(1)
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
+                            ShiftlyAnimatedIcon(
                                 imageVector = PhosphorIcons.ChevronRight,
                                 contentDescription = "Next month",
                                 tint = colors.textPrimary,
+                                triggerKey = nextTapCount,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -760,13 +767,15 @@ fun ShiftlyTimePickerDialog(
             }
         },
         headerExtra = {
+            var toggleTapCount by remember { mutableIntStateOf(0) }
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(ShiftlyShapes.IconBadgeCompact)
-                    .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                    .clip(CircleShape)
+                    .background(colors.inputSurface, CircleShape)
+                    .border(0.5.dp, colors.divider, CircleShape)
                     .shiftlyPressClickable(role = Role.Button) {
+                        toggleTapCount++
                         haptics.lightTick()
                         if (useKeyboardInput) {
                             commitKeyboardIfNeeded()
@@ -776,10 +785,11 @@ fun ShiftlyTimePickerDialog(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
+                ShiftlyAnimatedIcon(
                     imageVector = if (useKeyboardInput) PhosphorIcons.Schedule else PhosphorIcons.Keyboard,
                     contentDescription = if (useKeyboardInput) "Switch to wheel" else "Type time",
                     tint = colors.textPrimary,
+                    triggerKey = toggleTapCount,
                     modifier = Modifier.size(17.dp)
                 )
             }
@@ -969,36 +979,41 @@ fun ShiftlyManualTimeRangeDialog(
         },
         headerLeading = if (isEndStep) {
             {
+                var backTapCount by remember { mutableIntStateOf(0) }
                 Box(
                     modifier = Modifier
                         .size(36.dp)
-                        .clip(ShiftlyShapes.IconBadgeCompact)
-                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape)
                         .shiftlyPressClickable(role = Role.Button) {
+                            backTapCount++
                             haptics.lightTick()
                             commitKeyboardIfNeeded()
                             isEndStep = false
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
+                    ShiftlyAnimatedIcon(
                         imageVector = PhosphorIcons.ChevronLeft,
                         contentDescription = "Back to start time",
                         tint = colors.textPrimary,
+                        triggerKey = backTapCount,
                         modifier = Modifier.size(17.dp)
                     )
                 }
             }
         } else null,
         headerExtra = {
+            var toggleTapCount by remember { mutableIntStateOf(0) }
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(ShiftlyShapes.IconBadgeCompact)
-                    .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                    .clip(CircleShape)
+                    .background(colors.inputSurface, CircleShape)
+                    .border(0.5.dp, colors.divider, CircleShape)
                     .shiftlyPressClickable(role = Role.Button) {
+                        toggleTapCount++
                         haptics.lightTick()
                         if (useKeyboardInput) {
                             commitKeyboardIfNeeded()
@@ -1008,10 +1023,11 @@ fun ShiftlyManualTimeRangeDialog(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
+                ShiftlyAnimatedIcon(
                     imageVector = if (useKeyboardInput) PhosphorIcons.Schedule else PhosphorIcons.Keyboard,
                     contentDescription = if (useKeyboardInput) "Switch to wheel" else "Type time",
                     tint = colors.textPrimary,
+                    triggerKey = toggleTapCount,
                     modifier = Modifier.size(17.dp)
                 )
             }

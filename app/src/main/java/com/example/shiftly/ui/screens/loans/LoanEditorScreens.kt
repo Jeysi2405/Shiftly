@@ -512,8 +512,8 @@ private fun LoanEditorFormContent(
                                 Box(
                                     modifier = Modifier
                                         .size(28.dp)
-                                        .clip(ShiftlyShapes.IconBadgeSmall)
-                                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
+                                        .clip(CircleShape)
+                                        .background(colors.inputSurface, CircleShape)
                                         .clickable(role = Role.Button) { gadgetName = "" },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -692,8 +692,8 @@ private fun LoanEditorFormContent(
                                 Box(
                                     modifier = Modifier
                                         .size(28.dp)
-                                        .clip(ShiftlyShapes.IconBadgeSmall)
-                                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
+                                        .clip(CircleShape)
+                                        .background(colors.inputSurface, CircleShape)
                                         .clickable(role = Role.Button) { monthlyInstallmentText = "" },
                                     contentAlignment = Alignment.Center
                                 ) {

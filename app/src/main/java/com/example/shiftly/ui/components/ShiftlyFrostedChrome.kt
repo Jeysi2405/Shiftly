@@ -449,6 +449,7 @@ private fun ShiftlyHoverLabelFab(
     val haptics = rememberShiftlyHaptics()
     var showHoverLabel by remember { mutableStateOf(false) }
     var isPressed by remember { mutableStateOf(false) }
+    var tapCount by remember { mutableIntStateOf(0) }
     val scaleState = animateFloatAsState(
         targetValue = if (isPressed) ShiftlyMotion.PRESS_SCALE else 1f,
         animationSpec = ShiftlyMotion.tactilePressSpring(),
@@ -540,6 +541,7 @@ private fun ShiftlyHoverLabelFab(
                             if (longPressTriggered) {
                                 showHoverLabel = false
                             } else if (up != null) {
+                                tapCount++
                                 haptics.lightTick()
                                 onClick()
                             }
@@ -561,10 +563,11 @@ private fun ShiftlyHoverLabelFab(
                     modifier = Modifier.matchParentSize()
                 ) {}
             }
-            Icon(
+            ShiftlyAnimatedIcon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = if (isPrimary) PureWhite else colors.textPrimary,
+                triggerKey = tapCount,
                 modifier = Modifier.size(iconSize)
             )
         }

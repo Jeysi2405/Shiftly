@@ -334,11 +334,13 @@ fun RecurringBillRowItem(
         }
     }
 
+    var rowTapCount by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 66.dp)
             .shiftlyPressClickable(role = Role.Button) {
+                rowTapCount++
                 haptics.lightTick()
                 onClick()
             }
@@ -361,10 +363,11 @@ fun RecurringBillRowItem(
                     .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
+                com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                     imageVector = if (item.isPaidThisMonth) PhosphorIcons.CheckCircle else categoryMaterialIcon(bill.category),
                     contentDescription = bill.category,
                     tint = colors.iconNeutral,
+                    triggerKey = rowTapCount,
                     modifier = Modifier.size(19.dp)
                 )
             }
@@ -569,22 +572,25 @@ fun AddEditRecurringBillSheet(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
                 leadingContent = if (editingBill != null && onDelete != null) {
                     {
+                        var delBillTap by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
-                                .clip(ShiftlyShapes.IconBadgeCompact)
-                                .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                                .clip(CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape)
                                 .shiftlyPressClickable(role = Role.Button) {
+                                    delBillTap++
                                     haptics.lightTick()
                                     onDelete()
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
+                            com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete bill",
                                 tint = colors.iconNeutral,
+                                triggerKey = delBillTap,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -673,7 +679,7 @@ fun AddEditRecurringBillSheet(
                                 Box(
                                     modifier = Modifier
                                         .size(30.dp)
-                                        .clip(ShiftlyShapes.IconBadgeSmall)
+                                        .clip(CircleShape)
                                         .clickable(role = Role.Button) { amountText = "" },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -734,7 +740,7 @@ fun AddEditRecurringBillSheet(
                             Box(
                                 modifier = Modifier
                                     .size(26.dp)
-                                    .clip(ShiftlyShapes.IconBadgeSmall)
+                                    .clip(CircleShape)
                                     .clickable(role = Role.Button) { titleText = "" },
                                 contentAlignment = Alignment.Center
                             ) {

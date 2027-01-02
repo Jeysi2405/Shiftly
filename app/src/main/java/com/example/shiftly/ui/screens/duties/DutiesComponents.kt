@@ -1388,13 +1388,16 @@ fun ShiftCalendarCard(
                         )
                     }
                 }
+                var prevCalTap by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                var nextCalTap by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 Box(
                     modifier = Modifier
                         .size(34.dp)
-                        .clip(ShiftlyShapes.IconBadgeCompact)
-                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape)
                         .shiftlyPressClickable(role = Role.Button) {
+                            prevCalTap++
                             haptics.lightTick()
                             val prev = displayedMonth.minusMonths(1)
                             if (onSelectMonthYear != null) {
@@ -1407,20 +1410,22 @@ fun ShiftCalendarCard(
                         .semantics { contentDescription = "Previous month" },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
+                    com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                         imageVector = PhosphorIcons.ChevronLeft,
                         contentDescription = null,
                         tint = colors.textSecondary,
+                        triggerKey = prevCalTap,
                         modifier = Modifier.size(15.dp)
                     )
                 }
                 Box(
                     modifier = Modifier
                         .size(34.dp)
-                        .clip(ShiftlyShapes.IconBadgeCompact)
-                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape)
                         .shiftlyPressClickable(role = Role.Button) {
+                            nextCalTap++
                             haptics.lightTick()
                             val next = displayedMonth.plusMonths(1)
                             if (onSelectMonthYear != null) {
@@ -1433,10 +1438,11 @@ fun ShiftCalendarCard(
                         .semantics { contentDescription = "Next month" },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
+                    com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                         imageVector = PhosphorIcons.ChevronRight,
                         contentDescription = null,
                         tint = colors.textSecondary,
+                        triggerKey = nextCalTap,
                         modifier = Modifier.size(15.dp)
                     )
                 }

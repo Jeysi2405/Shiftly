@@ -383,45 +383,51 @@ fun ShiftlyMonthYearPickerSheet(
                     }
                 }
                 if (step == MonthYearStep.MONTH) {
+                    var prevTapCount by remember { mutableIntStateOf(0) }
+                    var nextTapCount by remember { mutableIntStateOf(0) }
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .clip(ShiftlyShapes.IconBadgeCompact)
-                            .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                            .clip(CircleShape)
+                            .background(colors.inputSurface, CircleShape)
+                            .border(0.5.dp, colors.divider, CircleShape)
                             .shiftlyPressClickable(enabled = pickedYear > minYear, role = Role.Button) {
                                 if (pickedYear > minYear) {
+                                    prevTapCount++
                                     haptics.lightTick()
                                     pickedYear = (pickedYear - 1).coerceAtLeast(minYear)
                                 }
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
+                        ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.ChevronLeft,
                             contentDescription = "Previous year",
                             tint = if (pickedYear > minYear) colors.textPrimary else colors.disabledContent,
+                            triggerKey = prevTapCount,
                             modifier = Modifier.size(17.dp)
                         )
                     }
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .clip(ShiftlyShapes.IconBadgeCompact)
-                            .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                            .clip(CircleShape)
+                            .background(colors.inputSurface, CircleShape)
+                            .border(0.5.dp, colors.divider, CircleShape)
                             .shiftlyPressClickable(enabled = pickedYear < maxYear, role = Role.Button) {
                                 if (pickedYear < maxYear) {
+                                    nextTapCount++
                                     haptics.lightTick()
                                     pickedYear = (pickedYear + 1).coerceAtMost(maxYear)
                                 }
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
+                        ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.ChevronRight,
                             contentDescription = "Next year",
                             tint = if (pickedYear < maxYear) colors.textPrimary else colors.disabledContent,
+                            triggerKey = nextTapCount,
                             modifier = Modifier.size(17.dp)
                         )
                     }

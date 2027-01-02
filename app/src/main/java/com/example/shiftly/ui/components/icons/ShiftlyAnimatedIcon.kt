@@ -3,7 +3,6 @@ package com.example.shiftly.ui.components.icons
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -11,6 +10,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,8 +21,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
-import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.ShiftlyMotion
+
+/**
+ * Ambient tap counter provided by clickable containers (rows, tiles, buttons, tabs)
+ * so any [ShiftlyAnimatedIcon] inside automatically plays an optimistic tap animation.
+ */
+val LocalShiftlyIconTapTrigger = compositionLocalOf { 0 }
 
 internal fun isSystemAnimationEnabled(context: Context): Boolean = runCatching {
     Settings.Global.getFloat(
@@ -36,7 +41,9 @@ private enum class IconMicroMotion {
     POP,
     RING,
     SPIN,
-    NUDGE
+    NUDGE,
+    WIGGLE,
+    TILT_POP
 }
 
 private fun microMotionFor(imageVector: ImageVector): IconMicroMotion = when (imageVector) {
@@ -45,17 +52,24 @@ private fun microMotionFor(imageVector: ImageVector): IconMicroMotion = when (im
     PhosphorIcons.NotificationsNone -> IconMicroMotion.RING
     PhosphorIcons.Refresh,
     PhosphorIcons.Repeat,
+    PhosphorIcons.SwapHoriz,
     PhosphorIcons.SettingsActive,
     PhosphorIcons.SettingsInactive -> IconMicroMotion.SPIN
     PhosphorIcons.ArrowBack,
     PhosphorIcons.ChevronLeft,
-    PhosphorIcons.ChevronRight -> IconMicroMotion.NUDGE
+    PhosphorIcons.ChevronRight,
+    PhosphorIcons.ArrowDown -> IconMicroMotion.NUDGE
+    PhosphorIcons.DeleteOutline -> IconMicroMotion.WIGGLE
+    PhosphorIcons.Edit,
+    PhosphorIcons.Copy,
+    PhosphorIcons.AttachFile -> IconMicroMotion.TILT_POP
     else -> IconMicroMotion.POP
 }
 
 /**
- * Centralized Material Icon renderer with lightweight tactile micro-interactions.
- * Runs a subtle crisp spring micro-motion whenever [triggerKey] changes or [animateOnMount] is true.
+ * Centralized Material Icon renderer with lightweight optimistic tap micro-interactions.
+ * Runs a crisp GPU spring motion whenever [triggerKey] or [LocalShiftlyIconTapTrigger] changes,
+ * or on first composition when [animateOnMount] is true.
  */
 @Composable
 fun ShiftlyAnimatedIcon(
@@ -70,35 +84,37 @@ fun ShiftlyAnimatedIcon(
     val context = LocalContext.current
     val animationsEnabled = remember(context) { isSystemAnimationEnabled(context) }
     val motion = remember(imageVector) { microMotionFor(imageVector) }
+    val ambientTrigger = LocalShiftlyIconTapTrigger.current
     val scale = remember { Animatable(1f) }
     val rotation = remember { Animatable(0f) }
     val offsetX = remember { Animatable(0f) }
     var hasMounted by remember { mutableStateOf(false) }
 
-    LaunchedEffect(triggerKey, imageVector) {
+    val optimisticSpring = remember {
+        spring<Float>(
+            dampingRatio = 0.44f,
+            stiffness = Spring.StiffnessMedium
+        )
+    }
+
+    LaunchedEffect(triggerKey, ambientTrigger, imageVector) {
         val isInitialMount = !hasMounted
         hasMounted = true
         if (!animationsEnabled) return@LaunchedEffect
         if (isInitialMount && !animateOnMount) return@LaunchedEffect
-        if (!isInitialMount && triggerKey == null) return@LaunchedEffect
+        if (!isInitialMount && triggerKey == null && ambientTrigger == 0) return@LaunchedEffect
 
         when (motion) {
             IconMicroMotion.RING -> {
                 val scaleJob = launch {
-                    scale.snapTo(0.90f)
-                    scale.animateTo(
-                        targetValue = 1f,
-                        animationSpec = ShiftlyMotion.snappyControlSpring()
-                    )
+                    scale.snapTo(0.84f)
+                    scale.animateTo(targetValue = 1f, animationSpec = optimisticSpring)
                 }
                 val rotJob = launch {
-                    rotation.animateTo(11f, tween(60, easing = ShiftlyMotion.FluidEasing))
-                    rotation.animateTo(-8f, tween(65, easing = ShiftlyMotion.FluidEasing))
-                    rotation.animateTo(4f, tween(50, easing = ShiftlyMotion.FluidEasing))
-                    rotation.animateTo(
-                        targetValue = 0f,
-                        animationSpec = ShiftlyMotion.fluidSpring()
-                    )
+                    rotation.animateTo(15f, tween(55, easing = ShiftlyMotion.FluidEasing))
+                    rotation.animateTo(-12f, tween(60, easing = ShiftlyMotion.FluidEasing))
+                    rotation.animateTo(6f, tween(50, easing = ShiftlyMotion.FluidEasing))
+                    rotation.animateTo(targetValue = 0f, animationSpec = ShiftlyMotion.fluidSpring())
                 }
                 scaleJob.join()
                 rotJob.join()
@@ -106,18 +122,13 @@ fun ShiftlyAnimatedIcon(
 
             IconMicroMotion.SPIN -> {
                 val scaleJob = launch {
-                    scale.snapTo(0.91f)
-                    scale.animateTo(
-                        targetValue = 1f,
-                        animationSpec = ShiftlyMotion.snappyControlSpring()
-                    )
+                    scale.snapTo(0.86f)
+                    scale.animateTo(targetValue = 1f, animationSpec = optimisticSpring)
                 }
                 val rotJob = launch {
-                    rotation.snapTo(-36f)
-                    rotation.animateTo(
-                        targetValue = 0f,
-                        animationSpec = ShiftlyMotion.snappyControlSpring()
-                    )
+                    val startAngle = if (imageVector == PhosphorIcons.SwapHoriz) -180f else -65f
+                    rotation.snapTo(startAngle)
+                    rotation.animateTo(targetValue = 0f, animationSpec = ShiftlyMotion.snappyControlSpring())
                 }
                 scaleJob.join()
                 rotJob.join()
@@ -125,30 +136,49 @@ fun ShiftlyAnimatedIcon(
 
             IconMicroMotion.NUDGE -> {
                 val scaleJob = launch {
-                    scale.snapTo(0.92f)
-                    scale.animateTo(
-                        targetValue = 1f,
-                        animationSpec = ShiftlyMotion.snappyControlSpring()
-                    )
+                    scale.snapTo(0.86f)
+                    scale.animateTo(targetValue = 1f, animationSpec = optimisticSpring)
                 }
                 val nudgeJob = launch {
-                    val startOffset = if (imageVector == PhosphorIcons.ChevronRight) -5f else 5f
+                    val startOffset = if (imageVector == PhosphorIcons.ChevronRight) -6f else 6f
                     offsetX.snapTo(startOffset)
-                    offsetX.animateTo(
-                        targetValue = 0f,
-                        animationSpec = ShiftlyMotion.fluidSpring()
-                    )
+                    offsetX.animateTo(targetValue = 0f, animationSpec = optimisticSpring)
                 }
                 scaleJob.join()
                 nudgeJob.join()
             }
 
+            IconMicroMotion.WIGGLE -> {
+                val scaleJob = launch {
+                    scale.snapTo(0.84f)
+                    scale.animateTo(targetValue = 1f, animationSpec = optimisticSpring)
+                }
+                val rotJob = launch {
+                    rotation.animateTo(-11f, tween(45, easing = ShiftlyMotion.FluidEasing))
+                    rotation.animateTo(10f, tween(50, easing = ShiftlyMotion.FluidEasing))
+                    rotation.animateTo(-5f, tween(45, easing = ShiftlyMotion.FluidEasing))
+                    rotation.animateTo(targetValue = 0f, animationSpec = ShiftlyMotion.fluidSpring())
+                }
+                scaleJob.join()
+                rotJob.join()
+            }
+
+            IconMicroMotion.TILT_POP -> {
+                val scaleJob = launch {
+                    scale.snapTo(0.80f)
+                    scale.animateTo(targetValue = 1f, animationSpec = optimisticSpring)
+                }
+                val rotJob = launch {
+                    rotation.snapTo(-14f)
+                    rotation.animateTo(targetValue = 0f, animationSpec = optimisticSpring)
+                }
+                scaleJob.join()
+                rotJob.join()
+            }
+
             IconMicroMotion.POP -> {
-                scale.snapTo(0.88f)
-                scale.animateTo(
-                    targetValue = 1f,
-                    animationSpec = ShiftlyMotion.snappyControlSpring()
-                )
+                scale.snapTo(0.78f)
+                scale.animateTo(targetValue = 1f, animationSpec = optimisticSpring)
             }
         }
         onAnimationEnd?.invoke()
@@ -159,8 +189,9 @@ fun ShiftlyAnimatedIcon(
         contentDescription = contentDescription,
         tint = tint,
         modifier = modifier.graphicsLayer {
-            scaleX = scale.value
-            scaleY = scale.value
+            val s = scale.value
+            scaleX = s
+            scaleY = s
             rotationZ = rotation.value
             translationX = offsetX.value
         }

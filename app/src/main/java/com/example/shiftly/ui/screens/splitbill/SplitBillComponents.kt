@@ -82,6 +82,7 @@ import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.PhosphorIcons
+import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
@@ -377,6 +378,7 @@ fun NewSplitBillBottomSheet(
     initialTitle: String = "",
     initialPersonCount: Int = 2,
     defaultParticipantNames: List<String> = emptyList(),
+    editingBill: SplitBillWithParticipants? = null,
     onDismiss: () -> Unit,
     onSaveSplitBill: (
         title: String,
@@ -403,6 +405,7 @@ fun NewSplitBillBottomSheet(
             initialTitle = initialTitle,
             initialPersonCount = initialPersonCount,
             defaultParticipantNames = defaultParticipantNames,
+            editingBill = editingBill,
             onDismiss = onDismiss,
             onSaveSplitBill = onSaveSplitBill
         )
@@ -425,7 +428,8 @@ fun NewSplitBillSheetContent(
     initialAmount: String = "",
     initialTitle: String = "",
     initialPersonCount: Int = 2,
-    defaultParticipantNames: List<String> = emptyList()
+    defaultParticipantNames: List<String> = emptyList(),
+    editingBill: SplitBillWithParticipants? = null
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
@@ -436,26 +440,55 @@ fun NewSplitBillSheetContent(
     val savedPermanentNames = remember(defaultParticipantNames) {
         SplitBillMath.sanitizeDefaultParticipantNames(defaultParticipantNames)
     }
-    val resolvedInitialPersonCount = remember(savedPermanentNames, initialPersonCount) {
-        if (savedPermanentNames.size >= 2) {
-            savedPermanentNames.size.coerceIn(2, 20)
+    val existingParticipants = editingBill?.participants.orEmpty()
+    val initialIsCustom = remember(editingBill) {
+        if (editingBill == null || existingParticipants.size < 2) {
+            false
         } else {
-            initialPersonCount.coerceIn(2, 20)
+            val minAmt = existingParticipants.minOfOrNull { it.amountOwed } ?: 0.0
+            val maxAmt = existingParticipants.maxOfOrNull { it.amountOwed } ?: 0.0
+            (maxAmt - minAmt) > 0.02
+        }
+    }
+    val resolvedInitialPersonCount = remember(editingBill, savedPermanentNames, initialPersonCount) {
+        when {
+            editingBill != null -> existingParticipants.size.coerceAtLeast(editingBill.bill.personCount).coerceIn(2, 20)
+            savedPermanentNames.size >= 2 -> savedPermanentNames.size.coerceIn(2, 20)
+            else -> initialPersonCount.coerceIn(2, 20)
         }
     }
 
-    var titleInput by remember { mutableStateOf(initialTitle) }
-    var amountInput by remember { mutableStateOf(initialAmount) }
-    var personCount by remember {
-        mutableIntStateOf(resolvedInitialPersonCount)
+    var titleInput by remember(editingBill) {
+        mutableStateOf(editingBill?.bill?.title ?: initialTitle)
     }
-    var isCustomMode by remember { mutableStateOf(false) }
-    var customNames by remember {
+    var amountInput by remember(editingBill) {
         mutableStateOf(
-            SplitBillMath.resolveDefaultParticipantNames(savedPermanentNames, resolvedInitialPersonCount)
+            editingBill?.bill?.totalAmount?.let { ShiftlyFormatters.formatEditableDecimal(it) }
+                ?: initialAmount
         )
     }
-    var customAmounts by remember { mutableStateOf(List(resolvedInitialPersonCount) { "" }) }
+    var personCount by remember(editingBill) {
+        mutableIntStateOf(resolvedInitialPersonCount)
+    }
+    var isCustomMode by remember(editingBill) { mutableStateOf(initialIsCustom) }
+    var customNames by remember(editingBill) {
+        mutableStateOf(
+            if (editingBill != null && existingParticipants.isNotEmpty()) {
+                existingParticipants.map { it.personLabel }
+            } else {
+                SplitBillMath.resolveDefaultParticipantNames(savedPermanentNames, resolvedInitialPersonCount)
+            }
+        )
+    }
+    var customAmounts by remember(editingBill) {
+        mutableStateOf(
+            if (editingBill != null && existingParticipants.isNotEmpty()) {
+                existingParticipants.map { ShiftlyFormatters.formatEditableDecimal(it.amountOwed) }
+            } else {
+                List(resolvedInitialPersonCount) { "" }
+            }
+        )
+    }
 
     LaunchedEffect(personCount, savedPermanentNames) {
         if (customNames.size < personCount) {
@@ -519,7 +552,7 @@ fun NewSplitBillSheetContent(
             .imePadding()
     ) {
         com.example.shiftly.ui.components.ShiftlySheetHeader(
-            title = "Add split bill",
+            title = if (editingBill == null) "Add split bill" else "Edit split bill",
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
         )
 
@@ -623,7 +656,7 @@ fun NewSplitBillSheetContent(
                                 Box(
                                     modifier = Modifier
                                         .size(32.dp)
-                                        .clip(ShiftlyShapes.IconBadgeSmall)
+                                        .clip(CircleShape)
                                         .clickable(role = Role.Button) {
                                             haptics.lightTick()
                                             amountInput = ""
@@ -688,7 +721,7 @@ fun NewSplitBillSheetContent(
                             Box(
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .clip(ShiftlyShapes.IconBadgeSmall)
+                                    .clip(CircleShape)
                                     .clickable(role = Role.Button) {
                                         haptics.lightTick()
                                         titleInput = ""
@@ -738,17 +771,20 @@ fun NewSplitBillSheetContent(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            var decTapCount by remember { mutableIntStateOf(0) }
+                            var incTapCount by remember { mutableIntStateOf(0) }
                             Box(
                                 modifier = Modifier
                                     .size(40.dp)
-                                    .clip(ShiftlyShapes.IconBadge)
-                                    .background(colors.sheetSurface, ShiftlyShapes.IconBadge)
-                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge)
+                                    .clip(CircleShape)
+                                    .background(colors.sheetSurface, CircleShape)
+                                    .border(0.5.dp, colors.divider, CircleShape)
                                     .shiftlyPressClickable(
                                         enabled = personCount > 2,
                                         role = Role.Button
                                     ) {
                                         if (personCount > 2) {
+                                            decTapCount++
                                             haptics.lightTick()
                                             personCount--
                                         }
@@ -756,10 +792,11 @@ fun NewSplitBillSheetContent(
                                     .semantics { contentDescription = "Decrease people" },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
+                                ShiftlyAnimatedIcon(
                                     imageVector = PhosphorIcons.Remove,
                                     contentDescription = null,
                                     tint = if (personCount > 2) colors.iconNeutral else colors.iconNeutral.copy(alpha = 0.35f),
+                                    triggerKey = decTapCount,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -779,14 +816,15 @@ fun NewSplitBillSheetContent(
                             Box(
                                 modifier = Modifier
                                     .size(40.dp)
-                                    .clip(ShiftlyShapes.IconBadge)
-                                    .background(colors.sheetSurface, ShiftlyShapes.IconBadge)
-                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge)
+                                    .clip(CircleShape)
+                                    .background(colors.sheetSurface, CircleShape)
+                                    .border(0.5.dp, colors.divider, CircleShape)
                                     .shiftlyPressClickable(
                                         enabled = personCount < 20,
                                         role = Role.Button
                                     ) {
                                         if (personCount < 20) {
+                                            incTapCount++
                                             haptics.lightTick()
                                             personCount++
                                         }
@@ -794,10 +832,11 @@ fun NewSplitBillSheetContent(
                                     .semantics { contentDescription = "Increase people" },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
+                                ShiftlyAnimatedIcon(
                                     imageVector = PhosphorIcons.Add,
                                     contentDescription = null,
                                     tint = if (personCount < 20) colors.iconNeutral else colors.iconNeutral.copy(alpha = 0.35f),
+                                    triggerKey = incTapCount,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -844,38 +883,6 @@ fun NewSplitBillSheetContent(
                         }
                     }
                 }
-
-                if (savedPermanentNames.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        equalParticipantNames.forEachIndexed { idx, name ->
-                            val chipLabel = if (idx == 0 && !name.equals("You", ignoreCase = true)) {
-                                "$name (You)"
-                            } else {
-                                name
-                            }
-                            Text(
-                                text = chipLabel,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 12.sp
-                                ),
-                                color = if (idx == 0) colors.azureAccent else colors.textSecondary,
-                                maxLines = 1,
-                                modifier = Modifier
-                                    .clip(ShiftlyShapes.Chip)
-                                    .background(if (idx == 0) colors.azureContainer else flatFill)
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
-                }
             } else {
                 // Custom shares mode: bill label + people count + live total + thin-outlined rows
                 ShiftlyFormTextField(
@@ -908,24 +915,28 @@ fun NewSplitBillSheetContent(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            var customDecTapCount by remember { mutableIntStateOf(0) }
+                            var customIncTapCount by remember { mutableIntStateOf(0) }
                             Box(
                                 modifier = Modifier
                                     .size(34.dp)
-                                    .clip(ShiftlyShapes.IconBadgeCompact)
-                                    .background(flatFill, ShiftlyShapes.IconBadgeCompact)
-                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                                    .clip(CircleShape)
+                                    .background(flatFill, CircleShape)
+                                    .border(0.5.dp, colors.divider, CircleShape)
                                     .shiftlyPressClickable(enabled = personCount > 2, role = Role.Button) {
                                         if (personCount > 2) {
+                                            customDecTapCount++
                                             haptics.lightTick()
                                             personCount--
                                         }
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
+                                ShiftlyAnimatedIcon(
                                     imageVector = PhosphorIcons.Remove,
                                     contentDescription = "Decrease people",
                                     tint = if (personCount > 2) colors.iconNeutral else colors.iconNeutral.copy(alpha = 0.35f),
+                                    triggerKey = customDecTapCount,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }
@@ -941,21 +952,23 @@ fun NewSplitBillSheetContent(
                             Box(
                                 modifier = Modifier
                                     .size(34.dp)
-                                    .clip(ShiftlyShapes.IconBadgeCompact)
-                                    .background(flatFill, ShiftlyShapes.IconBadgeCompact)
-                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                                    .clip(CircleShape)
+                                    .background(flatFill, CircleShape)
+                                    .border(0.5.dp, colors.divider, CircleShape)
                                     .shiftlyPressClickable(enabled = personCount < 20, role = Role.Button) {
                                         if (personCount < 20) {
+                                            customIncTapCount++
                                             haptics.lightTick()
                                             personCount++
                                         }
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
+                                ShiftlyAnimatedIcon(
                                     imageVector = PhosphorIcons.Add,
                                     contentDescription = "Increase people",
                                     tint = if (personCount < 20) colors.iconNeutral else colors.iconNeutral.copy(alpha = 0.35f),
+                                    triggerKey = customIncTapCount,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }
@@ -1058,10 +1071,11 @@ fun NewSplitBillSheetContent(
                 .padding(horizontal = 20.dp)
                 .padding(top = 8.dp, bottom = 24.dp)
         ) {
+            val savePrefix = if (editingBill == null) "Save split" else "Save changes"
             val saveLabel = when {
-                !isValid -> "Save split"
-                isCustomMode -> "Save split · ${formatHomeCurrency(cleanSymbol, customSum)}"
-                else -> "Save split · ${formatHomeCurrency(cleanSymbol, perPersonShare)} each"
+                !isValid -> savePrefix
+                isCustomMode -> "$savePrefix · ${formatHomeCurrency(cleanSymbol, customSum)}"
+                else -> "$savePrefix · ${formatHomeCurrency(cleanSymbol, perPersonShare)} each"
             }
             Button(
                 onClick = {
@@ -1180,6 +1194,7 @@ fun SplitBillLogItemCard(
     balancesHidden: Boolean = false,
     onToggleParticipantPaid: (SplitParticipantEntity) -> Unit,
     onRenameParticipant: (SplitParticipantEntity, String) -> Unit,
+    onEditBill: (SplitBillWithParticipants) -> Unit = {},
     onShareBill: (SplitBillWithParticipants) -> Unit = {},
     onDeleteBill: (SplitBillEntity) -> Unit
 ) {
@@ -1233,7 +1248,12 @@ fun SplitBillLogItemCard(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(end = 8.dp),
+                    .padding(end = 8.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .shiftlyPressClickable(role = Role.Button) {
+                        haptics.lightTick()
+                        onEditBill(item)
+                    },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
@@ -1313,41 +1333,69 @@ fun SplitBillLogItemCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                var editTapCount by remember { mutableIntStateOf(0) }
+                var shareTapCount by remember { mutableIntStateOf(0) }
+                var deleteTapCount by remember { mutableIntStateOf(0) }
                 Box(
                     modifier = Modifier
                         .size(34.dp)
-                        .clip(ShiftlyShapes.IconBadgeCompact)
-                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape)
                         .shiftlyPressClickable(role = Role.Button) {
+                            editTapCount++
                             haptics.lightTick()
-                            onShareBill(item)
+                            onEditBill(item)
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Copy,
-                        contentDescription = "Share ${bill.title} breakdown",
+                    ShiftlyAnimatedIcon(
+                        imageVector = PhosphorIcons.Edit,
+                        contentDescription = "Edit ${bill.title}",
                         tint = colors.textSecondary,
+                        triggerKey = editTapCount,
                         modifier = Modifier.size(15.dp)
                     )
                 }
                 Box(
                     modifier = Modifier
                         .size(34.dp)
-                        .clip(ShiftlyShapes.IconBadgeCompact)
-                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape)
                         .shiftlyPressClickable(role = Role.Button) {
+                            shareTapCount++
+                            haptics.lightTick()
+                            onShareBill(item)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    ShiftlyAnimatedIcon(
+                        imageVector = PhosphorIcons.Copy,
+                        contentDescription = "Share ${bill.title} breakdown",
+                        tint = colors.textSecondary,
+                        triggerKey = shareTapCount,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape)
+                        .shiftlyPressClickable(role = Role.Button) {
+                            deleteTapCount++
                             haptics.lightTick()
                             onDeleteBill(bill)
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
+                    ShiftlyAnimatedIcon(
                         imageVector = PhosphorIcons.DeleteOutline,
                         contentDescription = "Delete ${bill.title}",
                         tint = colors.textMuted,
+                        triggerKey = deleteTapCount,
                         modifier = Modifier.size(16.dp)
                     )
                 }

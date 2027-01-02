@@ -341,17 +341,19 @@ internal fun InstallmentLoanSummaryCard(
             .border(0.5.dp, colors.divider, cardShape)
             .animateContentSize(ShiftlyMotion.sizeSpring(rememberReduceMotionEnabled()))
     ) {
+        var cardTapCount by remember { androidx.compose.runtime.mutableIntStateOf(0) }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .shiftlyPressClickable(role = Role.Button) {
+                    cardTapCount++
                     haptics.lightTick()
                     onClick()
                 }
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Header: Circular badge + Loan name + Pill status badge
+            // Header: Badge + Loan name + Pill status badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -372,10 +374,11 @@ internal fun InstallmentLoanSummaryCard(
                             .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
+                        com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                             imageVector = if (isCompleted) PhosphorIcons.CheckCircle else PhosphorIcons.CreditCard,
                             contentDescription = null,
                             tint = colors.iconNeutral,
+                            triggerKey = cardTapCount,
                             modifier = Modifier.size(18.dp)
                         )
                     }

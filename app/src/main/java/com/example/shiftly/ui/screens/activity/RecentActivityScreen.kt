@@ -938,8 +938,8 @@ private fun ActivitySearchPill(
             Box(
                 modifier = Modifier
                     .size(30.dp)
-                    .clip(ShiftlyShapes.IconBadgeSmall)
-                    .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
+                    .clip(CircleShape)
+                    .background(colors.inputSurface, CircleShape)
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
                         onQueryChange("")
@@ -1245,10 +1245,14 @@ private fun RecentActivityRow(
         }
     }
 
+    var rowTapCount by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .shiftlyPressClickable(role = Role.Button, onClick = onClick)
+            .shiftlyPressClickable(role = Role.Button) {
+                rowTapCount++
+                onClick()
+            }
             .padding(horizontal = 14.dp, vertical = 13.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -1261,10 +1265,11 @@ private fun RecentActivityRow(
                 .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
+            com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                 imageVector = badge.icon,
                 contentDescription = null,
                 tint = badge.tint,
+                triggerKey = rowTapCount,
                 modifier = Modifier.size(18.dp)
             )
         }

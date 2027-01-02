@@ -422,22 +422,25 @@ internal fun AddEditWalletSheet(
             },
             leadingContent = if (onDelete != null) {
                 {
+                    var delWalletTap by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .clip(ShiftlyShapes.IconBadgeCompact)
-                            .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                            .clip(CircleShape)
+                            .background(colors.inputSurface, CircleShape)
+                            .border(0.5.dp, colors.divider, CircleShape)
                             .shiftlyPressClickable(role = Role.Button) {
+                                delWalletTap++
                                 haptics.lightTick()
                                 onDelete()
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
+                        com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.DeleteOutline,
                             contentDescription = "Delete wallet",
                             tint = colors.iconNeutral,
+                            triggerKey = delWalletTap,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -603,13 +606,15 @@ internal fun WalletTransferSheet(
                 modifier = Modifier.weight(1f)
             )
 
+            var swapTap by remember { androidx.compose.runtime.mutableIntStateOf(0) }
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(ShiftlyShapes.IconBadgeCompact)
-                    .background(colors.card, ShiftlyShapes.IconBadgeCompact)
-                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                    .clip(CircleShape)
+                    .background(colors.card, CircleShape)
+                    .border(0.5.dp, colors.divider, CircleShape)
                     .shiftlyPressClickable(role = Role.Button) {
+                        swapTap++
                         haptics.lightTick()
                         val prev = fromWallet
                         fromWallet = toWallet
@@ -617,10 +622,11 @@ internal fun WalletTransferSheet(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
+                com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                     imageVector = PhosphorIcons.SwapHoriz,
                     contentDescription = "Swap wallets",
                     tint = colors.iconNeutral,
+                    triggerKey = swapTap,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -864,8 +870,8 @@ private fun WalletHeroAmountCard(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .size(28.dp)
-                        .clip(ShiftlyShapes.IconBadgeSmall)
-                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
                         .clickable(role = Role.Button) {
                             haptics.lightTick()
                             onValueChange("")
@@ -959,7 +965,7 @@ private fun WalletGroupedTextRow(
             Box(
                 modifier = Modifier
                     .size(30.dp)
-                    .clip(ShiftlyShapes.IconBadgeSmall)
+                    .clip(CircleShape)
                     .clickable(role = Role.Button) { onValueChange("") },
                 contentAlignment = Alignment.Center
             ) {
@@ -1037,7 +1043,7 @@ private fun WalletGroupedAmountRow(
                 Box(
                     modifier = Modifier
                         .size(30.dp)
-                        .clip(ShiftlyShapes.IconBadgeSmall)
+                        .clip(CircleShape)
                         .clickable(role = Role.Button) { onValueChange("") },
                     contentAlignment = Alignment.Center
                 ) {

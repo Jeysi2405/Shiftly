@@ -217,6 +217,59 @@ class SplitBillViewModel(
         }
     }
 
+    fun updateSplitBill(
+        existing: SplitBillWithParticipants,
+        rawTitle: String,
+        totalAmount: Double,
+        personCount: Int,
+        participantNames: List<String> = emptyList(),
+        customShares: List<Double> = emptyList()
+    ) {
+        val validCustom = customShares.size == personCount &&
+            personCount >= 2 &&
+            customShares.all { it.isFinite() && it > 0.0 }
+        val resolvedTotal = if (validCustom) customShares.sum() else totalAmount
+        if (resolvedTotal <= 0.0 || personCount < 2) return
+
+        val cleanTitle = rawTitle.trim().ifBlank { "Group Bill" }
+        val shares = if (validCustom) {
+            customShares.map { ShiftlyFormatters.round2(it) }
+        } else {
+            SplitBillMath.distributeEqualShares(resolvedTotal, personCount)
+        }
+        val perPerson = shares.firstOrNull() ?: 0.0
+
+        val updatedBill = existing.bill.copy(
+            title = cleanTitle,
+            totalAmount = ShiftlyFormatters.round2(resolvedTotal),
+            personCount = personCount,
+            perPersonAmount = perPerson
+        )
+
+        val savedDefaults = uiState.value.defaultParticipantNames
+        val previousParticipants = existing.participants
+        val updatedParticipants = (0 until personCount).map { index ->
+            val previous = previousParticipants.getOrNull(index)
+            val fallbackName = previous?.personLabel?.trim()?.takeIf { it.isNotEmpty() }
+                ?: savedDefaults.getOrNull(index)?.trim()?.takeIf { it.isNotEmpty() }
+                ?: if (index == 0) "You" else "Person ${index + 1}"
+            val label = participantNames.getOrNull(index)?.trim().orEmpty().ifBlank { fallbackName }
+            val isSelf = index == 0
+            SplitParticipantEntity(
+                id = 0L,
+                billId = existing.bill.id,
+                personLabel = label,
+                amountOwed = shares.getOrElse(index) { perPerson },
+                hasPaid = previous?.hasPaid ?: false,
+                isCurrentUser = isSelf
+            )
+        }
+
+        viewModelScope.launch {
+            repository.updateSplitBill(updatedBill, updatedParticipants)
+        }
+    }
+
     fun toggleParticipantPaid(
         bill: SplitBillEntity,
         participant: SplitParticipantEntity,

@@ -348,7 +348,7 @@ fun CompactShiftScheduleGrid(
                 showManualTimeSheet = true
             },
             interactionSource = manualInteraction,
-            shape = ShiftlyShapes.Control,
+            shape = ShiftlyShapes.Button,
             colors = ButtonDefaults.buttonColors(
                 containerColor = colors.inputSurface,
                 contentColor = colors.textPrimary
@@ -1253,22 +1253,25 @@ fun ShiftDayPreviewBottomSheet(
                 title = fullDateText,
                 subtitle = "$weekdayText · $dayTypeLabel",
                 leadingContent = {
+                    var delShiftTap by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .clip(ShiftlyShapes.IconBadgeCompact)
-                            .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                            .clip(CircleShape)
+                            .background(colors.inputSurface, CircleShape)
+                            .border(0.5.dp, colors.divider, CircleShape)
                             .shiftlyPressClickable(role = Role.Button) {
+                                delShiftTap++
                                 haptics.lightTick()
                                 onDelete(shift)
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
+                        com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.DeleteOutline,
                             contentDescription = "Delete shift",
                             tint = colors.iconNeutral,
+                            triggerKey = delShiftTap,
                             modifier = Modifier.size(16.dp)
                         )
                     }

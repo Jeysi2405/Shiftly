@@ -454,6 +454,7 @@ fun HomeAppBarHeader(
             }
 
             val bellInteraction = remember { MutableInteractionSource() }
+            var bellTapCount by remember { androidx.compose.runtime.mutableIntStateOf(0) }
             val hasUnread = unreadCount > 0 && !isInboxOpen
             Box(
                 modifier = Modifier
@@ -464,6 +465,7 @@ fun HomeAppBarHeader(
                         indication = null,
                         role = Role.Button
                     ) {
+                        bellTapCount++
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onNotificationClick()
                     }
@@ -473,19 +475,19 @@ fun HomeAppBarHeader(
                 Box(
                     modifier = Modifier
                         .size(38.dp)
-                        .clip(ShiftlyShapes.IconBadge)
+                        .clip(CircleShape)
                         .background(
                             if (isInboxOpen) colors.inputSurface else colors.card,
-                            ShiftlyShapes.IconBadge
+                            CircleShape
                         )
-                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
+                        .border(0.5.dp, colors.divider, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     ShiftlyAnimatedIcon(
                         imageVector = if (hasUnread) PhosphorIcons.NotificationsActive else PhosphorIcons.Notifications,
                         contentDescription = null,
                         tint = if (hasUnread || isInboxOpen) colors.textPrimary else colors.iconNeutral,
-                        triggerKey = isInboxOpen,
+                        triggerKey = bellTapCount,
                         animateOnMount = true,
                         modifier = Modifier.size(19.dp)
                     )
@@ -1046,43 +1048,49 @@ fun HomePayAndLoansRow(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            var prevMonthTap by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                            var nextMonthTap by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                             Box(
                                 modifier = Modifier
                                     .size(32.dp)
-                                    .clip(ShiftlyShapes.IconBadgeCompact)
-                                    .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                                    .clip(CircleShape)
+                                    .background(colors.inputSurface, CircleShape)
+                                    .border(0.5.dp, colors.divider, CircleShape)
                                     .shiftlyPressClickable(role = Role.Button) {
+                                        prevMonthTap++
                                         haptics.lightTick()
                                         onPreviousMonth()
                                     }
                                     .semantics { contentDescription = "Previous month" },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
+                                ShiftlyAnimatedIcon(
                                     imageVector = PhosphorIcons.ChevronLeft,
                                     contentDescription = null,
                                     tint = colors.iconNeutral,
+                                    triggerKey = prevMonthTap,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }
                             Box(
                                 modifier = Modifier
                                     .size(32.dp)
-                                    .clip(ShiftlyShapes.IconBadgeCompact)
-                                    .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                                    .clip(CircleShape)
+                                    .background(colors.inputSurface, CircleShape)
+                                    .border(0.5.dp, colors.divider, CircleShape)
                                     .shiftlyPressClickable(role = Role.Button) {
+                                        nextMonthTap++
                                         haptics.lightTick()
                                         onNextMonth()
                                     }
                                     .semantics { contentDescription = "Next month" },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
+                                ShiftlyAnimatedIcon(
                                     imageVector = PhosphorIcons.ChevronRight,
                                     contentDescription = null,
                                     tint = colors.iconNeutral,
+                                    triggerKey = nextMonthTap,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }

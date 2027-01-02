@@ -1073,9 +1073,9 @@ private fun QuickAddShiftTemplateListContent(
                             modifier = Modifier
                                 .align(Alignment.CenterStart)
                                 .size(34.dp)
-                                .clip(ShiftlyShapes.IconBadgeCompact)
-                                .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                                .clip(CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape)
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
                                     selectedShift = null
@@ -2556,9 +2556,9 @@ private fun QuickLoanFormContent(
                                 Box(
                                     modifier = Modifier
                                         .size(34.dp)
-                                        .clip(ShiftlyShapes.IconBadgeCompact)
-                                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
-                                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
+                                        .clip(CircleShape)
+                                        .background(colors.inputSurface, CircleShape)
+                                        .border(0.5.dp, colors.divider, CircleShape)
                                         .shiftlyPressClickable(role = Role.Button) {
                                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             selectedLoanId = null
