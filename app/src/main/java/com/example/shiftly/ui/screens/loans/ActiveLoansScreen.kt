@@ -11,8 +11,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,6 +62,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -126,6 +129,7 @@ import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlyPrivacyContent
 import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
@@ -135,6 +139,7 @@ import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
 import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
@@ -150,9 +155,12 @@ import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.formatHomeCurrency
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -171,10 +179,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
-internal const val LOAN_MASKED_AMOUNT = "×××××"
+internal const val LOAN_MASKED_AMOUNT = "••••"
 
 internal fun formatLoanAmount(symbol: String, amount: Double, hidden: Boolean = false): String {
-    return if (hidden) LOAN_MASKED_AMOUNT else formatHomeCurrency(symbol, amount)
+    val cleanSymbol = symbol.trim().ifEmpty { "₱" }
+    return if (hidden) "$cleanSymbol $LOAN_MASKED_AMOUNT" else formatHomeCurrency(cleanSymbol, amount)
 }
 
 internal fun formatLoanPercent(value: Double): String {
@@ -222,19 +231,38 @@ internal fun LoanDueReminderBanner(
     }
     val subline = "${formatLoanAmount(currencySymbol, lead.loan.monthlyPay, balancesHidden)} · Due ${lead.loan.nextDueDate().format(dateFormatter)}"
 
+    val bannerShape = RoundedCornerShape(20.dp)
+    val bannerBg = if (hasOverdue) colors.coralContainer else colors.orangeContainer
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
-            .shiftlyCard(ShiftlyShapes.Card)
+            .defaultMinSize(minHeight = 58.dp)
+            .clip(bannerShape)
+            .background(bannerBg, bannerShape)
+            .border(0.5.dp, accentColor.copy(alpha = 0.28f), bannerShape)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onSelectLoan(lead)
             }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(accentColor.copy(alpha = 0.16f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = PhosphorIcons.NotificationsNone,
+                contentDescription = null,
+                tint = accentColor,
+                modifier = Modifier.size(18.dp)
+            )
+        }
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -264,8 +292,8 @@ internal fun LoanDueReminderBanner(
         Icon(
             imageVector = PhosphorIcons.ChevronRight,
             contentDescription = null,
-            tint = colors.textMuted,
-            modifier = Modifier.size(18.dp)
+            tint = accentColor.copy(alpha = 0.7f),
+            modifier = Modifier.size(16.dp)
         )
     }
 }
@@ -285,32 +313,20 @@ internal fun InstallmentLoanSummaryCard(
     val isCompleted = entry.actualIsCompleted
     val remaining = entry.actualRemainingBalance
     val status = if (isCompleted) LoanDueStatus.COMPLETED else loan.dueStatus(today)
-    val monthsLeft = loan.remainingMonths
     val barColor = when (status) {
         LoanDueStatus.COMPLETED -> colors.mintBright
         LoanDueStatus.OVERDUE -> colors.coralBright
         LoanDueStatus.DUE_TODAY, LoanDueStatus.DUE_SOON -> colors.iosOrange
         LoanDueStatus.UPCOMING -> colors.azureAccent
     }
-    val statusTextColor = when (status) {
-        LoanDueStatus.COMPLETED -> colors.mintTextOnSurface
-        LoanDueStatus.OVERDUE -> colors.coralTextOnSurface
-        LoanDueStatus.DUE_TODAY, LoanDueStatus.DUE_SOON -> colors.iosOrange
-        LoanDueStatus.UPCOMING -> colors.textSecondary
-    }
     val dividerColor = colors.divider
     val shortDateFormatter = remember { DateTimeFormatter.ofPattern("MMM d") }
-    val statusLabel = when (status) {
-        LoanDueStatus.COMPLETED -> "Paid off"
-        LoanDueStatus.OVERDUE -> "Overdue"
-        LoanDueStatus.DUE_TODAY -> "Due today"
-        LoanDueStatus.DUE_SOON -> "Due ${loan.nextDueDate().format(shortDateFormatter)}"
-        LoanDueStatus.UPCOMING -> "Due ${loan.nextDueDate().format(shortDateFormatter)}"
-    }
+    val cardShape = RoundedCornerShape(22.dp)
     val remainingAmountStyle = MaterialTheme.typography.titleLarge.copy(
         fontFamily = GoogleSansFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 20.sp
+        fontSize = 21.sp,
+        letterSpacing = (-0.3).sp
     ).tabular()
     val progressPct = (entry.actualProgressFraction * 100f).roundToInt().coerceIn(0, 100)
     val paidCount = if (isCompleted) loan.termsInMonths else loan.paidMonthsClamped
@@ -318,12 +334,11 @@ internal fun InstallmentLoanSummaryCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shiftlyCard(ShiftlyShapes.Card)
-            .animateContentSize(
-                com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(
-                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
-                )
-            )
+            .shiftlyLightCardElevation(cardShape)
+            .clip(cardShape)
+            .background(colors.card, cardShape)
+            .border(0.5.dp, colors.divider, cardShape)
+            .animateContentSize(ShiftlyMotion.sizeSpring(rememberReduceMotionEnabled()))
     ) {
         Column(
             modifier = Modifier
@@ -333,50 +348,54 @@ internal fun InstallmentLoanSummaryCard(
                     onClick()
                 }
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Header: Loan name + clean text due status + chevron
+            // Header: Circular badge + Loan name + Pill status badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = loan.gadgetName,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                Row(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(end = 10.dp)
-                )
-
-                Row(
+                        .padding(end = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(11.dp)
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(barColor.copy(alpha = 0.14f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isCompleted) PhosphorIcons.CheckCircle else PhosphorIcons.CreditCard,
+                            contentDescription = null,
+                            tint = barColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                     Text(
-                        text = statusLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(
+                        text = loan.gadgetName,
+                        style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ).tabular(),
-                        color = statusTextColor,
-                        maxLines = 1
-                    )
-                    Icon(
-                        imageVector = PhosphorIcons.ChevronRight,
-                        contentDescription = null,
-                        tint = colors.textMuted,
-                        modifier = Modifier.size(16.dp)
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.5.sp
+                        ),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+
+                LoanStatusBadge(
+                    loan = loan,
+                    isCompleted = isCompleted,
+                    today = today,
+                    dateFormatter = shortDateFormatter
+                )
             }
 
             // Balance + Monthly pay
@@ -398,9 +417,9 @@ internal fun InstallmentLoanSummaryCard(
                     )
                 } else if (balancesHidden) {
                     Text(
-                        text = "$LOAN_MASKED_AMOUNT left",
+                        text = "${formatLoanAmount(currencySymbol, remaining, true)} left",
                         style = remainingAmountStyle,
-                        color = colors.textPrimary
+                        color = colors.textMuted
                     )
                 } else {
                     val remainingAnnotated = buildAnnotatedString {
@@ -433,30 +452,37 @@ internal fun InstallmentLoanSummaryCard(
                     )
                 }
 
-                Text(
-                    text = if (isCompleted) {
-                        "${loan.termsInMonths} mos"
-                    } else {
-                        "${formatLoanAmount(currencySymbol, loan.monthlyPay, balancesHidden)}/mo"
-                    },
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp
-                    ).tabular(),
-                    color = colors.textSecondary,
-                    maxLines = 1
-                )
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = if (isCompleted) {
+                            "${loan.termsInMonths} mos"
+                        } else {
+                            "${formatLoanAmount(currencySymbol, loan.monthlyPay, balancesHidden)}/mo"
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = colors.textSecondary,
+                        maxLines = 1
+                    )
+                }
             }
 
             if (!isCompleted) {
-                // Thin progress bar + single compact progress row
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     ShiftlyProgressBar(
                         progress = entry.actualProgressFraction,
                         color = barColor,
                         trackColor = colors.progressTrack,
-                        height = 4.dp
+                        height = 5.dp
                     )
 
                     Row(
@@ -465,11 +491,11 @@ internal fun InstallmentLoanSummaryCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "$paidCount/${loan.termsInMonths} paid",
+                            text = "$paidCount of ${loan.termsInMonths} paid",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
+                                fontSize = 11.5.sp
                             ).tabular(),
                             color = colors.textMuted,
                             maxLines = 1
@@ -479,10 +505,10 @@ internal fun InstallmentLoanSummaryCard(
                             text = "$progressPct%",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 11.5.sp
                             ).tabular(),
-                            color = colors.textMuted,
+                            color = colors.textSecondary,
                             maxLines = 1
                         )
                     }
@@ -494,10 +520,10 @@ internal fun InstallmentLoanSummaryCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.dp)
+                    .height(0.5.dp)
                     .background(dividerColor)
             )
-            Box(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 46.dp)
@@ -506,8 +532,15 @@ internal fun InstallmentLoanSummaryCard(
                         onPayClick()
                     }
                     .padding(horizontal = 16.dp, vertical = 11.dp),
-                contentAlignment = Alignment.Center
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                Icon(
+                    imageVector = PhosphorIcons.Payments,
+                    contentDescription = null,
+                    tint = colors.azureAccent,
+                    modifier = Modifier.size(15.dp)
+                )
                 Text(
                     text = "Log payment",
                     style = MaterialTheme.typography.labelLarge.copy(
@@ -536,13 +569,13 @@ internal fun LoanStatusBadge(
 
     val (label, textColor, bgColor) = when (status) {
         LoanDueStatus.COMPLETED -> Triple(
-            "Fully paid",
-            colors.mintInk,
+            "Paid off",
+            colors.mintTextOnSurface,
             colors.mintContainer
         )
         LoanDueStatus.OVERDUE -> Triple(
             "Overdue",
-            colors.coralInk,
+            colors.coralTextOnSurface,
             colors.coralContainer
         )
         LoanDueStatus.DUE_TODAY -> Triple(
@@ -556,7 +589,7 @@ internal fun LoanStatusBadge(
             colors.orangeContainer
         )
         LoanDueStatus.UPCOMING -> Triple(
-            loan.nextDueDate().format(dateFormatter),
+            "Due ${loan.nextDueDate().format(dateFormatter)}",
             colors.textSecondary,
             colors.inputSurface
         )
@@ -566,14 +599,19 @@ internal fun LoanStatusBadge(
         modifier = Modifier
             .clip(CircleShape)
             .background(bgColor, CircleShape)
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .border(
+                width = 0.5.dp,
+                color = if (status == LoanDueStatus.UPCOMING) colors.divider else textColor.copy(alpha = 0.25f),
+                shape = CircleShape
+            )
+            .padding(horizontal = 9.dp, vertical = 4.dp)
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp
+                fontSize = 11.5.sp
             ).tabular(),
             color = textColor,
             maxLines = 1
@@ -700,29 +738,94 @@ fun ActiveLoansScreen(
                     ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Clean flat summary card
-                ShiftlyFolderSectionCard(
-                    label = "Summary",
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                // Clean Total Remaining Hero Card
+                val cardShape = RoundedCornerShape(22.dp)
+                val animatedTotalRemaining = rememberAnimatedCurrencyAmount(totalRemaining)
+                val activeTotalFinalPrice = remember(activeLoans) {
+                    activeLoans.sumOf { it.loan.finalPrice.coerceAtLeast(0.0) }
+                }
+                val activeTotalPaid = remember(activeLoans) {
+                    activeLoans.sumOf { it.actualTotalPaid.coerceAtLeast(0.0) }
+                }
+                val overallProgress = if (activeTotalFinalPrice > 0.004) {
+                    (activeTotalPaid / activeTotalFinalPrice).toFloat().coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
+                val allSettled = activeLoans.isEmpty() && completedLoans.isNotEmpty()
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shiftlyLightCardElevation(cardShape)
+                        .clip(cardShape)
+                        .background(colors.card, cardShape)
+                        .border(0.5.dp, colors.divider, cardShape)
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                        val heroStyle = MaterialTheme.typography.displaySmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 34.sp,
-                            letterSpacing = (-0.6).sp
-                        ).tabular()
-                        if (balancesHidden) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Total remaining",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.5.sp
+                            ),
+                            color = colors.textSecondary
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(
+                                    color = if (allSettled) colors.mintContainer else colors.inputSurface,
+                                    shape = CircleShape
+                                )
+                                .border(
+                                    width = 0.5.dp,
+                                    color = if (allSettled) colors.mintTextOnSurface.copy(alpha = 0.25f) else colors.divider,
+                                    shape = CircleShape
+                                )
+                                .padding(horizontal = 9.dp, vertical = 3.dp)
+                        ) {
                             Text(
-                                text = LOAN_MASKED_AMOUNT,
+                                text = when {
+                                    allSettled -> "All paid off"
+                                    activeLoans.size == 1 -> "1 active"
+                                    else -> "${activeLoans.size} active"
+                                },
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 11.sp
+                                ).tabular(),
+                                color = if (allSettled) colors.mintTextOnSurface else colors.textSecondary
+                            )
+                        }
+                    }
+
+                    val heroStyle = MaterialTheme.typography.displaySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 34.sp,
+                        lineHeight = 40.sp,
+                        letterSpacing = (-0.8).sp
+                    ).tabular()
+                    ShiftlyPrivacyContent(hidden = balancesHidden) { hidden ->
+                        if (hidden) {
+                            Text(
+                                text = "${currencySymbol.trim().ifEmpty { "₱" }} $LOAN_MASKED_AMOUNT",
                                 style = heroStyle,
-                                color = colors.textPrimary
+                                color = colors.textMuted
                             )
                         } else {
                             Text(
                                 text = buildHeroCurrencyAnnotatedString(
-                                    formattedAmount = formatHomeCurrency(currencySymbol, totalRemaining),
+                                    formattedAmount = formatHomeCurrency(currencySymbol, animatedTotalRemaining),
                                     style = heroStyle,
                                     decimalColor = colors.textMuted
                                 ),
@@ -732,126 +835,219 @@ fun ActiveLoansScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                    }
+
+                    if (activeLoans.isNotEmpty() && activeTotalFinalPrice > 0.004) {
+                        ShiftlyProgressBar(
+                            progress = overallProgress,
+                            color = colors.azurePrimary,
+                            trackColor = colors.progressTrack,
+                            height = 6.dp
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(0.5.dp)
+                            .background(dividerColor)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "Monthly total",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 11.5.sp
+                                ),
+                                color = colors.textMuted
+                            )
+                            Text(
+                                text = "${formatLoanAmount(currencySymbol, totalMonthlyCommitment, balancesHidden)}/mo",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.5.sp
+                                ).tabular(),
+                                color = if (balancesHidden) colors.textMuted else colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
 
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
+                                .width(0.5.dp)
+                                .height(30.dp)
                                 .background(dividerColor)
                         )
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = "Monthly total",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontSize = 12.sp
-                                    ),
-                                    color = colors.textMuted
-                                )
-                                Text(
-                                    text = "${formatLoanAmount(currencySymbol, totalMonthlyCommitment, balancesHidden)}/mo",
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp
-                                    ).tabular(),
-                                    color = colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .width(1.dp)
-                                    .height(30.dp)
-                                    .background(dividerColor)
-                            )
-
-                            val nextDueStatus = nextDueLoan?.loan?.dueStatus(today)
-                            val nextDueText = when {
-                                nextDueLoan == null -> "All clear"
-                                nextDueStatus == LoanDueStatus.OVERDUE -> "Overdue"
-                                nextDueStatus == LoanDueStatus.DUE_TODAY -> "Today"
-                                else -> nextDueLoan.loan.nextDueDate().format(shortDateFormatter)
-                            }
-                            val nextDueColor = when (nextDueStatus) {
-                                null -> colors.mintTextOnSurface
-                                LoanDueStatus.OVERDUE -> colors.coralTextOnSurface
-                                LoanDueStatus.DUE_TODAY, LoanDueStatus.DUE_SOON -> colors.iosOrange
-                                else -> colors.textPrimary
-                            }
-
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(start = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = "Next due",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontSize = 12.sp
-                                    ),
-                                    color = colors.textMuted
-                                )
-                                Text(
-                                    text = nextDueText,
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp
-                                    ).tabular(),
-                                    color = nextDueColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                        val nextDueStatus = nextDueLoan?.loan?.dueStatus(today)
+                        val nextDueText = when {
+                            nextDueLoan == null -> "All clear"
+                            nextDueStatus == LoanDueStatus.OVERDUE -> "Overdue"
+                            nextDueStatus == LoanDueStatus.DUE_TODAY -> "Today"
+                            else -> nextDueLoan.loan.nextDueDate().format(shortDateFormatter)
                         }
+                        val nextDueColor = when (nextDueStatus) {
+                            null -> colors.mintTextOnSurface
+                            LoanDueStatus.OVERDUE -> colors.coralTextOnSurface
+                            LoanDueStatus.DUE_TODAY, LoanDueStatus.DUE_SOON -> colors.iosOrange
+                            else -> colors.textPrimary
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "Next due",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 11.5.sp
+                                ),
+                                color = colors.textMuted
+                            )
+                            Text(
+                                text = nextDueText,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.5.sp
+                                ).tabular(),
+                                color = nextDueColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
 
                 if (sortedLoans.isEmpty()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .shiftlyCard(ShiftlyShapes.Card)
+                            .shiftlyLightCardElevation(cardShape)
+                            .clip(cardShape)
+                            .background(colors.card, cardShape)
+                            .border(0.5.dp, colors.divider, cardShape)
                             .padding(horizontal = 24.dp, vertical = 32.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            imageVector = PhosphorIcons.CreditCard,
-                            contentDescription = null,
-                            tint = colors.textMuted,
-                            modifier = Modifier.size(28.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(54.dp)
+                                .clip(CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.CreditCard,
+                                contentDescription = null,
+                                tint = colors.textMuted,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                         Text(
                             text = "No loans yet",
-                            style = MaterialTheme.typography.titleSmall.copy(
+                            style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp
                             ),
                             color = colors.textPrimary,
                             textAlign = TextAlign.Center
                         )
+                        Text(
+                            text = "Track installment plans, monthly due dates, and payoff progress",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp
+                            ),
+                            color = colors.textMuted,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Box(
+                            modifier = Modifier
+                                .height(40.dp)
+                                .clip(CircleShape)
+                                .background(brush = colors.accentBrush(), shape = CircleShape)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    showAddLoanSheet = true
+                                }
+                                .padding(horizontal = 18.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Add loan",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.onAccent
+                            )
+                        }
                     }
                 } else {
                     if (activeLoans.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Text(
+                                text = "Active",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp
+                                ),
+                                color = colors.textPrimary,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(colors.inputSurface, CircleShape)
+                                    .border(0.5.dp, colors.divider, CircleShape)
+                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "${activeLoans.size}",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.sp
+                                    ).tabular(),
+                                    color = colors.textSecondary
+                                )
+                            }
+                        }
+
                         activeLoans.forEach { entry ->
                             ShiftlySwipeActionRow(
-                                shape = ShiftlyShapes.Card,
+                                shape = cardShape,
                                 startToEndAction = ShiftlySwipeAction(
                                     imageVector = PhosphorIcons.Edit,
                                     label = "Edit",
@@ -878,19 +1074,75 @@ fun ActiveLoansScreen(
                     }
 
                     if (completedLoans.isNotEmpty()) {
-                        var isCompletedExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-                        val reduceMotionCompleted = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
-                        com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
-                            title = "Completed",
-                            countLabel = "${completedLoans.size}",
-                            expanded = isCompletedExpanded,
-                            onToggle = { isCompletedExpanded = !isCompletedExpanded },
-                            modifier = Modifier.padding(top = 6.dp)
+                        var isCompletedExpanded by rememberSaveable { mutableStateOf(activeLoans.isEmpty()) }
+                        val reduceMotionCompleted = rememberReduceMotionEnabled()
+                        val completedChevron by animateFloatAsState(
+                            targetValue = if (isCompletedExpanded) 180f else 0f,
+                            animationSpec = if (reduceMotionCompleted) tween(0) else ShiftlyMotion.snappyControlSpring(),
+                            label = "completedLoansChevron"
                         )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    role = Role.Button
+                                ) {
+                                    haptics.lightTick()
+                                    isCompletedExpanded = !isCompletedExpanded
+                                }
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                Text(
+                                    text = "Completed",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp
+                                    ),
+                                    color = colors.textPrimary,
+                                    modifier = Modifier.semantics { heading() }
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(colors.mintContainer, CircleShape)
+                                        .border(0.5.dp, colors.mintTextOnSurface.copy(alpha = 0.25f), CircleShape)
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "${completedLoans.size}",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 11.sp
+                                        ).tabular(),
+                                        color = colors.mintTextOnSurface
+                                    )
+                                }
+                            }
+                            Icon(
+                                imageVector = PhosphorIcons.ArrowDown,
+                                contentDescription = if (isCompletedExpanded) "Collapse completed" else "Expand completed",
+                                tint = colors.textMuted,
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .graphicsLayer { rotationZ = completedChevron }
+                            )
+                        }
                         AnimatedVisibility(
                             visible = isCompletedExpanded,
-                            enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionCompleted),
-                            exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionCompleted)
+                            enter = ShiftlyMotion.expandEnter(reduceMotionCompleted),
+                            exit = ShiftlyMotion.shrinkExit(reduceMotionCompleted)
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -898,7 +1150,7 @@ fun ActiveLoansScreen(
                             ) {
                                 completedLoans.forEach { entry ->
                                     ShiftlySwipeActionRow(
-                                        shape = ShiftlyShapes.Card,
+                                        shape = cardShape,
                                         startToEndAction = ShiftlySwipeAction(
                                             imageVector = PhosphorIcons.Edit,
                                             label = "Edit",
@@ -1050,65 +1302,85 @@ internal fun LoanPaymentRowItem(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(18.dp))
                 .background(colors.card, RoundedCornerShape(18.dp))
-                .shiftlyCardDepthOutline(RoundedCornerShape(18.dp))
+                .border(0.5.dp, colors.divider, RoundedCornerShape(18.dp))
                 .shiftlyPressClickable(role = Role.Button) {
                     haptics.lightTick()
                     onEdit()
                 }
-                .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                .padding(start = 14.dp, end = 6.dp, top = 11.dp, bottom = 11.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
+            Row(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(colors.mintContainer, CircleShape),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = formatLoanAmount(currencySymbol, payment.amountPaid, balancesHidden),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        ).tabular(),
-                        color = colors.mintInk
-                    )
-                    Text(
-                        text = walletLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                    Icon(
+                        imageVector = PhosphorIcons.CheckCircle,
+                        contentDescription = null,
+                        tint = colors.mintTextOnSurface,
+                        modifier = Modifier.size(17.dp)
                     )
                 }
-                Text(
-                    text = "${paidZoned.format(dateFormatter)} · ${paidZoned.format(timeFormatter)}",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = colors.textSecondary
-                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = formatLoanAmount(currencySymbol, payment.amountPaid, balancesHidden),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            ).tabular(),
+                            color = colors.mintTextOnSurface
+                        )
+                        Text(
+                            text = walletLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 11.5.sp
+                            ),
+                            color = colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = "${paidZoned.format(dateFormatter)} · ${paidZoned.format(timeFormatter)}",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = colors.textSecondary
+                    )
+                }
             }
             IconButton(
                 onClick = {
                     haptics.lightTick()
                     onDelete()
                 },
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(44.dp)
             ) {
                 Icon(
-                    imageVector = PhosphorIcons.Delete,
+                    imageVector = PhosphorIcons.DeleteOutline,
                     contentDescription = "Delete payment",
-                    tint = colors.iconNeutral,
-                    modifier = Modifier.size(18.dp)
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(17.dp)
                 )
             }
         }

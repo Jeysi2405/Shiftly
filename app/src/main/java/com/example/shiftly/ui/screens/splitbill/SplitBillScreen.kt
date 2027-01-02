@@ -2,14 +2,17 @@ package com.example.shiftly.ui.screens.splitbill
 
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +30,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -42,6 +46,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,8 +90,11 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
+import com.example.shiftly.ui.theme.tabular
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -453,9 +461,9 @@ fun SplitBillScreenContent(
                     Box(
                         modifier = Modifier
                             .animateItem(
-                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
-                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
-                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+                                fadeInSpec = ShiftlyMotion.listFadeInSpec(),
+                                placementSpec = ShiftlyMotion.listPlacementSpec(),
+                                fadeOutSpec = ShiftlyMotion.listFadeOutSpec()
                             )
                             .fillMaxWidth()
                     ) {
@@ -471,30 +479,115 @@ fun SplitBillScreenContent(
                     val monthYearHeader = remember(group.monthKey, locale) {
                         group.monthKey.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
                     }
-                    var isMonthExpanded by androidx.compose.runtime.saveable.rememberSaveable(group.monthKey.toString()) {
+                    val monthTotal = remember(group.items) {
+                        group.items.sumOf { it.bill.totalAmount }
+                    }
+                    var isMonthExpanded by rememberSaveable(group.monthKey.toString()) {
                         mutableStateOf(true)
                     }
-                    com.example.shiftly.ui.components.ShiftlyCollapsibleFolderSectionCard(
-                        label = monthYearHeader,
-                        countLabel = "${group.items.size}",
-                        expanded = isMonthExpanded,
-                        onToggle = { isMonthExpanded = !isMonthExpanded },
-                        contentPadding = PaddingValues(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
+                    val reduceMotion = rememberReduceMotionEnabled()
+                    val chevronRotation by animateFloatAsState(
+                        targetValue = if (isMonthExpanded) 180f else 0f,
+                        animationSpec = if (reduceMotion) tween(0) else ShiftlyMotion.snappyControlSpring(),
+                        label = "splitMonthChevron"
+                    )
+                    val cleanSymbol = state.currencySymbol.trim().ifEmpty { "₱" }
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        group.items.forEach { billWithParticipants ->
-                            SplitBillLogItemCard(
-                                item = billWithParticipants,
-                                currencySymbol = state.currencySymbol,
-                                balancesHidden = state.balancesHidden,
-                                onToggleParticipantPaid = { participant ->
-                                    onToggleParticipantPaid(billWithParticipants.bill, participant)
-                                },
-                                onRenameParticipant = onRenameParticipant,
-                                onShareBill = onShareBill,
-                                onDeleteBill = onDeleteBill
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    role = Role.Button
+                                ) {
+                                    haptics.lightTick()
+                                    isMonthExpanded = !isMonthExpanded
+                                }
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                Text(
+                                    text = monthYearHeader,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp
+                                    ),
+                                    color = colors.textPrimary,
+                                    modifier = Modifier.semantics { heading() }
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(colors.inputSurface, CircleShape)
+                                        .border(0.5.dp, colors.divider, CircleShape)
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "${group.items.size}",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 11.sp
+                                        ).tabular(),
+                                        color = colors.textSecondary
+                                    )
+                                }
+                                Icon(
+                                    imageVector = PhosphorIcons.ArrowDown,
+                                    contentDescription = if (isMonthExpanded) "Collapse $monthYearHeader" else "Expand $monthYearHeader",
+                                    tint = colors.textMuted,
+                                    modifier = Modifier
+                                        .size(15.dp)
+                                        .graphicsLayer { rotationZ = chevronRotation }
+                                )
+                            }
+
+                            Text(
+                                text = if (state.balancesHidden) "$cleanSymbol ••••" else formatHomeCurrency(cleanSymbol, monthTotal),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ).tabular(),
+                                color = colors.textSecondary
                             )
+                        }
+
+                        AnimatedVisibility(
+                            visible = isMonthExpanded,
+                            enter = ShiftlyMotion.expandEnter(reduceMotion),
+                            exit = ShiftlyMotion.shrinkExit(reduceMotion)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                group.items.forEach { billWithParticipants ->
+                                    SplitBillLogItemCard(
+                                        item = billWithParticipants,
+                                        currencySymbol = state.currencySymbol,
+                                        balancesHidden = state.balancesHidden,
+                                        onToggleParticipantPaid = { participant ->
+                                            onToggleParticipantPaid(billWithParticipants.bill, participant)
+                                        },
+                                        onRenameParticipant = onRenameParticipant,
+                                        onShareBill = onShareBill,
+                                        onDeleteBill = onDeleteBill
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -502,109 +595,41 @@ fun SplitBillScreenContent(
         }
         }
 
-        // Frosted glass top bar
+        // Frosted glass top bar with unified Month Filter Pill + circular Settings button
         ShiftlyFrostedSubScreenTopBar(
             title = "Split bill",
             backdropState = backdropState,
             isScrolled = isScrolled,
             onBack = onBack,
             trailing = {
-                val selectedMonth = state.selectedMonth
-                if (selectedMonth == null) {
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            showMonthYearPicker = true
-                        },
-                        modifier = Modifier.size(44.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    SplitBillMonthFilterPill(
+                        selectedMonth = state.selectedMonth,
+                        onOpenPicker = { showMonthYearPicker = true },
+                        onClear = onClearMonthFilter
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(colors.card, CircleShape)
+                            .border(0.5.dp, colors.divider, CircleShape)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                onOpenSettings()
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = PhosphorIcons.CalendarToday,
-                            contentDescription = "Select month and year",
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(20.dp)
+                            imageVector = PhosphorIcons.SettingsInactive,
+                            contentDescription = "Split bill settings",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(17.dp)
                         )
                     }
-                } else {
-                    val monthChipLabel = remember(selectedMonth, locale) {
-                        selectedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .heightIn(min = 36.dp)
-                                .clip(CircleShape)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    showMonthYearPicker = true
-                                }
-                                .padding(horizontal = 8.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.CalendarToday,
-                                contentDescription = "Select month",
-                                tint = colors.azureAccent,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            AnimatedContent(
-                                targetState = monthChipLabel,
-                                transitionSpec = {
-                                    fadeIn(tween(180)) togetherWith fadeOut(tween(120))
-                                },
-                                label = "splitBillMonthFade"
-                            ) { labelText ->
-                                Text(
-                                    text = labelText,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    color = colors.azureAccent,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(colors.card, CircleShape)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    onClearMonthFilter()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Close,
-                                contentDescription = "Clear month filter",
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                }
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onOpenSettings()
-                    },
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.SettingsInactive,
-                        contentDescription = "Split bill settings",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
                 }
             },
             modifier = Modifier.align(Alignment.TopCenter)
@@ -634,5 +659,98 @@ fun SplitBillScreenContent(
             },
             onDismiss = { showMonthYearPicker = false }
         )
+    }
+}
+
+@Composable
+private fun SplitBillMonthFilterPill(
+    selectedMonth: YearMonth?,
+    onOpenPicker: () -> Unit,
+    onClear: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val locale = LocalConfiguration.current.locales[0]
+    val label = remember(selectedMonth, locale) {
+        selectedMonth?.format(DateTimeFormatter.ofPattern("MMM yyyy", locale)) ?: "All months"
+    }
+    val isActive = selectedMonth != null
+
+    Row(
+        modifier = Modifier
+            .height(34.dp)
+            .clip(CircleShape)
+            .background(
+                color = if (isActive) colors.azureContainer else colors.card,
+                shape = CircleShape
+            )
+            .border(
+                width = 0.5.dp,
+                color = if (isActive) colors.azureAccent.copy(alpha = 0.35f) else colors.divider,
+                shape = CircleShape
+            ),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier
+                .clip(CircleShape)
+                .shiftlyPressClickable(role = Role.Button) {
+                    haptics.lightTick()
+                    onOpenPicker()
+                }
+                .padding(start = 10.dp, end = if (isActive) 8.dp else 11.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Icon(
+                imageVector = PhosphorIcons.CalendarToday,
+                contentDescription = "Filter by month",
+                tint = if (isActive) colors.azureAccent else colors.textSecondary,
+                modifier = Modifier.size(13.5.dp)
+            )
+            AnimatedContent(
+                targetState = label,
+                transitionSpec = {
+                    fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                },
+                label = "splitBillMonthFade"
+            ) { text ->
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = if (isActive) colors.azureAccent else colors.textPrimary,
+                    maxLines = 1
+                )
+            }
+        }
+        if (isActive) {
+            Box(
+                modifier = Modifier
+                    .width(0.5.dp)
+                    .height(14.dp)
+                    .background(colors.azureAccent.copy(alpha = 0.25f))
+            )
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .shiftlyPressClickable(role = Role.Button) {
+                        haptics.lightTick()
+                        onClear()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = PhosphorIcons.Close,
+                    contentDescription = "Clear month filter",
+                    tint = colors.azureAccent,
+                    modifier = Modifier.size(12.dp)
+                )
+            }
+        }
     }
 }

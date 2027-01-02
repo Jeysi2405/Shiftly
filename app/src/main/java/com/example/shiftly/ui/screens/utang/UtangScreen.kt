@@ -93,13 +93,16 @@ import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlyPrivacyContent
 import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
+import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.PhosphorIcons
+import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
 import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
@@ -110,8 +113,10 @@ import com.example.shiftly.ui.navigation.QuickAddWalletPickerSheet
 import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.formatHomeCurrency
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -266,8 +271,12 @@ fun UtangScreen(
     }
 
     val cleanSymbol = state.currencySymbol.trim().ifEmpty { "₱" }
-    val maskedText = "$cleanSymbol ××××"
+    val maskedText = "$cleanSymbol ••••"
     val dividerColor = colors.divider
+    val cardShape = RoundedCornerShape(22.dp)
+    val netBalance = state.owedToMeRemainingTotal - state.iOweRemainingTotal
+    val totalOpenCount = state.owedToMeOpenCount + state.iOweOpenCount
+    val animatedNetBalance = rememberAnimatedCurrencyAmount(netBalance)
 
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val backdropState = rememberShiftlyFrostedBackdropState()
@@ -298,370 +307,655 @@ fun UtangScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-            // Summary card
-            item(key = "iou_summary") {
-                ShiftlyFolderSectionCard(
-                    label = "Summary",
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(16.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                // 1. Clean Net Balance Hero Card
+                item(key = "iou_summary", contentType = "iou_summary") {
+                    val allSettled = state.entries.isNotEmpty() && totalOpenCount == 0
+                    val heroStyle = MaterialTheme.typography.displaySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 34.sp,
+                        lineHeight = 40.sp,
+                        letterSpacing = (-0.8).sp
+                    ).tabular()
+                    val netColor = when {
+                        state.balancesHidden -> colors.textMuted
+                        netBalance > 0.004 -> colors.mintTextOnSurface
+                        netBalance < -0.004 -> colors.coralTextOnSurface
+                        else -> colors.textPrimary
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .shiftlyLightCardElevation(cardShape)
+                            .clip(cardShape)
+                            .background(colors.card, cardShape)
+                            .border(0.5.dp, colors.divider, cardShape)
+                            .padding(horizontal = 18.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Owed to me",
+                                text = "Net balance",
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp
+                                    fontSize = 12.5.sp
                                 ),
-                                color = colors.textMuted
+                                color = colors.textSecondary
                             )
-                            Text(
-                                text = if (state.balancesHidden) {
-                                    maskedText
-                                } else {
-                                    formatHomeCurrency(cleanSymbol, state.owedToMeRemainingTotal)
-                                },
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 22.sp
-                                ).tabular(),
-                                color = if (state.owedToMeRemainingTotal > 0.004) colors.mintTextOnSurface else colors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(
+                                        color = if (allSettled) colors.mintContainer else colors.inputSurface,
+                                        shape = CircleShape
+                                    )
+                                    .border(
+                                        width = 0.5.dp,
+                                        color = if (allSettled) colors.mintTextOnSurface.copy(alpha = 0.25f) else colors.divider,
+                                        shape = CircleShape
+                                    )
+                                    .padding(horizontal = 9.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = when {
+                                        allSettled -> "All settled"
+                                        totalOpenCount == 1 -> "1 open"
+                                        else -> "$totalOpenCount open"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.sp
+                                    ).tabular(),
+                                    color = if (allSettled) colors.mintTextOnSurface else colors.textSecondary
+                                )
+                            }
+                        }
+
+                        ShiftlyPrivacyContent(hidden = state.balancesHidden) { hidden ->
+                            if (hidden) {
+                                Text(
+                                    text = maskedText,
+                                    style = heroStyle,
+                                    color = colors.textMuted
+                                )
+                            } else {
+                                val formatted = formatHomeCurrency(
+                                    cleanSymbol,
+                                    kotlin.math.abs(animatedNetBalance),
+                                    showPlus = animatedNetBalance > 0.004,
+                                    showMinus = animatedNetBalance < -0.004
+                                )
+                                Text(
+                                    text = buildHeroCurrencyAnnotatedString(
+                                        formattedAmount = formatted,
+                                        style = heroStyle,
+                                        decimalColor = netColor.copy(alpha = 0.62f)
+                                    ),
+                                    style = heroStyle,
+                                    color = netColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
 
                         Box(
                             modifier = Modifier
-                                .width(1.dp)
-                                .height(40.dp)
+                                .fillMaxWidth()
+                                .height(0.5.dp)
                                 .background(dividerColor)
                         )
 
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "I owe",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp
-                                ),
-                                color = colors.textMuted
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = if (state.owedToMeOpenCount > 0) "Owed to me (${state.owedToMeOpenCount})" else "Owed to me",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 11.5.sp
+                                    ),
+                                    color = colors.textMuted
+                                )
+                                Text(
+                                    text = if (state.balancesHidden) {
+                                        maskedText
+                                    } else {
+                                        formatHomeCurrency(cleanSymbol, state.owedToMeRemainingTotal)
+                                    },
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.5.sp
+                                    ).tabular(),
+                                    color = when {
+                                        state.balancesHidden -> colors.textMuted
+                                        state.owedToMeRemainingTotal > 0.004 -> colors.mintTextOnSurface
+                                        else -> colors.textSecondary
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .width(0.5.dp)
+                                    .height(30.dp)
+                                    .background(dividerColor)
                             )
-                            Text(
-                                text = if (state.balancesHidden) {
-                                    maskedText
-                                } else {
-                                    formatHomeCurrency(cleanSymbol, state.iOweRemainingTotal)
-                                },
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 22.sp
-                                ).tabular(),
-                                color = if (state.iOweRemainingTotal > 0.004) colors.coralTextOnSurface else colors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = if (state.iOweOpenCount > 0) "I owe (${state.iOweOpenCount})" else "I owe",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 11.5.sp
+                                    ),
+                                    color = colors.textMuted
+                                )
+                                Text(
+                                    text = if (state.balancesHidden) {
+                                        maskedText
+                                    } else {
+                                        formatHomeCurrency(cleanSymbol, state.iOweRemainingTotal)
+                                    },
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.5.sp
+                                    ).tabular(),
+                                    color = when {
+                                        state.balancesHidden -> colors.textMuted
+                                        state.iOweRemainingTotal > 0.004 -> colors.coralTextOnSurface
+                                        else -> colors.textSecondary
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            // Segmented control: Owed to me | I owe
-            item(key = "iou_tabs") {
-                ShiftlySlidingSegmentedControl(
-                    options = IouTab.entries,
-                    selectedOption = activeTab,
-                    labelProvider = { it.label },
-                    onSelect = { activeTab = it },
-                    height = 46.dp,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            if (filteredEntries.isEmpty()) {
-                item(key = "iou_empty") {
-                    Column(
-                        modifier = Modifier
-                            .animateItem(
-                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
-                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
-                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
-                            )
-                            .fillMaxWidth()
-                            .shiftlyCard(ShiftlyShapes.Card)
-                            .padding(vertical = 28.dp, horizontal = 20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.Payments,
-                            contentDescription = null,
-                            tint = colors.textMuted,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Text(
-                            text = if (activeTab == IouTab.OWED_TO_ME) "No one owes you yet" else "You don't owe anyone",
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = colors.textPrimary,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                // 2. Calm monochrome capsule segmented toggle: Owed to me | I owe
+                item(key = "iou_tabs", contentType = "iou_tabs") {
+                    ShiftlySlidingSegmentedControl(
+                        options = IouTab.entries,
+                        selectedOption = activeTab,
+                        labelProvider = { it.label },
+                        onSelect = { activeTab = it },
+                        height = 44.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
-            } else {
-                item(key = "iou_list_group") {
-                    val reduceMotionIou = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
-                    ShiftlyFolderSectionCard(
-                        label = activeTab.label,
-                        modifier = Modifier
-                            .animateItem(
-                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
-                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
-                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
-                            )
-                            .fillMaxWidth()
-                            .animateContentSize(
-                                com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(reduceMotionIou)
-                            )
-                    ) {
-                        filteredEntries.forEachIndexed { idx, entry ->
-                            val isSettled = entry.isEffectivelySettled
-                            val hasPartial = !isSettled && entry.effectivePaidAmount > 0.004
-                            val progress = if (entry.safeTotalAmount > 0.0) {
-                                (entry.effectivePaidAmount / entry.safeTotalAmount).toFloat().coerceIn(0f, 1f)
-                            } else {
-                                0f
+
+                if (filteredEntries.isEmpty()) {
+                    item(key = "iou_empty", contentType = "iou_empty") {
+                        Column(
+                            modifier = Modifier
+                                .animateItem(
+                                    fadeInSpec = ShiftlyMotion.listFadeInSpec(),
+                                    placementSpec = ShiftlyMotion.listPlacementSpec(),
+                                    fadeOutSpec = ShiftlyMotion.listFadeOutSpec()
+                                )
+                                .fillMaxWidth()
+                                .shiftlyLightCardElevation(cardShape)
+                                .clip(cardShape)
+                                .background(colors.card, cardShape)
+                                .border(0.5.dp, colors.divider, cardShape)
+                                .padding(vertical = 32.dp, horizontal = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(54.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.inputSurface, CircleShape)
+                                    .border(0.5.dp, colors.divider, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Payments,
+                                    contentDescription = null,
+                                    tint = colors.textMuted,
+                                    modifier = Modifier.size(24.dp)
+                                )
                             }
-                            val dateLabel = remember(entry.dateEpochDay, dateFormatter) {
-                                runCatching { LocalDate.ofEpochDay(entry.dateEpochDay).format(dateFormatter) }.getOrDefault("")
+                            Text(
+                                text = if (activeTab == IouTab.OWED_TO_ME) "No one owes you yet" else "You don't owe anyone",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp
+                                ),
+                                color = colors.textPrimary,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = if (activeTab == IouTab.OWED_TO_ME) {
+                                    "Record money lent to friends or family and track repayments"
+                                } else {
+                                    "Log money you borrowed so you can settle balances on time"
+                                },
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontSize = 13.sp,
+                                    lineHeight = 18.sp
+                                ),
+                                color = colors.textMuted,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Box(
+                                modifier = Modifier
+                                    .height(40.dp)
+                                    .clip(CircleShape)
+                                    .background(brush = colors.accentBrush(), shape = CircleShape)
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        showAddSheet = true
+                                    }
+                                    .padding(horizontal = 18.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Add IOU",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = colors.onAccent
+                                )
                             }
-                            val dueInfo = remember(entry.dueDateEpochDay, today, dateFormatter, isSettled) {
-                                if (isSettled) null else formatIouDueBadge(entry.dueDateEpochDay, today, dateFormatter)
+                        }
+                    }
+                } else {
+                    item(key = "iou_list_group", contentType = "iou_list_group") {
+                        val reduceMotionIou = rememberReduceMotionEnabled()
+                        val tabRemainingTotal = if (activeTab == IouTab.OWED_TO_ME) {
+                            state.owedToMeRemainingTotal
+                        } else {
+                            state.iOweRemainingTotal
+                        }
+                        val tabTotalColor = if (activeTab == IouTab.OWED_TO_ME) {
+                            colors.mintTextOnSurface
+                        } else {
+                            colors.coralTextOnSurface
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .animateItem(
+                                    fadeInSpec = ShiftlyMotion.listFadeInSpec(),
+                                    placementSpec = ShiftlyMotion.listPlacementSpec(),
+                                    fadeOutSpec = ShiftlyMotion.listFadeOutSpec()
+                                )
+                                .fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    Text(
+                                        text = activeTab.label,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 14.sp
+                                        ),
+                                        color = colors.textPrimary,
+                                        modifier = Modifier.semantics { heading() }
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(colors.inputSurface, CircleShape)
+                                            .border(0.5.dp, colors.divider, CircleShape)
+                                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = "${filteredEntries.size}",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 11.sp
+                                            ).tabular(),
+                                            color = colors.textSecondary
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = if (state.balancesHidden) maskedText else formatHomeCurrency(cleanSymbol, tabRemainingTotal),
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp
+                                    ).tabular(),
+                                    color = if (state.balancesHidden) colors.textMuted else tabTotalColor
+                                )
                             }
 
-                            ShiftlySwipeActionRow(
-                                shape = ShiftlyShapes.Control,
-                                startToEndAction = ShiftlySwipeAction(
-                                    imageVector = if (isSettled) PhosphorIcons.Refresh else PhosphorIcons.Check,
-                                    label = if (isSettled) "Reopen" else "Settle",
-                                    backgroundColor = if (isSettled) colors.azurePrimary else colors.mintBright,
-                                    onTrigger = {
-                                        haptics.lightTick()
-                                        val previous = state.entries
-                                        val updated = previous.map {
-                                            if (it.id == entry.id) {
-                                                if (isSettled) {
-                                                    it.copy(isSettled = false, paidAmount = 0.0)
-                                                } else {
-                                                    it.copy(isSettled = true, paidAmount = it.safeTotalAmount)
-                                                }
-                                            } else it
-                                        }
-                                        viewModel.saveEntries(updated)
-                                        onShowUndoMessage(
-                                            if (isSettled) "Reopened ${entry.personName}" else "Marked ${entry.personName} settled",
-                                            { viewModel.saveEntries(previous) },
-                                            {}
-                                        )
-                                    }
-                                ),
-                                endToStartAction = ShiftlySwipeAction(
-                                    imageVector = PhosphorIcons.Delete,
-                                    label = "Delete",
-                                    backgroundColor = colors.coralBright,
-                                    onTrigger = {
-                                        haptics.lightTick()
-                                        val previous = state.entries
-                                        viewModel.saveEntries(previous.filterNot { it.id == entry.id })
-                                        onShowUndoMessage(
-                                            "Removed ${entry.personName}",
-                                            { viewModel.saveEntries(previous) },
-                                            {}
-                                        )
-                                    }
-                                )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .shiftlyLightCardElevation(cardShape)
+                                    .clip(cardShape)
+                                    .background(colors.card, cardShape)
+                                    .border(0.5.dp, colors.divider, cardShape)
+                                    .animateContentSize(ShiftlyMotion.sizeSpring(reduceMotionIou))
                             ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(colors.card)
-                                        .shiftlyPressClickable(role = Role.Button) {
-                                            haptics.lightTick()
-                                            editingEntry = entry
-                                        }
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
+                                filteredEntries.forEachIndexed { idx, entry ->
+                                    val isSettled = entry.isEffectivelySettled
+                                    val hasPartial = !isSettled && entry.effectivePaidAmount > 0.004
+                                    val progress = if (entry.safeTotalAmount > 0.0) {
+                                        (entry.effectivePaidAmount / entry.safeTotalAmount).toFloat().coerceIn(0f, 1f)
+                                    } else {
+                                        0f
+                                    }
+                                    val dateLabel = remember(entry.dateEpochDay, dateFormatter) {
+                                        runCatching { LocalDate.ofEpochDay(entry.dateEpochDay).format(dateFormatter) }.getOrDefault("")
+                                    }
+                                    val dueInfo = remember(entry.dueDateEpochDay, today, dateFormatter, isSettled) {
+                                        if (isSettled) null else formatIouDueBadge(entry.dueDateEpochDay, today, dateFormatter)
+                                    }
+                                    val avatarInitial = remember(entry.personName) {
+                                        entry.personName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+                                    }
+                                    val avatarAccent = when {
+                                        isSettled -> colors.mintBright
+                                        entry.isLent -> colors.mintBright
+                                        else -> colors.coralBright
+                                    }
+
+                                    ShiftlySwipeActionRow(
+                                        shape = RoundedCornerShape(0.dp),
+                                        startToEndAction = ShiftlySwipeAction(
+                                            imageVector = if (isSettled) PhosphorIcons.Refresh else PhosphorIcons.Check,
+                                            label = if (isSettled) "Reopen" else "Settle",
+                                            backgroundColor = if (isSettled) colors.azurePrimary else colors.mintBright,
+                                            onTrigger = {
+                                                haptics.lightTick()
+                                                val previous = state.entries
+                                                val updated = previous.map {
+                                                    if (it.id == entry.id) {
+                                                        if (isSettled) {
+                                                            it.copy(isSettled = false, paidAmount = 0.0)
+                                                        } else {
+                                                            it.copy(isSettled = true, paidAmount = it.safeTotalAmount)
+                                                        }
+                                                    } else it
+                                                }
+                                                viewModel.saveEntries(updated)
+                                                onShowUndoMessage(
+                                                    if (isSettled) "Reopened ${entry.personName}" else "Marked ${entry.personName} settled",
+                                                    { viewModel.saveEntries(previous) },
+                                                    {}
+                                                )
+                                            }
+                                        ),
+                                        endToStartAction = ShiftlySwipeAction(
+                                            imageVector = PhosphorIcons.Delete,
+                                            label = "Delete",
+                                            backgroundColor = colors.coralBright,
+                                            onTrigger = {
+                                                haptics.lightTick()
+                                                val previous = state.entries
+                                                viewModel.saveEntries(previous.filterNot { it.id == entry.id })
+                                                onShowUndoMessage(
+                                                    "Removed ${entry.personName}",
+                                                    { viewModel.saveEntries(previous) },
+                                                    {}
+                                                )
+                                            }
+                                        )
                                     ) {
                                         Column(
                                             modifier = Modifier
-                                                .weight(1f)
-                                                .padding(end = 10.dp),
-                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                .fillMaxWidth()
+                                                .background(colors.card)
+                                                .shiftlyPressClickable(role = Role.Button) {
+                                                    haptics.lightTick()
+                                                    editingEntry = entry
+                                                }
+                                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Text(
-                                                    text = entry.personName,
-                                                    style = MaterialTheme.typography.titleSmall.copy(
-                                                        fontFamily = GoogleSansFontFamily,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        fontSize = 15.sp,
-                                                        textDecoration = if (isSettled) TextDecoration.LineThrough else TextDecoration.None
-                                                    ),
-                                                    color = if (isSettled) colors.textSecondary else colors.textPrimary,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.weight(1f, fill = false)
-                                                )
-                                                if (isSettled) {
-                                                    Text(
-                                                        text = "Settled",
-                                                        style = MaterialTheme.typography.labelSmall.copy(
-                                                            fontFamily = GoogleSansFontFamily,
-                                                            fontSize = 12.sp
-                                                        ),
-                                                        color = colors.mintTextOnSurface
-                                                    )
-                                                } else if (dueInfo != null) {
-                                                    Text(
-                                                        text = dueInfo.first,
-                                                        style = MaterialTheme.typography.labelSmall.copy(
-                                                            fontFamily = GoogleSansFontFamily,
-                                                            fontWeight = FontWeight.Medium,
-                                                            fontSize = 11.sp
-                                                        ),
-                                                        color = if (dueInfo.second) colors.coralTextOnSurface else colors.azureAccent
-                                                    )
-                                                }
-                                            }
-                                            val sub = buildString {
-                                                if (hasPartial && !state.balancesHidden) {
-                                                    append("${formatHomeCurrency(cleanSymbol, entry.effectivePaidAmount)} of ${formatHomeCurrency(cleanSymbol, entry.safeTotalAmount)} paid")
-                                                } else if (dateLabel.isNotBlank()) {
-                                                    append(dateLabel)
-                                                }
-                                                if (entry.note.isNotBlank()) {
-                                                    if (isNotEmpty()) append(" · ")
-                                                    append(entry.note.trim())
-                                                }
-                                            }
-                                            if (sub.isNotBlank()) {
-                                                Text(
-                                                    text = sub,
-                                                    style = MaterialTheme.typography.bodySmall.copy(
-                                                        fontFamily = GoogleSansFontFamily,
-                                                        fontSize = 12.sp
-                                                    ).tabular(),
-                                                    color = colors.textMuted,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                        }
-
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Text(
-                                                text = if (state.balancesHidden) {
-                                                    maskedText
-                                                } else {
-                                                    formatHomeCurrency(
-                                                        cleanSymbol,
-                                                        if (isSettled) entry.safeTotalAmount else entry.remainingAmount
-                                                    )
-                                                },
-                                                style = MaterialTheme.typography.titleSmall.copy(
-                                                    fontFamily = GoogleSansFontFamily,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 15.sp
-                                                ).tabular(),
-                                                color = when {
-                                                    isSettled -> colors.textMuted
-                                                    entry.isLent -> colors.mintTextOnSurface
-                                                    else -> colors.coralTextOnSurface
-                                                },
-                                                maxLines = 1
-                                            )
-                                            if (!isSettled) {
-                                                Box(
+                                                Row(
                                                     modifier = Modifier
-                                                        .clip(ShiftlyShapes.Chip)
-                                                        .background(colors.inputSurface, ShiftlyShapes.Chip)
-                                                        .shiftlyPressClickable(role = Role.Button) {
-                                                            haptics.lightTick()
-                                                            payingEntry = entry
+                                                        .weight(1f)
+                                                        .padding(end = 10.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(40.dp)
+                                                            .clip(CircleShape)
+                                                            .background(avatarAccent.copy(alpha = 0.14f), CircleShape),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        if (isSettled) {
+                                                            Icon(
+                                                                imageVector = PhosphorIcons.Check,
+                                                                contentDescription = "Settled",
+                                                                tint = colors.mintTextOnSurface,
+                                                                modifier = Modifier.size(18.dp)
+                                                            )
+                                                        } else {
+                                                            Text(
+                                                                text = avatarInitial,
+                                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                                    fontFamily = GoogleSansFontFamily,
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    fontSize = 15.sp
+                                                                ),
+                                                                color = avatarAccent
+                                                            )
                                                         }
-                                                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                                                    contentAlignment = Alignment.Center
+                                                    }
+
+                                                    Column(
+                                                        modifier = Modifier.weight(1f),
+                                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                    ) {
+                                                        Row(
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                        ) {
+                                                            Text(
+                                                                text = entry.personName,
+                                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                                    fontFamily = GoogleSansFontFamily,
+                                                                    fontWeight = FontWeight.SemiBold,
+                                                                    fontSize = 15.sp,
+                                                                    textDecoration = if (isSettled) TextDecoration.LineThrough else TextDecoration.None
+                                                                ),
+                                                                color = if (isSettled) colors.textSecondary else colors.textPrimary,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                                modifier = Modifier.weight(1f, fill = false)
+                                                            )
+                                                            if (isSettled) {
+                                                                Box(
+                                                                    modifier = Modifier
+                                                                        .clip(CircleShape)
+                                                                        .background(colors.mintContainer, CircleShape)
+                                                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                                                ) {
+                                                                    Text(
+                                                                        text = "Settled",
+                                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                                            fontFamily = GoogleSansFontFamily,
+                                                                            fontWeight = FontWeight.SemiBold,
+                                                                            fontSize = 10.5.sp
+                                                                        ),
+                                                                        color = colors.mintTextOnSurface
+                                                                    )
+                                                                }
+                                                            } else if (dueInfo != null) {
+                                                                val dueColor = if (dueInfo.second) colors.coralTextOnSurface else colors.azureAccent
+                                                                val dueBg = if (dueInfo.second) colors.coralContainer else colors.azureContainer
+                                                                Box(
+                                                                    modifier = Modifier
+                                                                        .clip(CircleShape)
+                                                                        .background(dueBg, CircleShape)
+                                                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                                                ) {
+                                                                    Text(
+                                                                        text = dueInfo.first,
+                                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                                            fontFamily = GoogleSansFontFamily,
+                                                                            fontWeight = FontWeight.SemiBold,
+                                                                            fontSize = 10.5.sp
+                                                                        ),
+                                                                        color = dueColor
+                                                                    )
+                                                                }
+                                                            }
+                                                        }
+                                                        val sub = buildString {
+                                                            if (hasPartial && !state.balancesHidden) {
+                                                                append("${formatHomeCurrency(cleanSymbol, entry.effectivePaidAmount)} of ${formatHomeCurrency(cleanSymbol, entry.safeTotalAmount)} paid")
+                                                            } else if (dateLabel.isNotBlank()) {
+                                                                append(dateLabel)
+                                                            }
+                                                            if (entry.note.isNotBlank()) {
+                                                                if (isNotEmpty()) append(" · ")
+                                                                append(entry.note.trim())
+                                                            }
+                                                        }
+                                                        if (sub.isNotBlank()) {
+                                                            Text(
+                                                                text = sub,
+                                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                                    fontFamily = GoogleSansFontFamily,
+                                                                    fontSize = 12.sp
+                                                                ).tabular(),
+                                                                color = colors.textMuted,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+                                                    }
+                                                }
+
+                                                Column(
+                                                    horizontalAlignment = Alignment.End,
+                                                    verticalArrangement = Arrangement.spacedBy(5.dp)
                                                 ) {
                                                     Text(
-                                                        text = "Pay",
-                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                        text = if (state.balancesHidden) {
+                                                            maskedText
+                                                        } else {
+                                                            formatHomeCurrency(
+                                                                cleanSymbol,
+                                                                if (isSettled) entry.safeTotalAmount else entry.remainingAmount
+                                                            )
+                                                        },
+                                                        style = MaterialTheme.typography.titleSmall.copy(
                                                             fontFamily = GoogleSansFontFamily,
-                                                            fontWeight = FontWeight.SemiBold,
-                                                            fontSize = 12.sp
-                                                        ),
-                                                        color = colors.azureAccent
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontSize = 14.5.sp
+                                                        ).tabular(),
+                                                        color = when {
+                                                            state.balancesHidden -> colors.textMuted
+                                                            isSettled -> colors.textMuted
+                                                            entry.isLent -> colors.mintTextOnSurface
+                                                            else -> colors.coralTextOnSurface
+                                                        },
+                                                        maxLines = 1
                                                     )
+                                                    if (!isSettled) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .height(28.dp)
+                                                                .clip(CircleShape)
+                                                                .background(colors.azureContainer, CircleShape)
+                                                                .border(0.5.dp, colors.azureAccent.copy(alpha = 0.3f), CircleShape)
+                                                                .shiftlyPressClickable(role = Role.Button) {
+                                                                    haptics.lightTick()
+                                                                    payingEntry = entry
+                                                                }
+                                                                .padding(horizontal = 11.dp),
+                                                            contentAlignment = Alignment.Center
+                                                        ) {
+                                                            Text(
+                                                                text = "Pay",
+                                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                                    fontFamily = GoogleSansFontFamily,
+                                                                    fontWeight = FontWeight.SemiBold,
+                                                                    fontSize = 11.5.sp
+                                                                ),
+                                                                color = colors.azureAccent
+                                                            )
+                                                        }
+                                                    }
                                                 }
+                                            }
+
+                                            if (hasPartial) {
+                                                ShiftlyProgressBar(
+                                                    progress = progress,
+                                                    color = if (entry.isLent) colors.mintBright else colors.azurePrimary,
+                                                    trackColor = colors.progressTrack,
+                                                    height = 4.dp
+                                                )
                                             }
                                         }
                                     }
 
-                                    if (hasPartial) {
-                                        ShiftlyProgressBar(
-                                            progress = progress,
-                                            color = if (entry.isLent) colors.mintBright else colors.azurePrimary,
-                                            trackColor = colors.progressTrack,
-                                            height = 4.dp
+                                    if (idx < filteredEntries.lastIndex) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(start = 68.dp, end = 16.dp)
+                                                .height(0.5.dp)
+                                                .background(dividerColor)
                                         )
                                     }
                                 }
                             }
-
-                            if (idx < filteredEntries.lastIndex) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp)
-                                        .height(1.dp)
-                                        .background(dividerColor)
-                                )
-                            }
                         }
                     }
                 }
             }
-        }
         }
 
         // Frosted glass top bar

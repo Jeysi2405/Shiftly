@@ -126,8 +126,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.39.0",
+            versionName = "4.41.3",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned the Loans and Loan Detail screens with a total remaining hero card, payoff progress bar, circular icon badges, cleaner due reminders, and upgraded payment rows",
+                "Redesigned the IOU Tracker screen with a net balance hero card showing owed to me vs I owe totals, circular initial avatars, cleaner status pills, and compact pay buttons",
+                "Redesigned the Split Bill screen with a pending share progress hero card, unified month filter pill, collapsible monthly sections, circular participant avatars, and refined share and delete actions",
+                "Replaced heavy folder cards with clean hairline-framed cards, modern empty states, and bullet privacy masks across all three screens"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.39.0",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Redesigned the Wallets screen with a total balance hero card, wallets vs cards breakdown, clean transfer pill, circular tinted account badges, and upgraded transfer rows",
                 "Redesigned the Expenses screen with a spend summary hero card, category breakdown bar, pill search bar, calm monochrome category filters, unified month filter pill, and two-line expense rows",

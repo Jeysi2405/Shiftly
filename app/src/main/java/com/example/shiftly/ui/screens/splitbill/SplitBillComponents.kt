@@ -8,6 +8,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -72,13 +73,16 @@ import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlyPrivacyContent
 import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
 import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
+import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.PhosphorIcons
+import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
@@ -123,9 +127,10 @@ fun SplitBillSummaryCard(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
-    val dayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEEE, MMM d", locale) }
+    val dayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, MMM d", locale) }
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
-    val maskedText = "$cleanSymbol ××××"
+    val maskedText = "$cleanSymbol ••••"
+    val cardShape = RoundedCornerShape(22.dp)
     val paidFraction = remember(paidParticipantsCount, totalParticipantsCount) {
         if (totalParticipantsCount > 0) {
             (paidParticipantsCount.toFloat() / totalParticipantsCount.toFloat()).coerceIn(0f, 1f)
@@ -133,96 +138,167 @@ fun SplitBillSummaryCard(
             0f
         }
     }
+    val allSettled = totalParticipantsCount > 0 && totalPendingAmount <= 0.004 && paidParticipantsCount == totalParticipantsCount
+    val animatedPending = rememberAnimatedCurrencyAmount(totalPendingAmount)
+    val heroStyle = MaterialTheme.typography.displaySmall.copy(
+        fontFamily = GoogleSansFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.8).sp
+    ).tabular()
 
-    ShiftlyFolderSectionCard(
-        label = "Pending",
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shiftlyLightCardElevation(cardShape)
+            .clip(cardShape)
+            .background(colors.card, cardShape)
+            .border(0.5.dp, colors.divider, cardShape)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                text = if (balancesHidden) {
-                    maskedText
-                } else {
-                    formatHomeCurrency(cleanSymbol, totalPendingAmount)
-                },
-                style = MaterialTheme.typography.displaySmall.copy(
+                text = "Your pending share",
+                style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 32.sp
-                ).tabular(),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.5.sp
+                ),
+                color = colors.textSecondary
             )
 
-            if (totalPendingAmount > 0.0) {
-                ShiftlyProgressBar(
-                    progress = paidFraction,
-                    color = colors.mintBright,
-                    trackColor = colors.progressTrack,
-                    height = 5.dp
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(
+                        color = if (allSettled) colors.mintContainer else colors.inputSurface,
+                        shape = CircleShape
+                    )
+                    .border(
+                        width = 0.5.dp,
+                        color = if (allSettled) colors.mintTextOnSurface.copy(alpha = 0.25f) else colors.divider,
+                        shape = CircleShape
+                    )
+                    .padding(horizontal = 9.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = when {
+                        totalParticipantsCount == 0 -> "No splits"
+                        allSettled -> "All settled"
+                        else -> "$paidParticipantsCount/$totalParticipantsCount paid"
+                    },
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp
+                    ).tabular(),
+                    color = if (allSettled) colors.mintTextOnSurface else colors.textSecondary
                 )
             }
+        }
 
-            if (myPendingShares.isNotEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(ShiftlyShapes.Control)
-                        .background(colors.sheetSurface)
-                ) {
-                    myPendingShares.forEachIndexed { idx, entry ->
-                        val dateLabel = remember(entry.bill.dateEpochDay, dayFormatter) {
-                            LocalDate.ofEpochDay(entry.bill.dateEpochDay).format(dayFormatter)
+        ShiftlyPrivacyContent(hidden = balancesHidden) { hidden ->
+            if (hidden) {
+                Text(
+                    text = maskedText,
+                    style = heroStyle,
+                    color = colors.textMuted
+                )
+            } else {
+                val amountColor = if (totalPendingAmount > 0.004) colors.coralTextOnSurface else colors.textPrimary
+                Text(
+                    text = buildHeroCurrencyAnnotatedString(
+                        formattedAmount = formatHomeCurrency(cleanSymbol, animatedPending),
+                        style = heroStyle,
+                        decimalColor = if (totalPendingAmount > 0.004) colors.coralTextOnSurface.copy(alpha = 0.62f) else colors.textMuted
+                    ),
+                    style = heroStyle,
+                    color = amountColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        if (totalParticipantsCount > 0) {
+            ShiftlyProgressBar(
+                progress = paidFraction,
+                color = if (allSettled) colors.mintBright else colors.azurePrimary,
+                trackColor = colors.progressTrack,
+                height = 6.dp
+            )
+        }
+
+        if (myPendingShares.isNotEmpty()) {
+            val innerShape = RoundedCornerShape(16.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(innerShape)
+                    .background(colors.inputSurface, innerShape)
+                    .border(0.5.dp, colors.divider, innerShape)
+            ) {
+                myPendingShares.forEachIndexed { idx, entry ->
+                    val dateLabel = remember(entry.bill.dateEpochDay, dayFormatter) {
+                        LocalDate.ofEpochDay(entry.bill.dateEpochDay).format(dayFormatter)
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 52.dp)
+                            .then(
+                                if (onPayShare != null) {
+                                    Modifier.shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        onPayShare(entry.bill, entry.participant)
+                                    }
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .padding(horizontal = 13.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = entry.bill.title,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp
+                                ),
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = dateLabel,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 11.5.sp
+                                ).tabular(),
+                                color = colors.textMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 50.dp)
-                                .then(
-                                    if (onPayShare != null) {
-                                        Modifier.shiftlyPressClickable(role = Role.Button) {
-                                            haptics.lightTick()
-                                            onPayShare(entry.bill, entry.participant)
-                                        }
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = entry.bill.title,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 14.sp
-                                    ),
-                                    color = colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = dateLabel,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 11.5.sp
-                                    ).tabular(),
-                                    color = colors.textMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
                             Text(
                                 text = if (balancesHidden) {
                                     maskedText
@@ -234,22 +310,42 @@ fun SplitBillSummaryCard(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp
                                 ).tabular(),
-                                color = colors.coralTextOnSurface,
+                                color = if (balancesHidden) colors.textMuted else colors.coralTextOnSurface,
                                 maxLines = 1
                             )
+                            if (onPayShare != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(colors.azureContainer, CircleShape)
+                                        .border(0.5.dp, colors.azureAccent.copy(alpha = 0.3f), CircleShape)
+                                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = "Pay",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 11.sp
+                                        ),
+                                        color = colors.azureAccent
+                                    )
+                                }
+                            }
                         }
-                        if (idx < myPendingShares.lastIndex) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp)
-                                    .height(1.dp)
-                                    .background(colors.divider)
-                            )
-                        }
+                    }
+                    if (idx < myPendingShares.lastIndex) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 13.dp)
+                                .height(0.5.dp)
+                                .background(colors.divider)
+                        )
                     }
                 }
             }
+        }
     }
 }
 
@@ -268,7 +364,7 @@ fun formatSplitBillShareText(
                 p.personLabel
             }
             val status = if (p.hasPaid) "Paid" else "Unpaid"
-            appendLine("× $name: ${formatHomeCurrency(cleanSymbol, p.amountOwed)} ($status)")
+            appendLine("- $name: ${formatHomeCurrency(cleanSymbol, p.amountOwed)} ($status)")
         }
     }.trim()
 }
@@ -1029,30 +1125,79 @@ fun SplitBillEmptyCard(
     onAddSplit: (() -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val cardShape = RoundedCornerShape(22.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shiftlyCard(ShiftlyShapes.Card)
-            .padding(vertical = 28.dp, horizontal = 20.dp),
+            .shiftlyLightCardElevation(cardShape)
+            .clip(cardShape)
+            .background(colors.card, cardShape)
+            .border(0.5.dp, colors.divider, cardShape)
+            .padding(vertical = 32.dp, horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Icon(
-            imageVector = PhosphorIcons.ReceiptLong,
-            contentDescription = null,
-            tint = colors.textMuted,
-            modifier = Modifier.size(24.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(54.dp)
+                .clip(CircleShape)
+                .background(colors.inputSurface, CircleShape)
+                .border(0.5.dp, colors.divider, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = PhosphorIcons.CallSplit,
+                contentDescription = null,
+                tint = colors.textMuted,
+                modifier = Modifier.size(24.dp)
+            )
+        }
         Text(
-            text = "No split bills this month",
-            style = MaterialTheme.typography.titleSmall.copy(
+            text = "No split bills yet",
+            style = MaterialTheme.typography.titleMedium.copy(
                 fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp
             ),
             color = colors.textPrimary,
             textAlign = TextAlign.Center
         )
+        Text(
+            text = "Split group dinners, trips, or shared bills and track who has paid",
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontSize = 13.sp,
+                lineHeight = 18.sp
+            ),
+            color = colors.textMuted,
+            textAlign = TextAlign.Center
+        )
+        if (onAddSplit != null) {
+            Spacer(modifier = Modifier.height(2.dp))
+            Box(
+                modifier = Modifier
+                    .height(40.dp)
+                    .clip(CircleShape)
+                    .background(brush = colors.accentBrush(), shape = CircleShape)
+                    .shiftlyPressClickable(role = Role.Button) {
+                        haptics.lightTick()
+                        onAddSplit()
+                    }
+                    .padding(horizontal = 18.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Split bill",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    ),
+                    color = colors.onAccent
+                )
+            }
+        }
     }
 }
 
@@ -1071,10 +1216,10 @@ fun SplitBillLogItemCard(
     val locale = LocalConfiguration.current.locales[0]
     val billDayLabel = remember(item.bill.dateEpochDay, locale) {
         LocalDate.ofEpochDay(item.bill.dateEpochDay)
-            .format(DateTimeFormatter.ofPattern("EEEE, MMM d", locale))
+            .format(DateTimeFormatter.ofPattern("EEE, MMM d", locale))
     }
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
-    val maskedText = "$cleanSymbol ××××"
+    val maskedText = "$cleanSymbol ••••"
     val bill = item.bill
     val participants = item.participants
     val summary = remember(participants) {
@@ -1087,115 +1232,167 @@ fun SplitBillLogItemCard(
     }
     val paidCount = summary.paidCount
     val allPaid = summary.allPaid
+    val cardShape = RoundedCornerShape(22.dp)
+    val badgeAccent = if (allPaid) colors.mintBright else colors.azureAccent
 
     var editingParticipantName by remember { mutableStateOf<SplitParticipantEntity?>(null) }
 
-    // Outer transaction card box
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shiftlyCard(shape = ShiftlyShapes.Card)
+            .shiftlyLightCardElevation(cardShape)
+            .clip(cardShape)
+            .background(colors.card, cardShape)
+            .border(0.5.dp, colors.divider, cardShape)
             .animateContentSize(
                 com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(
-                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                    rememberReduceMotionEnabled()
                 )
             )
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Header row: Bill label + paid badge + specific day below + share/delete icons
+        // Header row: circular badge + title/date + status pill + circular tonal actions
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
+            Row(
                 modifier = Modifier
                     .weight(1f)
                     .padding(end = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(badgeAccent.copy(alpha = 0.14f), CircleShape),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = bill.title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp
-                        ),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    Text(
-                        text = if (allPaid) "Paid" else "$paidCount/${summary.trackedCount} paid",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp
-                        ).tabular(),
-                        color = if (allPaid) colors.mintTextOnSurface else colors.azureAccent,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(if (allPaid) colors.mintContainer else colors.azureContainer)
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    Icon(
+                        imageVector = if (allPaid) PhosphorIcons.CheckCircle else PhosphorIcons.CallSplit,
+                        contentDescription = null,
+                        tint = badgeAccent,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
-                Text(
-                    text = billDayLabel,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = colors.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Text(
+                            text = bill.title,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 15.5.sp
+                            ),
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (allPaid) colors.mintContainer else colors.azureContainer, CircleShape)
+                                .border(
+                                    width = 0.5.dp,
+                                    color = (if (allPaid) colors.mintTextOnSurface else colors.azureAccent).copy(alpha = 0.25f),
+                                    shape = CircleShape
+                                )
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = if (allPaid) "Paid" else "$paidCount/${summary.trackedCount}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 10.5.sp
+                                ).tabular(),
+                                color = if (allPaid) colors.mintTextOnSurface else colors.azureAccent
+                            )
+                        }
+                    }
+                    Text(
+                        text = billDayLabel,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = colors.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onShareBill(item)
-                    },
-                    modifier = Modifier.size(44.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape)
+                        .shiftlyPressClickable(role = Role.Button) {
+                            haptics.lightTick()
+                            onShareBill(item)
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = PhosphorIcons.Copy,
                         contentDescription = "Share ${bill.title} breakdown",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(19.dp)
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(15.dp)
                     )
                 }
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDeleteBill(bill)
-                    },
-                    modifier = Modifier.size(44.dp)
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape)
+                        .shiftlyPressClickable(role = Role.Button) {
+                            haptics.lightTick()
+                            onDeleteBill(bill)
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = PhosphorIcons.DeleteOutline,
                         contentDescription = "Delete ${bill.title}",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
+                        tint = colors.textMuted,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
         }
 
-        // Per-person (or Total for custom splits) value centered in the middle
+        // Open-canvas centered share amount with muted decimals
         val isCustomSplit = remember(participants) {
             val minAmt = participants.minOfOrNull { it.amountOwed } ?: 0.0
             val maxAmt = participants.maxOfOrNull { it.amountOwed } ?: 0.0
             (maxAmt - minAmt) > 0.02
         }
+        val shareHeroStyle = MaterialTheme.typography.headlineSmall.copy(
+            fontFamily = GoogleSansFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 26.sp,
+            letterSpacing = (-0.5).sp
+        ).tabular()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1203,44 +1400,54 @@ fun SplitBillLogItemCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
+            if (balancesHidden) {
+                Text(
+                    text = maskedText,
+                    style = shareHeroStyle,
+                    color = colors.textMuted,
+                    maxLines = 1
+                )
+            } else {
+                Text(
+                    text = buildHeroCurrencyAnnotatedString(
+                        formattedAmount = formatHomeCurrency(
+                            cleanSymbol,
+                            if (isCustomSplit) bill.totalAmount else bill.perPersonAmount
+                        ),
+                        style = shareHeroStyle,
+                        decimalColor = colors.textMuted
+                    ),
+                    style = shareHeroStyle,
+                    color = colors.textPrimary,
+                    maxLines = 1
+                )
+            }
             Text(
-                text = if (balancesHidden) {
-                    maskedText
+                text = if (isCustomSplit) {
+                    "custom split · ${participants.size} people"
                 } else {
-                    formatHomeCurrency(
-                        cleanSymbol,
-                        if (isCustomSplit) bill.totalAmount else bill.perPersonAmount
-                    )
+                    val totalText = if (balancesHidden) maskedText else formatHomeCurrency(cleanSymbol, bill.totalAmount)
+                    "per person · Total $totalText"
                 },
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp
-                ).tabular(),
-                color = colors.textPrimary,
-                maxLines = 1
-            )
-            Text(
-                text = if (isCustomSplit) "custom split · ${participants.size} people" else "per person",
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ),
+                    fontSize = 11.5.sp
+                ).tabular(),
                 color = colors.textMuted
             )
         }
 
-        // Unified person list card (no dividers, no icon boxes)
+        // Hairline-framed participant list
+        val innerShape = RoundedCornerShape(16.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(ShiftlyShapes.Control)
-                .background(colors.sheetSurface)
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+                .clip(innerShape)
+                .background(colors.inputSurface, innerShape)
+                .border(0.5.dp, colors.divider, innerShape)
         ) {
-            participants.forEach { participant ->
+            participants.forEachIndexed { idx, participant ->
                 SplitParticipantRow(
                     participant = participant,
                     currencySymbol = cleanSymbol,
@@ -1255,6 +1462,15 @@ fun SplitBillLogItemCard(
                         onToggleParticipantPaid(participant)
                     }
                 )
+                if (idx < participants.lastIndex) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 54.dp, end = 14.dp)
+                            .height(0.5.dp)
+                            .background(colors.divider)
+                    )
+                }
             }
         }
     }
@@ -1292,9 +1508,13 @@ private fun SplitParticipantRow(
     } else {
         participant.personLabel
     }
+    val initialChar = remember(participant.personLabel) {
+        participant.personLabel.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+    }
 
-    val statusColor = if (participant.hasPaid) colors.mintTextOnSurface else colors.coralTextOnSurface
-    val statusBg = if (participant.hasPaid) colors.mintContainer else colors.coralContainer
+    val amountColor = if (participant.hasPaid) colors.mintTextOnSurface else colors.textSecondary
+    val avatarBg = if (participant.hasPaid) colors.mintContainer else colors.card
+    val avatarFg = if (participant.hasPaid) colors.mintTextOnSurface else colors.textSecondary
 
     // Firework burst animation when transitioning from unpaid -> paid
     var previousPaid by remember(participant.id) { mutableStateOf(participant.hasPaid) }
@@ -1331,50 +1551,74 @@ private fun SplitParticipantRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 52.dp)
-            .padding(vertical = 4.dp),
+            .defaultMinSize(minHeight = 54.dp)
+            .padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Tappable person name & price (red when unpaid, green when paid, no icon box)
-        Column(
+        Row(
             modifier = Modifier
                 .weight(1f)
-                .clip(ShiftlyShapes.Chip)
+                .clip(RoundedCornerShape(12.dp))
                 .clickable(
                     role = Role.Button,
                     onClickLabel = "Edit $displayLabel name",
                     onClick = onEditName
                 )
-                .padding(horizontal = 4.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+                .padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = displayLabel,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                ),
-                color = statusColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = if (balancesHidden) maskedText else formatHomeCurrency(currencySymbol, participant.amountOwed),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ).tabular(),
-                color = statusColor.copy(alpha = 0.85f)
-            )
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(avatarBg, CircleShape)
+                    .border(
+                        width = 0.5.dp,
+                        color = if (participant.hasPaid) colors.mintTextOnSurface.copy(alpha = 0.25f) else colors.divider,
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = initialChar,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.5.sp
+                    ),
+                    color = avatarFg
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = displayLabel,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.5.sp
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (balancesHidden) maskedText else formatHomeCurrency(currencySymbol, participant.amountOwed),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = if (balancesHidden) colors.textMuted else amountColor
+                )
+            }
         }
 
-        // Icon-only status toggle (check for paid, X for unpaid) with mini firework burst
+        // Clean circular status toggle with mini firework burst
         Box(
             modifier = Modifier
-                .size(48.dp)
+                .size(44.dp)
                 .clickable(
                     role = Role.Button,
                     onClickLabel = if (participant.hasPaid) "Mark $displayLabel unpaid" else "Mark $displayLabel paid",
@@ -1384,12 +1628,12 @@ private fun SplitParticipantRow(
         ) {
             val progress = burstProgress.value
             if (progress > 0f && progress < 1f) {
-                Canvas(modifier = Modifier.size(48.dp)) {
+                Canvas(modifier = Modifier.size(44.dp)) {
                     val center = Offset(size.width / 2f, size.height / 2f)
                     val sparkCount = 10
                     val alpha = (1f - progress).coerceIn(0f, 1f)
-                    val innerRadius = (13.dp.toPx()) + (progress * 7.dp.toPx())
-                    val outerRadius = (16.dp.toPx()) + (progress * 11.dp.toPx())
+                    val innerRadius = (12.dp.toPx()) + (progress * 7.dp.toPx())
+                    val outerRadius = (15.dp.toPx()) + (progress * 11.dp.toPx())
                     for (i in 0 until sparkCount) {
                         val angleRad = (i * (360.0 / sparkCount) - 90.0) * PI / 180.0
                         val cosA = cos(angleRad).toFloat()
@@ -1415,20 +1659,30 @@ private fun SplitParticipantRow(
 
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(32.dp)
                     .graphicsLayer {
                         scaleX = checkScale.value
                         scaleY = checkScale.value
                     }
                     .clip(CircleShape)
-                    .background(statusBg),
+                    .background(
+                        color = if (participant.hasPaid) colors.mintBright else colors.card,
+                        shape = CircleShape
+                    )
+                    .then(
+                        if (!participant.hasPaid) {
+                            Modifier.border(0.75.dp, colors.divider, CircleShape)
+                        } else {
+                            Modifier
+                        }
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = if (participant.hasPaid) PhosphorIcons.Check else PhosphorIcons.Close,
                     contentDescription = if (participant.hasPaid) "Paid" else "Unpaid",
-                    tint = colors.iconNeutral,
-                    modifier = Modifier.size(18.dp)
+                    tint = if (participant.hasPaid) colors.onAccent else colors.coralTextOnSurface,
+                    modifier = Modifier.size(15.dp)
                 )
             }
         }
