@@ -1802,35 +1802,15 @@ private fun BankBrandPickerSheet(
         scrollable = false,
         verticalSpacing = 12.dp
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 36.dp)
-        ) {
-            Text(
-                text = "Select bank",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 19.sp
-                ),
-                color = colors.textPrimary,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .semantics { heading() }
-            )
-            com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.CenterEnd)
-            )
-        }
+        com.example.shiftly.ui.components.ShiftlySheetHeader(title = "Select bank")
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 46.dp)
-                .clip(ShiftlyShapes.Control)
-                .background(colors.inputSurface, ShiftlyShapes.Control)
+                .clip(CircleShape)
+                .background(colors.inputSurface, CircleShape)
+                .border(0.5.dp, colors.divider, CircleShape)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -2257,28 +2237,7 @@ internal fun CardVaultPinSheet(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 44.dp)
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .semantics { heading() }
-                )
-                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
-            }
+            com.example.shiftly.ui.components.ShiftlySheetHeader(title = title)
 
             val pinShakeX = remember { androidx.compose.animation.core.Animatable(0f) }
             LaunchedEffect(errorText) {

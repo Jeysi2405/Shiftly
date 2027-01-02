@@ -1038,44 +1038,13 @@ internal fun QuickAddWalletPickerSheet(
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = SmokedSheetTopShape,
-        dragHandle = null
+        scrollable = false,
+        verticalSpacing = 14.dp
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Drag handle
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(colors.dragHandle)
-                    )
-                }
-
-                // Header
-                ShiftlySheetHeader(title = title, onClose = onDismiss)
+        ShiftlySheetHeader(title = title)
 
                 Box(
                     modifier = Modifier
@@ -1276,8 +1245,6 @@ internal fun QuickAddWalletPickerSheet(
                         color = colors.azureAccent
                     )
                 }
-            }
-        }
     }
 }
 

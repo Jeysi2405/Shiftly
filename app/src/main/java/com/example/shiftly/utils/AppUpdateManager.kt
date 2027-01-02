@@ -126,8 +126,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.35.1",
+            versionName = "4.37.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned all bottom sheets across the app with a subtle top edge highlight, refined drag handles, and unified headers",
+                "Upgraded sheet inputs, selector boxes, and grouped cards with crisp hairline borders and focus-reactive accents",
+                "Replaced bright segmented toggles with calm monochrome capsule switchers so primary blue stays focused on main actions",
+                "Redesigned option pickers, month and year pickers, category pickers, and loan due-day grids with softer selection states and circular badges",
+                "Modernized wallet, cash on hand, transfer, loan payment, shift detail, feedback, notifications, recurring bill, and IOU bottom sheets"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.35.1",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Redesigned the Activity screen with a clean net flow summary card showing earned and spent totals",
                 "Replaced the filter chips and search box with a sleek pill search bar and monochrome segmented filter tabs",

@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -73,7 +75,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
+import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
@@ -334,174 +338,109 @@ fun FeedbackBottomSheet(
 
     val canSend = detailsInput.isNotBlank()
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = null,
-        shape = SmokedSheetTopShape
+        verticalSpacing = 14.dp
     ) {
-        Box(
+        ShiftlySheetHeader(title = "Send feedback")
+
+        ShiftlySlidingSegmentedControl(
+            options = FEEDBACK_TYPE_OPTIONS,
+            selectedOption = selectedType,
+            labelProvider = { it },
+            onSelect = { selectedType = it },
+            height = 44.dp,
+            withOutline = false,
+            fontSize = 13.sp,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        FeedbackInsetTextField(
+            label = "Subject",
+            value = subjectInput,
+            onValueChange = { subjectInput = it },
+            placeholder = "Short summary (e.g., Feature idea or bug)",
+            singleLine = true,
+            capitalization = KeyboardCapitalization.Sentences
+        )
+
+        FeedbackInsetTextField(
+            label = "Name (optional)",
+            value = nameInput,
+            onValueChange = { nameInput = it },
+            placeholder = "e.g., Juan",
+            singleLine = true,
+            capitalization = KeyboardCapitalization.Words
+        )
+
+        FeedbackInsetTextField(
+            label = "Details",
+            value = detailsInput,
+            onValueChange = { detailsInput = it },
+            placeholder = "Describe your suggestion or the steps to reproduce the bug...",
+            singleLine = false,
+            minHeight = 110.dp,
+            capitalization = KeyboardCapitalization.Sentences
+        )
+
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
+                .defaultMinSize(minHeight = 54.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(colors.inputSurface, RoundedCornerShape(16.dp))
+                .border(0.5.dp, colors.divider, RoundedCornerShape(16.dp))
+                .shiftlyPressClickable(role = Role.Switch) {
+                    haptics.lightTick()
+                    includeDeviceInfo = !includeDeviceInfo
+                }
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .weight(1f)
+                    .padding(end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                // Drag handle
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(colors.dragHandle)
-                    )
-                }
-
-                // Header
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                ) {
-                    Text(
-                        text = "Send feedback",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            lineHeight = 26.sp
-                        ),
-                        color = colors.textPrimary,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(horizontal = 44.dp)
-                            .semantics { heading() }
-                    )
-                    com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.align(Alignment.CenterEnd)
-                    )
-                }
-
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    // Silky sliding segmented toggle matching app-wide controls
-                    ShiftlySlidingSegmentedControl(
-                        options = FEEDBACK_TYPE_OPTIONS,
-                        selectedOption = selectedType,
-                        labelProvider = { it },
-                        onSelect = { selectedType = it },
-                        height = 46.dp,
-                        withOutline = false,
-                        fontSize = 13.sp,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                FeedbackInsetTextField(
-                    label = "Subject",
-                    value = subjectInput,
-                    onValueChange = { subjectInput = it },
-                    placeholder = "Short summary (e.g., Feature idea or bug)",
-                    singleLine = true,
-                    capitalization = KeyboardCapitalization.Sentences
-                )
-
-                FeedbackInsetTextField(
-                    label = "Name (optional)",
-                    value = nameInput,
-                    onValueChange = { nameInput = it },
-                    placeholder = "e.g., Juan",
-                    singleLine = true,
-                    capitalization = KeyboardCapitalization.Words
-                )
-
-                FeedbackInsetTextField(
-                    label = "Details",
-                    value = detailsInput,
-                    onValueChange = { detailsInput = it },
-                    placeholder = "Describe your suggestion or the steps to reproduce the bug...",
-                    singleLine = false,
-                    minHeight = 110.dp,
-                    capitalization = KeyboardCapitalization.Sentences
-                )
-
-                // Flat borderless toggle card
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 56.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(colors.inputSurface, RoundedCornerShape(18.dp))
-                        .shiftlyPressClickable(role = Role.Switch) {
-                            haptics.lightTick()
-                            includeDeviceInfo = !includeDeviceInfo
-                        }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = "Include app & device info",
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = colors.textPrimary
-                        )
-                    }
-                    ShiftlyIosSwitch(
-                        checked = includeDeviceInfo,
-                        onCheckedChange = {
-                            haptics.lightTick()
-                            includeDeviceInfo = it
-                        }
-                    )
-                }
-
-                ShiftlyBlueSaveButton(
-                    text = "Send feedback",
-                    enabled = canSend,
-                    onClick = {
-                        if (canSend) {
-                            haptics.lightTick()
-                            onSendFeedback(
-                                selectedType,
-                                subjectInput.trim(),
-                                nameInput.trim(),
-                                detailsInput.trim(),
-                                includeDeviceInfo
-                            )
-                        }
-                    },
-                    modifier = Modifier.padding(top = 2.dp)
+                Text(
+                    text = "Include app & device info",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.5.sp
+                    ),
+                    color = colors.textPrimary
                 )
             }
+            ShiftlyIosSwitch(
+                checked = includeDeviceInfo,
+                onCheckedChange = {
+                    haptics.lightTick()
+                    includeDeviceInfo = it
+                }
+            )
         }
+
+        ShiftlyBlueSaveButton(
+            text = "Send feedback",
+            enabled = canSend,
+            onClick = {
+                if (canSend) {
+                    haptics.lightTick()
+                    onSendFeedback(
+                        selectedType,
+                        subjectInput.trim(),
+                        nameInput.trim(),
+                        detailsInput.trim(),
+                        includeDeviceInfo
+                    )
+                }
+            },
+            modifier = Modifier.padding(top = 2.dp)
+        )
     }
 }
 
@@ -516,6 +455,8 @@ private fun FeedbackInsetTextField(
     capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences
 ) {
     val colors = ShiftlyColors.current
+    var isFocused by remember { mutableStateOf(false) }
+    val fieldShape = RoundedCornerShape(16.dp)
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -524,18 +465,24 @@ private fun FeedbackInsetTextField(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
                 fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.5.sp
             ),
-            color = colors.textSecondary
+            color = if (isFocused) colors.azureAccent else colors.textSecondary,
+            modifier = Modifier.padding(horizontal = 2.dp)
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = minHeight)
-                .clip(RoundedCornerShape(18.dp))
-                .background(colors.inputSurface, RoundedCornerShape(18.dp))
-                .shiftlyCardDepthOutline(RoundedCornerShape(18.dp), ShiftlyOutlineVariant.INPUT)
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .clip(fieldShape)
+                .background(colors.inputSurface, fieldShape)
+                .border(
+                    width = if (isFocused) 1.dp else 0.5.dp,
+                    color = if (isFocused) colors.azureAccent.copy(alpha = 0.65f) else colors.divider,
+                    shape = fieldShape
+                )
+                .padding(horizontal = 14.dp, vertical = 13.dp)
         ) {
             if (value.isEmpty()) {
                 Text(
@@ -563,6 +510,7 @@ private fun FeedbackInsetTextField(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .onFocusChanged { isFocused = it.isFocused }
                     .let { mod ->
                         if (!singleLine) mod.heightIn(min = (minHeight - 28.dp).coerceAtLeast(68.dp)) else mod
                     }

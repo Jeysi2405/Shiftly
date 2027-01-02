@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -122,6 +123,7 @@ import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlyProgressBar
+import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
@@ -1178,108 +1180,64 @@ internal fun LoanDueDayPickerDialog(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val cellShape = RoundedCornerShape(14.dp)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = null,
-        shape = SmokedSheetTopShape
+        scrollable = false,
+        verticalSpacing = 14.dp
     ) {
-        Box(
+        ShiftlySheetHeader(title = "Due day of month")
+
+        val rows = (1..31).toList().chunked(7)
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.inputSurface, RoundedCornerShape(20.dp))
+                .border(0.5.dp, colors.divider, RoundedCornerShape(20.dp))
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Drag handle
-                Box(
+            rows.forEach { week ->
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(colors.dragHandle)
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                ) {
-                    Text(
-                        text = "Due day of month",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp
-                        ),
-                        color = colors.textPrimary,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(horizontal = 44.dp)
-                            .semantics { heading() }
-                    )
-                    com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.align(Alignment.CenterEnd)
-                    )
-                }
-
-                val rows = (1..31).toList().chunked(7)
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    rows.forEach { week ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    week.forEach { day ->
+                        val isSelected = day == selectedDay
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .clip(cellShape)
+                                .then(
+                                    if (isSelected) {
+                                        Modifier.background(brush = colors.accentBrush(), shape = cellShape)
+                                    } else {
+                                        Modifier.background(Color.Transparent, cellShape)
+                                    }
+                                )
+                                .shiftlyPressClickable(role = Role.RadioButton) {
+                                    haptics.lightTick()
+                                    onSelectDay(day)
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
-                            week.forEach { day ->
-                                val isSelected = day == selectedDay
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .background(
-                                            if (isSelected) colors.azurePrimary else colors.inputSurface
-                                        )
-                                        .shiftlyPressClickable(role = Role.RadioButton) {
-                                            haptics.lightTick()
-                                            onSelectDay(day)
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = day.toString(),
-                                        style = MaterialTheme.typography.labelLarge.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 14.sp
-                                        ).tabular(),
-                                        color = if (isSelected) colors.onAccent else colors.textPrimary
-                                    )
-                                }
-                            }
-                            repeat(7 - week.size) {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
+                            Text(
+                                text = day.toString(),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 14.sp
+                                ).tabular(),
+                                color = if (isSelected) colors.onAccent else colors.textPrimary
+                            )
                         }
+                    }
+                    repeat(7 - week.size) {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }

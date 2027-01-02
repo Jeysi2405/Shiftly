@@ -9,6 +9,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
@@ -92,8 +93,10 @@ import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.ReceiptStorageHelper
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyFormTextField
+import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlyPrivacyContent
+import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
@@ -939,52 +942,41 @@ fun AddExpenseSheetContent(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(width = 36.dp, height = 4.dp)
+                        .size(width = 38.dp, height = 4.dp)
                         .clip(CircleShape)
-                        .background(colors.dragHandle.copy(alpha = colors.dragHandle.alpha * dragHandleAlpha))
+                        .background(colors.dragHandle.copy(alpha = 0.72f * dragHandleAlpha))
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-            ) {
-                Text(
-                    text = if (isEditing) "Edit expense" else "Add expense",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .semantics { heading() }
-                )
-                if (isEditing && onDelete != null) {
-                    IconButton(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onDelete()
-                        },
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .size(44.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.Delete,
-                            contentDescription = "Delete expense",
-                            tint = colors.coralTextOnSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
+            ShiftlySheetHeader(
+                title = if (isEditing) "Edit expense" else "Add expense",
+                onClose = onDismiss,
+                leadingContent = if (isEditing && onDelete != null) {
+                    {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(colors.coralContainer, CircleShape)
+                                .border(0.5.dp, colors.coralTextOnSurface.copy(alpha = 0.2f), CircleShape)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onDelete()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.DeleteOutline,
+                                contentDescription = "Delete expense",
+                                tint = colors.coralTextOnSurface,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
+                } else {
+                    null
                 }
-                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
-            }
+            )
         }
 
         Column(
@@ -1403,209 +1395,182 @@ fun CategoryPromptSheet(
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var newCategoryInput by remember { mutableStateOf("") }
+    val tileShape = RoundedCornerShape(16.dp)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = SmokedSheetTopShape,
-        dragHandle = null
+        verticalSpacing = 14.dp
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
+        ShiftlySheetHeader(title = "Category")
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Drag handle
-                Box(
+            categoryOptions.chunked(2).forEach { rowItems ->
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(colors.dragHandle)
-                    )
-                }
+                    rowItems.forEach { category ->
+                        val isSelected = category.equals(selectedCategory, ignoreCase = true)
+                        val displayLabel = categoryDisplayLabel(category)
+                        val accent = when (category.trim().lowercase()) {
+                            "food" -> colors.iosOrange
+                            "transport" -> colors.azureAccent
+                            "bills" -> colors.nightDiffPurple
+                            "savings" -> colors.mintBright
+                            "other" -> colors.textSecondary
+                            else -> colors.azureAccent
+                        }
 
-                // Header
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                ) {
-                    Text(
-                        text = "Select category",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            lineHeight = 26.sp
-                        ),
-                        color = colors.textPrimary,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(horizontal = 44.dp)
-                            .semantics { heading() }
-                    )
-                    com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.align(Alignment.CenterEnd)
-                    )
-                }
-
-                // Compact 2-column grid of flat borderless tiles
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    categoryOptions.chunked(2).forEach { rowItems ->
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
+                                .clip(tileShape)
+                                .background(
+                                    color = if (isSelected) colors.azureContainer.copy(alpha = 0.72f) else colors.inputSurface,
+                                    shape = tileShape
+                                )
+                                .border(
+                                    width = if (isSelected) 1.dp else 0.5.dp,
+                                    color = if (isSelected) colors.azureAccent.copy(alpha = 0.4f) else colors.divider,
+                                    shape = tileShape
+                                )
+                                .shiftlyPressClickable(role = Role.RadioButton) {
+                                    haptics.lightTick()
+                                    onSelectCategory(category)
+                                    onDismiss()
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                                .semantics(mergeDescendants = true) {
+                                    selected = isSelected
+                                    contentDescription = displayLabel
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            rowItems.forEach { category ->
-                                val isSelected = category.equals(selectedCategory, ignoreCase = true)
-                                val displayLabel = categoryDisplayLabel(category)
-
-                                Row(
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        color = if (isSelected) accent else accent.copy(alpha = 0.14f),
+                                        shape = CircleShape
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = categoryMaterialIcon(category),
+                                    contentDescription = null,
+                                    tint = if (isSelected) colors.onAccent else accent,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            Text(
+                                text = displayLabel,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    fontSize = 13.5.sp
+                                ),
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            val isCustom = !com.example.shiftly.utils.ExpenseCategoryCatalog.isDefaultCategory(category)
+                            if (isSelected) {
+                                Box(
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .background(
-                                            color = if (isSelected) colors.azurePrimary else colors.inputSurface,
-                                            shape = RoundedCornerShape(18.dp)
-                                        )
-                                        .shiftlyPressClickable(role = Role.RadioButton) {
-                                            haptics.lightTick()
-                                            onSelectCategory(category)
-                                            onDismiss()
-                                        }
-                                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                                        .semantics(mergeDescendants = true) {
-                                            selected = isSelected
-                                            contentDescription = displayLabel
-                                        },
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        .size(20.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.azurePrimary, CircleShape),
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = categoryMaterialIcon(category),
-                                        contentDescription = null,
-                                        tint = if (isSelected) colors.onAccent else if (colors.isDark) PureWhite else colors.textPrimary,
-                                        modifier = Modifier.size(18.dp)
+                                        imageVector = PhosphorIcons.Check,
+                                        contentDescription = "Selected",
+                                        tint = colors.onAccent,
+                                        modifier = Modifier.size(12.dp)
                                     )
-                                    Text(
-                                        text = displayLabel,
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 14.sp
-                                        ),
-                                        color = if (isSelected) colors.onAccent else colors.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    val isCustom = !com.example.shiftly.utils.ExpenseCategoryCatalog.isDefaultCategory(category)
-                                    if (isSelected) {
-                                        Icon(
-                                            imageVector = PhosphorIcons.Check,
-                                            contentDescription = "Selected",
-                                            tint = colors.onAccent,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    } else if (isCustom && onDeleteCustomCategory != null) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(26.dp)
-                                                .clip(CircleShape)
-                                                .shiftlyPressClickable(role = Role.Button) {
-                                                    haptics.lightTick()
-                                                    onDeleteCustomCategory(category)
-                                                },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = PhosphorIcons.Close,
-                                                contentDescription = "Remove $displayLabel",
-                                                tint = colors.textMuted,
-                                                modifier = Modifier.size(14.dp)
-                                            )
-                                        }
-                                    }
                                 }
-                            }
-                            if (rowItems.size == 1) {
-                                Spacer(modifier = Modifier.weight(1f))
+                            } else if (isCustom && onDeleteCustomCategory != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .shiftlyPressClickable(role = Role.Button) {
+                                            haptics.lightTick()
+                                            onDeleteCustomCategory(category)
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.Close,
+                                        contentDescription = "Remove $displayLabel",
+                                        tint = colors.textMuted,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
                             }
                         }
                     }
+                    if (rowItems.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
 
-                    if (onAddCustomCategory != null) {
-                        val cleanNew = newCategoryInput.trim().replace(Regex("\\s+"), " ").take(24)
-                        val canAdd = cleanNew.isNotEmpty() &&
-                            categoryOptions.none { it.equals(cleanNew, ignoreCase = true) }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            ShiftlyFormTextField(
-                                label = "New category",
-                                value = newCategoryInput,
-                                onValueChange = { if (it.length <= 24) newCategoryInput = it },
-                                placeholder = "e.g. Coffee, Groceries",
-                                capitalization = KeyboardCapitalization.Words,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Button(
-                                onClick = {
-                                    if (canAdd) {
-                                        haptics.lightTick()
-                                        onAddCustomCategory(cleanNew)
-                                        newCategoryInput = ""
-                                        onDismiss()
-                                    }
-                                },
-                                enabled = canAdd,
-                                shape = ShiftlyShapes.Control,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.azurePrimary,
-                                    contentColor = colors.onAccent,
-                                    disabledContainerColor = colors.inputSurface,
-                                    disabledContentColor = colors.disabledContent
-                                ),
-                                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-                                modifier = Modifier
-                                    .padding(top = 20.dp)
-                                    .height(50.dp)
-                            ) {
-                                Text(
-                                    text = "Add",
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 14.sp
-                                    )
-                                )
+            if (onAddCustomCategory != null) {
+                val cleanNew = newCategoryInput.trim().replace(Regex("\\s+"), " ").take(24)
+                val canAdd = cleanNew.isNotEmpty() &&
+                    categoryOptions.none { it.equals(cleanNew, ignoreCase = true) }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    ShiftlyFormTextField(
+                        label = "New category",
+                        value = newCategoryInput,
+                        onValueChange = { if (it.length <= 24) newCategoryInput = it },
+                        placeholder = "e.g. Coffee, Groceries",
+                        capitalization = KeyboardCapitalization.Words,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = {
+                            if (canAdd) {
+                                haptics.confirm()
+                                onAddCustomCategory(cleanNew)
+                                newCategoryInput = ""
+                                onDismiss()
                             }
-                        }
+                        },
+                        enabled = canAdd,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.azurePrimary,
+                            contentColor = colors.onAccent,
+                            disabledContainerColor = colors.inputSurface,
+                            disabledContentColor = colors.disabledContent
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+                        modifier = Modifier.height(52.dp)
+                    ) {
+                        Text(
+                            text = "Add",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            )
+                        )
                     }
                 }
             }

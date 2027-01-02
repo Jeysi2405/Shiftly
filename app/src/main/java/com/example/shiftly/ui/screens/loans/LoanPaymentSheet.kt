@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -226,149 +228,139 @@ internal fun LoanPaymentEditorBottomSheet(
     ShiftlyModalBottomSheet(
         onDismiss = onDismiss,
         sheetState = sheetState,
-        verticalSpacing = 12.dp
+        verticalSpacing = 14.dp
     ) {
-        // Header
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 44.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth()
-                    .padding(horizontal = 44.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() }
-                )
-                if (!loanName.isNullOrBlank()) {
-                    Text(
-                        text = loanName,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.CenterEnd)
-            )
-        }
+        com.example.shiftly.ui.components.ShiftlySheetHeader(
+            title = title,
+            subtitle = loanName
+        )
 
-        // Hero Amount Card
+        // Airy open-canvas hero payment amount
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(ShiftlyShapes.Card)
-                .background(colors.inputSurface, ShiftlyShapes.Card)
-                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
+            Text(
+                text = "Payment amount",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp
+                ),
+                color = colors.textMuted
+            )
+
+            Box(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "Payment amount",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.textSecondary
-                )
-                if (remainingBalance != null && remainingBalance > 0.004) {
+                Row(
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 36.dp)
+                ) {
                     Text(
-                        text = "${formatHomeCurrency(cleanSymbol, remainingBalance)} left",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ).tabular(),
-                        color = colors.textMuted
+                        text = cleanSymbol,
+                        style = heroStyle.copy(
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (amountText.isEmpty()) colors.textMuted.copy(alpha = 0.55f) else colors.textPrimary.copy(alpha = 0.6f)
+                        )
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    BasicTextField(
+                        value = amountText,
+                        onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+                        singleLine = true,
+                        textStyle = heroStyle.copy(
+                            fontSize = if (amountText.length >= 9) 34.sp else 44.sp,
+                            lineHeight = if (amountText.length >= 9) 40.sp else 50.sp,
+                            textAlign = TextAlign.Center
+                        ),
+                        cursorBrush = SolidColor(colors.azureAccent),
+                        visualTransformation = ShiftlyThousandsVisualTransformation,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        decorationBox = { inner ->
+                            Box(
+                                modifier = Modifier
+                                    .width(androidx.compose.foundation.layout.IntrinsicSize.Min)
+                                    .widthIn(min = 32.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (amountText.isEmpty()) {
+                                    Text(
+                                        text = "0",
+                                        style = heroStyle.copy(
+                                            fontSize = 44.sp,
+                                            lineHeight = 50.sp,
+                                            color = colors.textMuted.copy(alpha = 0.42f)
+                                        ),
+                                        maxLines = 1
+                                    )
+                                }
+                                inner()
+                            }
+                        },
+                        modifier = Modifier
+                            .width(androidx.compose.foundation.layout.IntrinsicSize.Min)
+                            .widthIn(min = 32.dp, max = 250.dp)
                     )
                 }
-            }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = cleanSymbol,
-                    style = heroStyle.copy(
-                        color = if (amountText.isEmpty()) colors.textMuted else colors.textPrimary
-                    )
-                )
-                Spacer(modifier = Modifier.width(3.dp))
-                BasicTextField(
-                    value = amountText,
-                    onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
-                    singleLine = true,
-                    textStyle = heroStyle,
-                    cursorBrush = SolidColor(colors.azureAccent),
-                    visualTransformation = ShiftlyThousandsVisualTransformation,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    decorationBox = { inner ->
-                        Box(contentAlignment = Alignment.CenterStart) {
-                            if (amountText.isEmpty()) {
-                                Text(
-                                    text = "0",
-                                    style = heroStyle.copy(color = colors.textMuted),
-                                    maxLines = 1
-                                )
-                            }
-                            inner()
-                        }
-                    },
-                    modifier = Modifier.weight(1f)
-                )
                 if (amountText.isNotEmpty()) {
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
+                            .align(Alignment.CenterEnd)
+                            .size(28.dp)
                             .clip(CircleShape)
-                            .clickable(role = Role.Button) { amountText = "" },
+                            .background(colors.inputSurface, CircleShape)
+                            .clickable(role = Role.Button) {
+                                haptics.lightTick()
+                                amountText = ""
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Clear amount",
                             tint = colors.textMuted,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(13.dp)
                         )
                     }
                 }
             }
+
+            if (remainingBalance != null && remainingBalance > 0.004) {
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape)
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        text = "${formatHomeCurrency(cleanSymbol, remainingBalance)} remaining",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 11.5.sp
+                        ).tabular(),
+                        color = colors.textSecondary
+                    )
+                }
+            }
         }
 
-        // Clean grouped Date + Wallet card
+        // Clean hairline-framed Date + Wallet card
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(ShiftlyShapes.Card)
-                .background(colors.inputSurface, ShiftlyShapes.Card)
-                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.inputSurface, RoundedCornerShape(20.dp))
+                .border(0.5.dp, colors.divider, RoundedCornerShape(20.dp))
         ) {
             val dateLabel = when (selectedDate) {
                 today -> "Today"

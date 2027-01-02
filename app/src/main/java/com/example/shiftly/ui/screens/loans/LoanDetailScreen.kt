@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -926,9 +927,9 @@ private fun LoanPayoffSimulatorSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(ShiftlyShapes.Card)
-                .background(colors.inputSurface, ShiftlyShapes.Card)
-                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.inputSurface, RoundedCornerShape(20.dp))
+                .border(0.5.dp, colors.divider, RoundedCornerShape(20.dp))
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -958,7 +959,7 @@ private fun LoanPayoffSimulatorSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.dp)
+                    .height(0.5.dp)
                     .background(dividerColor)
             )
 
@@ -1125,7 +1126,7 @@ private fun LoanPayoffSimulatorSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.dp)
+                    .height(0.5.dp)
                     .background(dividerColor)
             )
 

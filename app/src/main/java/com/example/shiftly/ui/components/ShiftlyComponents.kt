@@ -401,9 +401,9 @@ fun ShiftlyModalBottomSheet(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(width = 36.dp, height = 4.dp)
+                                .size(width = 38.dp, height = 4.dp)
                                 .clip(CircleShape)
-                                .background(colors.dragHandle)
+                                .background(colors.dragHandle.copy(alpha = 0.72f))
                         )
                     }
                 }
@@ -619,43 +619,77 @@ fun ShiftlySheetCloseButton(
 }
 
 /**
- * Material 3 modal sheet header: centered bold title with optional trailing content and close (X) button.
+ * Editorial modal sheet header: centered bold title with optional subtitle, leading action,
+ * trailing content, and circular close (X) button.
  */
 @Composable
 fun ShiftlySheetHeader(
     title: String,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     onClose: (() -> Unit)? = LocalShiftlySheetDismiss.current,
+    leadingContent: (@Composable RowScope.() -> Unit)? = null,
     trailingContent: (@Composable RowScope.() -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
-    val endReservedPadding = when {
-        trailingContent != null && onClose != null -> 84.dp
-        trailingContent != null || onClose != null -> 44.dp
+    val sideReservedPadding = when {
+        trailingContent != null && onClose != null -> 88.dp
+        trailingContent != null || onClose != null || leadingContent != null -> 46.dp
         else -> 8.dp
     }
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 44.dp)
+            .heightIn(min = 42.dp)
             .padding(vertical = 2.dp)
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Bold
-            ),
-            color = colors.textPrimary,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        if (leadingContent != null) {
+            Row(
+                modifier = Modifier.align(Alignment.CenterStart),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                content = leadingContent
+            )
+        }
+        Column(
             modifier = Modifier
                 .align(Alignment.Center)
                 .fillMaxWidth()
-                .padding(horizontal = endReservedPadding)
-                .semantics { heading() }
-        )
+                .padding(horizontal = sideReservedPadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 19.sp,
+                    lineHeight = 24.sp,
+                    letterSpacing = (-0.3).sp
+                ),
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() }
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.5.sp,
+                        lineHeight = 16.sp
+                    ).tabular(),
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         if (trailingContent != null || onClose != null) {
             Row(
                 modifier = Modifier.align(Alignment.CenterEnd),
@@ -672,19 +706,48 @@ fun ShiftlySheetHeader(
 }
 
 /**
- * Standardized Material 3 modal bottom sheet shell supporting optional trailing header actions.
+ * Clean hairline-framed grouped container for modal bottom sheets.
+ */
+@Composable
+fun ShiftlySheetSectionCard(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(20.dp),
+    containerColor: Color = ShiftlyColors.current.inputSurface,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    verticalSpacing: Dp = 0.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val colors = ShiftlyColors.current
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(containerColor, shape)
+            .border(0.5.dp, colors.divider, shape)
+            .padding(contentPadding),
+        verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+        content = content
+    )
+}
+
+/**
+ * Standardized Material 3 modal bottom sheet shell supporting optional subtitle, leading, and trailing header actions.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShiftlyToolSheetContainer(
     title: String,
     onDismiss: () -> Unit,
+    subtitle: String? = null,
+    leadingContent: (@Composable RowScope.() -> Unit)? = null,
     trailingContent: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     ShiftlyModalBottomSheet(onDismiss = onDismiss) {
         ShiftlySheetHeader(
             title = title,
+            subtitle = subtitle,
+            leadingContent = leadingContent,
             trailingContent = trailingContent
         )
         content()
@@ -692,7 +755,7 @@ fun ShiftlyToolSheetContainer(
 }
 
 /**
- * Material 3 sheet bottom action buttons (52dp height, pill corners, zero borders).
+ * Modern sheet bottom action buttons (52dp height, full pill corners, subtle hairline secondary + signature primary).
  */
 @Composable
 fun ShiftlySheetBottomButtons(
@@ -706,44 +769,51 @@ fun ShiftlySheetBottomButtons(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
+    val useAccentGradient = actionEnabled && actionContainerColor == colors.azurePrimary
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            shape = PrimaryButtonShape,
-            color = colors.inputSurface,
-            shadowElevation = 0.dp,
+        Box(
             modifier = Modifier
                 .weight(1f)
                 .height(52.dp)
                 .clip(PrimaryButtonShape)
-                .shiftlyPressClickable(role = Role.Button, onClick = onCancel)
+                .background(colors.inputSurface, PrimaryButtonShape)
+                .border(0.5.dp, colors.divider, PrimaryButtonShape)
+                .shiftlyPressClickable(role = Role.Button, onClick = onCancel),
+            contentAlignment = Alignment.Center
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = cancelLabel,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    ),
-                    color = colors.textPrimary
-                )
-            }
+            Text(
+                text = cancelLabel,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.5.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
 
         val actionInteraction = remember { MutableInteractionSource() }
-        Surface(
-            shape = PrimaryButtonShape,
-            color = if (actionEnabled) actionContainerColor else colors.inputSurface,
-            shadowElevation = 0.dp,
+        Box(
             modifier = Modifier
                 .weight(1f)
                 .height(SheetButtonHeight)
-                .clip(PrimaryButtonShape)
                 .shiftlyPressEffect(interactionSource = actionInteraction, enabled = actionEnabled)
+                .clip(PrimaryButtonShape)
+                .then(
+                    when {
+                        useAccentGradient -> Modifier.background(brush = colors.accentBrush(), shape = PrimaryButtonShape)
+                        actionEnabled -> Modifier.background(actionContainerColor, PrimaryButtonShape)
+                        else -> Modifier
+                            .background(colors.inputSurface, PrimaryButtonShape)
+                            .border(0.5.dp, colors.divider, PrimaryButtonShape)
+                    }
+                )
                 .clickable(
                     interactionSource = actionInteraction,
                     indication = null,
@@ -752,36 +822,37 @@ fun ShiftlySheetBottomButtons(
                 ) {
                     haptics.confirm()
                     onAction()
-                }
+                },
+            contentAlignment = Alignment.Center
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = actionLabel,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    ),
-                    color = if (actionEnabled) colors.onAccent else colors.disabledContent
-                )
-            }
+            Text(
+                text = actionLabel,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp
+                ),
+                color = if (actionEnabled) colors.onAccent else colors.disabledContent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
 
 /**
- * No-op: bottom sheet header X close buttons are intentionally omitted across the app.
+ * No-op: bottom sheet header X close buttons are handled automatically by [ShiftlySheetHeader].
  */
 @Composable
 fun ShiftlySheetCloseIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Intentionally empty: bottom sheets dismiss via swipe-down or scrim tap.
+    // Intentionally empty: ShiftlySheetHeader renders ShiftlySheetCloseButton automatically.
 }
 
 /**
- * Standardized full-width neutral dark gray close button for read-only or utility sheets.
+ * Standardized full-width neutral close pill button for read-only or utility sheets.
  */
 @Composable
 fun ShiftlySheetCloseButton(
@@ -790,27 +861,26 @@ fun ShiftlySheetCloseButton(
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
-    Surface(
-        shape = PrimaryButtonShape,
-        color = colors.inputSurface,
-        shadowElevation = 0.dp,
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .height(52.dp)
             .clip(PrimaryButtonShape)
-            .shiftlyPressClickable(role = Role.Button, onClick = onClick)
+            .background(colors.inputSurface, PrimaryButtonShape)
+            .border(0.5.dp, colors.divider, PrimaryButtonShape)
+            .shiftlyPressClickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp
-                ),
-                color = colors.textPrimary
-            )
-        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.5.sp
+            ),
+            color = colors.textPrimary,
+            maxLines = 1
+        )
     }
 }
 

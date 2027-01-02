@@ -203,83 +203,84 @@ fun NotificationInboxBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 20.dp)
+                .padding(bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Clean header
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 4.dp)
-                    .heightIn(min = 44.dp)
-            ) {
-                Text(
-                    text = "Notifications",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        lineHeight = 24.sp
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .semantics { heading() }
-                )
-
-                if (notifications.isNotEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .shiftlyPressClickable(role = Role.Button) {
-                                haptics.lightTick()
-                                onClearAll()
-                            }
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Clear all",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textSecondary
-                        )
+            com.example.shiftly.ui.components.ShiftlySheetHeader(
+                title = "Notifications",
+                modifier = Modifier.padding(horizontal = 20.dp),
+                leadingContent = if (notifications.isNotEmpty()) {
+                    {
+                        Box(
+                            modifier = Modifier
+                                .height(32.dp)
+                                .clip(CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    onClearAll()
+                                }
+                                .padding(horizontal = 11.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Clear all",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ),
+                                color = colors.textSecondary
+                            )
+                        }
                     }
+                } else {
+                    null
                 }
-
-                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
-            }
+            )
 
             if (notifications.isEmpty()) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 38.dp),
+                        .padding(horizontal = 24.dp, vertical = 34.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    ShiftlyAnimatedIcon(
-                        imageVector = PhosphorIcons.NotificationsNone,
-                        contentDescription = null,
-                        tint = colors.textMuted,
-                        animateOnMount = true,
-                        modifier = Modifier.size(26.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(colors.inputSurface, CircleShape)
+                            .border(0.5.dp, colors.divider, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ShiftlyAnimatedIcon(
+                            imageVector = PhosphorIcons.NotificationsNone,
+                            contentDescription = null,
+                            tint = colors.textMuted,
+                            animateOnMount = true,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                     Text(
                         text = "All caught up",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
+                            fontSize = 15.5.sp
                         ),
                         color = colors.textPrimary,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "No new alerts or reminders right now",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontSize = 12.5.sp
+                        ),
+                        color = colors.textMuted,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -288,9 +289,9 @@ fun NotificationInboxBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
-                        .clip(listCardShape)
-                        .background(colors.inputSurface, listCardShape)
-                        .shiftlyCardDepthOutline(listCardShape, ShiftlyOutlineVariant.CARD)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(colors.inputSurface, RoundedCornerShape(20.dp))
+                        .border(0.5.dp, colors.divider, RoundedCornerShape(20.dp))
                 ) {
                     LazyColumn(
                         modifier = Modifier
@@ -810,77 +811,20 @@ fun HomeLoanPaymentBottomSheet(
     onDismiss: () -> Unit,
     onSave: (amountPaid: Double, datePaidMillis: Long) -> Unit
 ) {
-    val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = SmokedSheetTopShape,
-        dragHandle = null
+        verticalSpacing = 14.dp
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(colors.dragHandle)
-                    )
-                }
+        com.example.shiftly.ui.components.ShiftlySheetHeader(title = "Log payment")
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                ) {
-                    Text(
-                        text = "Log payment",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp
-                        ),
-                        color = colors.textPrimary,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .semantics { heading() }
-                    )
-                    com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.align(Alignment.CenterEnd)
-                    )
-                }
-
-                HomeLoanPaymentFormContent(
-                    loan = loan,
-                    currencySymbol = currencySymbol,
-                    onSave = onSave,
-                    showLoanHeader = true
-                )
-            }
-        }
+        HomeLoanPaymentFormContent(
+            loan = loan,
+            currencySymbol = currencySymbol,
+            onSave = onSave,
+            showLoanHeader = true
+        )
     }
 }

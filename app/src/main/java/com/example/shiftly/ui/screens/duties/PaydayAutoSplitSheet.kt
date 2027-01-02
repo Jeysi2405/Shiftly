@@ -2,6 +2,7 @@ package com.example.shiftly.ui.screens.duties
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -176,9 +177,9 @@ fun PaydayAutoSplitRuleSheet(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(ShiftlyShapes.Card)
-                .background(colors.inputSurface, ShiftlyShapes.Card)
-                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.inputSurface, RoundedCornerShape(20.dp))
+                .border(0.5.dp, colors.divider, RoundedCornerShape(20.dp))
                 .clickable(role = Role.Switch) {
                     haptics.lightTick()
                     enabled = !enabled
@@ -231,9 +232,9 @@ fun PaydayAutoSplitRuleSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 58.dp)
-                .clip(ShiftlyShapes.Card)
-                .background(colors.inputSurface, ShiftlyShapes.Card)
-                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.inputSurface, RoundedCornerShape(20.dp))
+                .border(0.5.dp, colors.divider, RoundedCornerShape(20.dp))
                 .shiftlyPressClickable(role = Role.Button) {
                     haptics.lightTick()
                     walletPickerTarget = SplitWalletPickerTarget(SplitWalletPickerTargetKind.REMAINDER)

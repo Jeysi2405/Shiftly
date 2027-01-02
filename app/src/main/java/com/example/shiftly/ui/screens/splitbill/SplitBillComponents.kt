@@ -422,26 +422,10 @@ fun NewSplitBillSheetContent(
             .navigationBarsPadding()
             .imePadding()
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 10.dp)
-        ) {
-            Text(
-                text = "Add split bill",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
-                ),
-                color = colors.textPrimary,
-                modifier = Modifier.align(Alignment.Center)
-            )
-            com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.CenterEnd)
-            )
-        }
+        com.example.shiftly.ui.components.ShiftlySheetHeader(
+            title = "Add split bill",
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+        )
 
         Column(
             modifier = Modifier

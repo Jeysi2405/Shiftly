@@ -77,6 +77,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Paint
@@ -180,14 +181,27 @@ internal fun Modifier.homeFlatSurface(
 }
 
 /**
- * Flat modal bottom sheet surface adapting to Dark/Light theme with rounded top radii and zero outline.
+ * Modern modal bottom sheet surface adapting to Dark/Light theme with rounded top radii
+ * and a whisper-thin top specular rim fading gently down the edges.
  */
 @Composable
 fun Modifier.smokedGlassSheet(
     shape: Shape = SmokedSheetTopShape
-): Modifier = this
-    .clip(shape)
-    .background(ShiftlyColors.current.sheetSurface, shape)
+): Modifier {
+    val colors = ShiftlyColors.current
+    val rimColor = if (colors.isDark) colors.hairlineRim else colors.divider
+    val rimBrush = Brush.verticalGradient(
+        colorStops = arrayOf(
+            0.0f to rimColor,
+            0.22f to rimColor.copy(alpha = rimColor.alpha * 0.35f),
+            0.55f to Color.Transparent
+        )
+    )
+    return this
+        .clip(shape)
+        .background(colors.sheetSurface, shape)
+        .border(width = 0.75.dp, brush = rimBrush, shape = shape)
+}
 
 /**
  * Soft elevation shadow applied around cards and grouped sections across Light and Dark modes.

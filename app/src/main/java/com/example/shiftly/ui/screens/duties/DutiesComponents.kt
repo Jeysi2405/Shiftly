@@ -75,6 +75,7 @@ import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.ui.components.ShiftlyDirectionalSlideContent
 import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
 import com.example.shiftly.ui.components.ShiftlyFormTextField
+import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyMonthYearPickerSheet
 import com.example.shiftly.ui.components.ShiftlyPrivacyContent
 import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
@@ -1097,96 +1098,82 @@ fun EditHourlyRateBottomSheet(
     onShowMessage: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val haptics = LocalHapticFeedback.current
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var rateInput by remember(currentHourlyRate) {
         mutableStateOf(ShiftlyFormatters.formatEditableDecimal(currentHourlyRate))
     }
     val parsedRate = remember(rateInput) { rateInput.toDoubleOrNull() }
     val isValid = parsedRate != null && parsedRate.isFinite() && parsedRate > 0.0
+    val dailyEquivalent = remember(parsedRate) {
+        parsedRate?.takeIf { it.isFinite() && it > 0.0 }?.let { it * 8.0 }
+    }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = SmokedSheetTopShape,
-        dragHandle = null
+        verticalSpacing = 14.dp
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
-        ) {
-            Column(
+        ShiftlySheetHeader(title = "Hourly rate")
+
+        ShiftlyFormTextField(
+            label = "Rate per hour",
+            value = rateInput,
+            onValueChange = { rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+            placeholder = "0",
+            leadingPrefix = currencySymbol,
+            trailingSuffix = "/ hr",
+            keyboardType = KeyboardType.Decimal,
+            isTabular = true
+        )
+
+        if (dailyEquivalent != null) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.inputSurface, RoundedCornerShape(14.dp))
+                    .border(0.5.dp, colors.divider, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                val colors = ShiftlyColors.current
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(colors.dragHandle)
-                    )
-                }
-                ShiftlySheetHeader(title = "Edit hourly rate", onClose = onDismiss)
-
-                ShiftlyFormTextField(
-                    label = "Hourly rate",
-                    value = rateInput,
-                    onValueChange = { rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
-                    placeholder = "0",
-                    leadingPrefix = currencySymbol,
-                    trailingSuffix = "/hour",
-                    keyboardType = KeyboardType.Decimal,
-                    isTabular = true
+                Text(
+                    text = "8-hour shift equivalent",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.5.sp
+                    ),
+                    color = colors.textSecondary
                 )
-
-                val dailyEquivalent = remember(parsedRate) {
-                    parsedRate?.takeIf { it.isFinite() && it > 0.0 }?.let { it * 8.0 }
-                }
-                if (dailyEquivalent != null) {
-                    Text(
-                        text = "≈ ${formatHomeCurrency(currencySymbol, dailyEquivalent)} / day (8h)",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ).tabular(),
-                        color = colors.textMuted,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-                }
-
-                ShiftlyBlueSaveButton(
-                    text = "Save rate",
-                    enabled = isValid,
-                    onClick = {
-                        val validRate = parsedRate?.takeIf { it.isFinite() && it > 0.0 }
-                        if (validRate == null) {
-                            onShowMessage("Enter an hourly rate above 0")
-                            return@ShiftlyBlueSaveButton
-                        }
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onSaveHourlyRate(validRate)
-                        onDismiss()
-                    }
+                Text(
+                    text = formatHomeCurrency(currencySymbol, dailyEquivalent),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    ).tabular(),
+                    color = colors.mintTextOnSurface
                 )
             }
         }
+
+        ShiftlyBlueSaveButton(
+            text = "Save rate",
+            enabled = isValid,
+            onClick = {
+                val validRate = parsedRate?.takeIf { it.isFinite() && it > 0.0 }
+                if (validRate == null) {
+                    onShowMessage("Enter an hourly rate above 0")
+                    return@ShiftlyBlueSaveButton
+                }
+                haptics.confirm()
+                onSaveHourlyRate(validRate)
+                onDismiss()
+            }
+        )
     }
 }
 

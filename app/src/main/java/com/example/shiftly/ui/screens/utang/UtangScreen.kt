@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -107,6 +108,7 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.navigation.QuickAddWalletOption
 import com.example.shiftly.ui.navigation.QuickAddWalletPickerSheet
 import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
+import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
@@ -859,43 +861,11 @@ private fun RecordIouPaymentSheet(
             ?: 0.0
     }
 
-    ShiftlyModalBottomSheet(onDismiss = onDismiss, verticalSpacing = 12.dp) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 44.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth()
-                    .padding(horizontal = 44.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = if (entry.isLent) "Record repayment" else "Record payment",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ),
-                    color = colors.textPrimary
-                )
-                Text(
-                    text = "${entry.personName} · ${formatHomeCurrency(currencySymbol, remaining)} remaining",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = colors.textMuted
-                )
-            }
-            com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.CenterEnd)
-            )
-        }
+    ShiftlyModalBottomSheet(onDismiss = onDismiss, verticalSpacing = 14.dp) {
+        com.example.shiftly.ui.components.ShiftlySheetHeader(
+            title = if (entry.isLent) "Record repayment" else "Record payment",
+            subtitle = "${entry.personName} · ${formatHomeCurrency(currencySymbol, remaining)} remaining"
+        )
 
         IouFlatInput(
             label = "Payment amount",
@@ -911,9 +881,9 @@ private fun RecordIouPaymentSheet(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(flatFill, RoundedCornerShape(18.dp))
-                .shiftlyCardDepthOutline(RoundedCornerShape(18.dp), ShiftlyOutlineVariant.INPUT)
+                .clip(RoundedCornerShape(16.dp))
+                .background(flatFill, RoundedCornerShape(16.dp))
+                .border(0.5.dp, colors.divider, RoundedCornerShape(16.dp))
                 .clickable(role = Role.Switch) {
                     haptics.lightTick()
                     syncWallet = !syncWallet
@@ -959,7 +929,9 @@ private fun RecordIouPaymentSheet(
             )
         }
 
-        Button(
+        ShiftlyBlueSaveButton(
+            text = if (parsedAmount >= remaining - 0.009) "Settle in full" else "Record payment",
+            enabled = parsedAmount > 0.0,
             onClick = {
                 if (parsedAmount > 0.0) {
                     onConfirmPayment(
@@ -967,29 +939,8 @@ private fun RecordIouPaymentSheet(
                         if (syncWallet) (selectedWalletOption?.key ?: selectedWalletKey) else null
                     )
                 }
-            },
-            enabled = parsedAmount > 0.0,
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.azurePrimary,
-                contentColor = colors.onAccent,
-                disabledContainerColor = colors.inputSurface,
-                disabledContentColor = colors.disabledContent
-            ),
-            elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            Text(
-                text = if (parsedAmount >= remaining - 0.009) "Settle in full" else "Record payment",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                )
-            )
-        }
+            }
+        )
     }
 
     if (showWalletPicker) {
@@ -1112,46 +1063,35 @@ private fun AddEditIouSheet(
         verticalSpacing = 0.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Header
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 4.dp)
-                    .heightIn(min = 48.dp)
-            ) {
-                Text(
-                    text = if (existingEntry == null) "Add IOU" else "Edit IOU",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-                if (onRequestDelete != null) {
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onRequestDelete()
-                        },
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .size(44.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.DeleteOutline,
-                            contentDescription = "Delete IOU",
-                            tint = colors.coralTextOnSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
+            com.example.shiftly.ui.components.ShiftlySheetHeader(
+                title = if (existingEntry == null) "Add IOU" else "Edit IOU",
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                leadingContent = if (onRequestDelete != null) {
+                    {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(colors.coralContainer, CircleShape)
+                                .border(0.5.dp, colors.coralTextOnSurface.copy(alpha = 0.2f), CircleShape)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    onRequestDelete()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.DeleteOutline,
+                                contentDescription = "Delete IOU",
+                                tint = colors.coralTextOnSurface,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
+                } else {
+                    null
                 }
-                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
-            }
+            )
 
             Column(
                 modifier = Modifier
@@ -1159,26 +1099,24 @@ private fun AddEditIouSheet(
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 14.dp),
+                    .padding(top = 6.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Segmented toggle: Owed to me | I owe
                 ShiftlySlidingSegmentedControl(
                     options = IouTab.entries,
                     selectedOption = selectedTab,
                     labelProvider = { it.label },
                     onSelect = { selectedTab = it },
-                    height = 46.dp,
+                    height = 44.dp,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                // Unified Hero Amount + Person Name card
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(ShiftlyShapes.Card)
-                        .background(flatFill, ShiftlyShapes.Card)
-                        .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(flatFill, RoundedCornerShape(20.dp))
+                        .border(0.5.dp, colors.divider, RoundedCornerShape(20.dp))
                 ) {
                     Column(
                         modifier = Modifier

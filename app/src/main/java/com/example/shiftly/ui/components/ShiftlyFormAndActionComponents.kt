@@ -511,7 +511,7 @@ fun ShiftlySwipeActionRow(
 }
 
 /**
- * Modern Material 3 stacked filled input box with top label, optional leading prefix / trailing suffix.
+ * Modern hairline-framed filled input box with focus-reactive border, top label, and optional prefix/suffix.
  */
 @Composable
 fun ShiftlyFormTextField(
@@ -523,7 +523,7 @@ fun ShiftlyFormTextField(
     leadingPrefix: String? = null,
     prefixColor: Color = ShiftlyColors.current.textSecondary,
     labelColor: Color = ShiftlyColors.current.textSecondary,
-    labelFontSize: TextUnit = 13.sp,
+    labelFontSize: TextUnit = 12.5.sp,
     valueColor: Color = ShiftlyColors.current.textPrimary,
     trailingSuffix: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
@@ -537,6 +537,8 @@ fun ShiftlyFormTextField(
     showBorder: Boolean = false
 ) {
     val colors = ShiftlyColors.current
+    var isFocused by remember { mutableStateOf(false) }
+    val fieldShape = RoundedCornerShape(16.dp)
     val baseStyle = MaterialTheme.typography.bodyLarge.copy(
         fontFamily = GoogleSansFontFamily,
         fontWeight = FontWeight.Medium,
@@ -551,38 +553,41 @@ fun ShiftlyFormTextField(
     } else {
         baseStyle
     }
-    val prefixSpacing = if (formatThousands || leadingPrefix?.trim()?.length == 1) 0.dp else 4.dp
+    val prefixSpacing = if (formatThousands || leadingPrefix?.trim()?.length == 1) 2.dp else 4.dp
     val visualTransformation = if (formatThousands) {
         ShiftlyThousandsVisualTransformation
     } else {
         VisualTransformation.None
     }
+    val borderColor = if (isFocused) colors.azureAccent.copy(alpha = 0.65f) else colors.divider
+    val borderWidth = if (isFocused) 1.dp else 0.5.dp
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(SheetFieldLabelSpacing)
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = labelFontSize,
-                lineHeight = (labelFontSize.value + 5f).sp
-            ),
-            color = labelColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Surface(
-            shape = ControlBoxShape,
-            color = containerColor,
-            border = null,
-            shadowElevation = if (colors.isDark) 2.dp else 2.dp,
-            tonalElevation = 0.dp,
+        if (label.isNotBlank()) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = labelFontSize,
+                    lineHeight = (labelFontSize.value + 4f).sp
+                ),
+                color = if (isFocused) colors.azureAccent else labelColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
+        }
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = SheetInputHeight)
+                .clip(fieldShape)
+                .background(containerColor, fieldShape)
+                .border(borderWidth, borderColor, fieldShape)
         ) {
             Row(
                 modifier = Modifier
@@ -631,6 +636,7 @@ fun ShiftlyFormTextField(
                     },
                     modifier = Modifier
                         .weight(1f)
+                        .onFocusChanged { isFocused = it.isFocused }
                         .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                 )
                 if (trailingSuffix != null) {
@@ -639,7 +645,8 @@ fun ShiftlyFormTextField(
                         text = trailingSuffix,
                         style = resolvedStyle.copy(
                             fontWeight = FontWeight.Medium,
-                            color = colors.textSecondary
+                            fontSize = 13.5.sp,
+                            color = colors.textMuted
                         )
                     )
                 }
@@ -649,7 +656,7 @@ fun ShiftlyFormTextField(
 }
 
 /**
- * Uniform Material 3 Selection Box with top label, selected value on the left, and trailing chevron.
+ * Modern hairline-framed Selection Box with top label, selected value on the left, and subtle trailing chevron.
  */
 @Composable
 fun ShiftlyFormSelectorField(
@@ -658,11 +665,11 @@ fun ShiftlyFormSelectorField(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     labelColor: Color = ShiftlyColors.current.textSecondary,
-    labelFontSize: TextUnit = 13.sp,
+    labelFontSize: TextUnit = 12.5.sp,
     leadingIcon: ImageVector? = null,
     leadingIconTint: Color = ShiftlyColors.current.iconNeutral,
     trailingIcon: ImageVector = PhosphorIcons.ChevronRight,
-    trailingIconTint: Color = ShiftlyColors.current.iconNeutral,
+    trailingIconTint: Color = ShiftlyColors.current.textMuted,
     showTrailingIcon: Boolean = true,
     isTabular: Boolean = false,
     containerColor: Color = ShiftlyColors.current.inputSurface,
@@ -672,6 +679,7 @@ fun ShiftlyFormSelectorField(
     showBorder: Boolean = false
 ) {
     val colors = ShiftlyColors.current
+    val fieldShape = RoundedCornerShape(16.dp)
     val valueStyle = MaterialTheme.typography.bodyLarge.copy(
         fontFamily = GoogleSansFontFamily,
         fontWeight = FontWeight.Medium,
@@ -686,27 +694,28 @@ fun ShiftlyFormSelectorField(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(SheetFieldLabelSpacing)
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = labelFontSize,
-                lineHeight = (labelFontSize.value + 5f).sp
-            ),
-            color = labelColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Surface(
-            shape = ControlBoxShape,
-            color = containerColor,
-            border = null,
-            shadowElevation = if (colors.isDark) 2.dp else 2.dp,
-            tonalElevation = 0.dp,
+        if (label.isNotBlank()) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = labelFontSize,
+                    lineHeight = (labelFontSize.value + 4f).sp
+                ),
+                color = labelColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
+        }
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = SheetInputHeight)
+                .clip(fieldShape)
+                .background(containerColor, fieldShape)
+                .border(0.5.dp, colors.divider, fieldShape)
                 .shiftlyPressClickable(role = Role.Button, onClick = onClick)
         ) {
             Row(
@@ -745,7 +754,7 @@ fun ShiftlyFormSelectorField(
                         contentDescription = "Select $label",
                         tint = trailingIconTint,
                         animateOnMount = false,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }

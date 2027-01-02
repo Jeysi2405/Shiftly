@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -83,6 +85,8 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlySheetHeader
+import com.example.shiftly.ui.components.ShiftlySheetSectionCard
 import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
@@ -140,86 +144,61 @@ internal fun NewAccountChoiceSheet(
     ShiftlyModalBottomSheet(
         onDismiss = onDismiss,
         sheetState = sheetState,
-        scrollable = false
+        scrollable = false,
+        verticalSpacing = 14.dp
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        ShiftlySheetHeader(title = "Add to wallets")
+
+        ShiftlySheetSectionCard {
+            AddWalletChoiceRow(
+                icon = PhosphorIcons.CreditCard,
+                iconAccent = colors.azureAccent,
+                title = "Bank card",
+                subtitle = "Debit, credit, or ATM card",
+                onClick = {
+                    haptics.lightTick()
+                    onAddCard()
+                }
+            )
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 44.dp)
-            ) {
-                Text(
-                    text = "Add to wallets",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .semantics { heading() }
-                )
-                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
-            }
+                    .padding(horizontal = 16.dp)
+                    .height(0.5.dp)
+                    .background(dividerColor)
+            )
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(ShiftlyShapes.Card)
-                    .background(colors.inputSurface, ShiftlyShapes.Card)
-                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
-            ) {
-                AddWalletChoiceRow(
-                    icon = PhosphorIcons.CreditCard,
-                    title = "Bank card",
-                    onClick = {
-                        haptics.lightTick()
-                        onAddCard()
-                    }
-                )
+            AddWalletChoiceRow(
+                icon = PhosphorIcons.AccountBalanceWallet,
+                iconAccent = colors.mintBright,
+                title = "New wallet",
+                subtitle = "E-wallet, bank, or savings jar",
+                onClick = {
+                    haptics.lightTick()
+                    onAddWallet()
+                }
+            )
 
+            if (onOpenCashInHand != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .height(1.dp)
+                        .height(0.5.dp)
                         .background(dividerColor)
                 )
 
                 AddWalletChoiceRow(
-                    icon = PhosphorIcons.AccountBalanceWallet,
-                    title = "New wallet",
+                    icon = PhosphorIcons.Payments,
+                    iconAccent = colors.iosOrange,
+                    title = "Cash on hand",
+                    subtitle = cashInHandBalanceLabel ?: "Physical cash balance",
                     onClick = {
                         haptics.lightTick()
-                        onAddWallet()
+                        onOpenCashInHand()
                     }
                 )
-
-                if (onOpenCashInHand != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .height(1.dp)
-                            .background(dividerColor)
-                    )
-
-                    AddWalletChoiceRow(
-                        icon = PhosphorIcons.Payments,
-                        title = "Cash on hand",
-                        onClick = {
-                            haptics.lightTick()
-                            onOpenCashInHand()
-                        }
-                    )
-                }
             }
         }
     }
@@ -228,6 +207,7 @@ internal fun NewAccountChoiceSheet(
 @Composable
 private fun AddWalletChoiceRow(
     icon: ImageVector,
+    iconAccent: Color = ShiftlyColors.current.azureAccent,
     title: String,
     subtitle: String = "",
     onClick: () -> Unit
@@ -236,18 +216,26 @@ private fun AddWalletChoiceRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = 60.dp)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = colors.iconNeutral,
-            modifier = Modifier.size(20.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(iconAccent.copy(alpha = 0.14f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconAccent,
+                modifier = Modifier.size(18.dp)
+            )
+        }
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -280,7 +268,7 @@ private fun AddWalletChoiceRow(
             imageVector = PhosphorIcons.ChevronRight,
             contentDescription = null,
             tint = colors.textMuted,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(16.dp)
         )
     }
 }
@@ -313,179 +301,66 @@ internal fun CashInHandSheet(
 
     ShiftlyModalBottomSheet(
         onDismiss = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        verticalSpacing = 14.dp
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Header
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 44.dp)
-            ) {
-                Text(
-                    text = "Cash on hand",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .semantics { heading() }
-                )
-                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
-            }
-
-            // Compact current balance strip
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Current balance",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp
-                    ),
-                    color = colors.textSecondary
-                )
-                Text(
-                    text = if (balancesHidden) "$currencySymbol ××××" else formatHomeCurrency(currencySymbol, currentBalance),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp
-                    ).tabular(),
-                    color = if (currentBalance > 0.004) colors.mintTextOnSurface else colors.textPrimary
-                )
-            }
-
-            // Clean 2-mode segmented toggle (Add cash | Set balance)
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(42.dp)
-                    .clip(ShiftlyShapes.Control)
-                    .background(colors.inputSurface, ShiftlyShapes.Control)
-                    .padding(3.dp)
-                    .selectableGroup()
-            ) {
-                val segmentWidth = maxWidth / 2
-                val density = androidx.compose.ui.platform.LocalDensity.current
-                val targetOffsetPx = with(density) { (if (isSetMode) segmentWidth else 0.dp).toPx() }
-                val thumbOffsetPxState = animateFloatAsState(
-                    targetValue = targetOffsetPx,
-                    animationSpec = if (reduceMotion) {
-                        tween(0)
-                    } else {
-                        com.example.shiftly.ui.theme.ShiftlyMotion.snappyControlSpring()
-                    },
-                    label = "cashModeThumbPx"
-                )
-                Box(
-                    modifier = Modifier
-                        .graphicsLayer { translationX = thumbOffsetPxState.value }
-                        .width(segmentWidth)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(brush = colors.accentBrush(), shape = RoundedCornerShape(14.dp))
-                )
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    listOf(false to "Add cash", true to "Set balance").forEach { (setMode, label) ->
-                        val selected = isSetMode == setMode
-                        val labelColor by animateColorAsState(
-                            targetValue = if (selected) colors.onAccent else colors.textSecondary,
-                            animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
-                            label = "cashModeLabelColor"
-                        )
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    role = Role.Tab
-                                ) {
-                                    if (!selected) {
-                                        haptics.lightTick()
-                                        isSetMode = setMode
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = labelColor,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Unified Hero Amount Card
-            val activeValue = if (isSetMode) balanceText else addAmountText
-            WalletHeroAmountCard(
-                label = if (isSetMode) "New balance" else "Amount to add",
-                trailingHint = if (!isSetMode && parsedAddAmount > 0.0 && !balancesHidden) {
-                    "New total × ${formatHomeCurrency(currencySymbol, projectedBalance)}"
-                } else {
-                    null
-                },
-                currencySymbol = currencySymbol,
-                value = activeValue,
-                onValueChange = { raw ->
-                    val filtered = ShiftlyFormatters.filterDecimalInput(raw, maxDecimalPlaces = 3)
-                    if (isSetMode) balanceText = filtered else addAmountText = filtered
-                }
-            )
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            val canSubmit = if (isSetMode) true else parsedAddAmount > 0.0
-            val buttonLabel = if (isSetMode) {
-                "Update balance"
-            } else if (parsedAddAmount > 0.0) {
-                "Add ${formatHomeCurrency(currencySymbol, parsedAddAmount)}"
+        ShiftlySheetHeader(
+            title = "Cash on hand",
+            subtitle = if (balancesHidden) {
+                "Balance · $currencySymbol ••••"
             } else {
-                "Add cash"
+                "Balance · ${formatHomeCurrency(currencySymbol, currentBalance)}"
             }
+        )
 
-            ShiftlyBlueSaveButton(
-                text = buttonLabel,
-                enabled = canSubmit,
-                onClick = {
-                    if (isSetMode) {
-                        haptics.confirm()
-                        onSaveBalance(parsedBalance)
-                    } else if (parsedAddAmount > 0.0) {
-                        haptics.confirm()
-                        onAddCash(parsedAddAmount)
-                    }
-                }
-            )
+        ShiftlySlidingSegmentedControl(
+            options = listOf(false, true),
+            selectedOption = isSetMode,
+            labelProvider = { setMode -> if (setMode) "Set balance" else "Add cash" },
+            onSelect = { isSetMode = it },
+            height = 42.dp,
+            fontSize = 13.sp,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        val activeValue = if (isSetMode) balanceText else addAmountText
+        WalletHeroAmountCard(
+            label = if (isSetMode) "New balance" else "Amount to add",
+            trailingHint = if (!isSetMode && parsedAddAmount > 0.0 && !balancesHidden) {
+                "New total ${formatHomeCurrency(currencySymbol, projectedBalance)}"
+            } else {
+                null
+            },
+            currencySymbol = currencySymbol,
+            value = activeValue,
+            onValueChange = { raw ->
+                val filtered = ShiftlyFormatters.filterDecimalInput(raw, maxDecimalPlaces = 3)
+                if (isSetMode) balanceText = filtered else addAmountText = filtered
+            }
+        )
+
+        val canSubmit = if (isSetMode) true else parsedAddAmount > 0.0
+        val buttonLabel = if (isSetMode) {
+            "Update balance"
+        } else if (parsedAddAmount > 0.0) {
+            "Add ${formatHomeCurrency(currencySymbol, parsedAddAmount)}"
+        } else {
+            "Add cash"
         }
+
+        ShiftlyBlueSaveButton(
+            text = buttonLabel,
+            enabled = canSubmit,
+            onClick = {
+                if (isSetMode) {
+                    haptics.confirm()
+                    onSaveBalance(parsedBalance)
+                } else if (parsedAddAmount > 0.0) {
+                    haptics.confirm()
+                    onAddCash(parsedAddAmount)
+                }
+            }
+        )
     }
 }
 
@@ -522,199 +397,110 @@ internal fun AddEditWalletSheet(
 
     ShiftlyModalBottomSheet(
         onDismiss = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        verticalSpacing = 14.dp
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-            ) {
-                Text(
-                    text = when {
-                        editingWallet == null -> "Add wallet"
-                        isExistingWithAdd -> editingWallet.name
-                        else -> "Edit wallet"
-                    },
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .semantics { heading() }
-                )
-                if (onDelete != null) {
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onDelete()
-                        },
+        ShiftlySheetHeader(
+            title = when {
+                editingWallet == null -> "Add wallet"
+                isExistingWithAdd -> editingWallet.name
+                else -> "Edit wallet"
+            },
+            subtitle = if (isExistingWithAdd) {
+                if (balancesHidden) {
+                    "Balance · $currencySymbol ••••"
+                } else {
+                    "Balance · ${formatHomeCurrency(currencySymbol, currentBalance)}"
+                }
+            } else {
+                null
+            },
+            leadingContent = if (onDelete != null) {
+                {
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .size(44.dp)
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(colors.coralContainer, CircleShape)
+                            .border(0.5.dp, colors.coralTextOnSurface.copy(alpha = 0.2f), CircleShape)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                onDelete()
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = PhosphorIcons.DeleteOutline,
                             contentDescription = "Delete wallet",
                             tint = colors.coralTextOnSurface,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
-                }
-                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
-            }
-
-            if (isExistingWithAdd) {
-                // Compact current balance strip
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Current balance",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.textSecondary
-                    )
-                    Text(
-                        text = if (balancesHidden) "$currencySymbol ××××" else formatHomeCurrency(currencySymbol, currentBalance),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp
-                        ).tabular(),
-                        color = if (currentBalance > 0.004) colors.mintTextOnSurface else colors.textPrimary
-                    )
-                }
-
-                ShiftlySlidingSegmentedControl(
-                    options = listOf(false, true),
-                    selectedOption = isSetMode,
-                    labelProvider = { setMode -> if (setMode) "Set balance" else "Add amount" },
-                    onSelect = { isSetMode = it },
-                    height = 42.dp,
-                    fontSize = 13.sp,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                if (!isSetMode) {
-                    WalletHeroAmountCard(
-                        label = "Amount to add",
-                        trailingHint = if (parsedAddAmount > 0.0 && !balancesHidden) {
-                            "New total × ${formatHomeCurrency(currencySymbol, projectedBalance)}"
-                        } else {
-                            null
-                        },
-                        currencySymbol = currencySymbol,
-                        value = addAmountText,
-                        onValueChange = { addAmountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
-                    )
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    ShiftlyBlueSaveButton(
-                        text = if (parsedAddAmount > 0.0) {
-                            "Add ${formatHomeCurrency(currencySymbol, parsedAddAmount)}"
-                        } else {
-                            "Add amount"
-                        },
-                        enabled = parsedAddAmount > 0.0,
-                        onClick = {
-                            if (parsedAddAmount > 0.0) {
-                                haptics.confirm()
-                                onAddAmount?.invoke(parsedAddAmount)
-                            }
-                        }
-                    )
-                } else {
-                    WalletHeroAmountCard(
-                        label = "New balance",
-                        trailingHint = null,
-                        currencySymbol = currencySymbol,
-                        value = balanceText,
-                        onValueChange = { balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
-                    )
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(ShiftlyShapes.Card)
-                            .background(colors.inputSurface, ShiftlyShapes.Card)
-                            .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
-                    ) {
-                        WalletGroupedTextRow(
-                            label = "Wallet name",
-                            value = nameText,
-                            onValueChange = { nameText = it },
-                            placeholder = "e.g. Savings, BPI, ShopeePay",
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    ShiftlyBlueSaveButton(
-                        text = "Update wallet",
-                        enabled = isValid,
-                        onClick = {
-                            if (isValid) {
-                                haptics.confirm()
-                                onSave(nameText.trim(), parsedBalance)
-                            }
-                        }
-                    )
                 }
             } else {
-                // Clean grouped wallet name + starting balance card
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(ShiftlyShapes.Card)
-                        .background(colors.inputSurface, ShiftlyShapes.Card)
-                        .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
-                ) {
+                null
+            }
+        )
+
+        if (isExistingWithAdd) {
+            ShiftlySlidingSegmentedControl(
+                options = listOf(false, true),
+                selectedOption = isSetMode,
+                labelProvider = { setMode -> if (setMode) "Set balance" else "Add amount" },
+                onSelect = { isSetMode = it },
+                height = 42.dp,
+                fontSize = 13.sp,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (!isSetMode) {
+                WalletHeroAmountCard(
+                    label = "Amount to add",
+                    trailingHint = if (parsedAddAmount > 0.0 && !balancesHidden) {
+                        "New total ${formatHomeCurrency(currencySymbol, projectedBalance)}"
+                    } else {
+                        null
+                    },
+                    currencySymbol = currencySymbol,
+                    value = addAmountText,
+                    onValueChange = { addAmountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
+                )
+
+                ShiftlyBlueSaveButton(
+                    text = if (parsedAddAmount > 0.0) {
+                        "Add ${formatHomeCurrency(currencySymbol, parsedAddAmount)}"
+                    } else {
+                        "Add amount"
+                    },
+                    enabled = parsedAddAmount > 0.0,
+                    onClick = {
+                        if (parsedAddAmount > 0.0) {
+                            haptics.confirm()
+                            onAddAmount?.invoke(parsedAddAmount)
+                        }
+                    }
+                )
+            } else {
+                WalletHeroAmountCard(
+                    label = "New balance",
+                    trailingHint = null,
+                    currencySymbol = currencySymbol,
+                    value = balanceText,
+                    onValueChange = { balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
+                )
+
+                ShiftlySheetSectionCard {
                     WalletGroupedTextRow(
                         label = "Wallet name",
                         value = nameText,
                         onValueChange = { nameText = it },
-                        placeholder = "Wallet name",
+                        placeholder = "e.g. Savings, BPI, ShopeePay",
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(1.dp)
-                            .background(dividerColor)
-                    )
-
-                    WalletGroupedAmountRow(
-                        label = "Starting balance",
-                        currencySymbol = currencySymbol,
-                        value = balanceText,
-                        onValueChange = { balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
                     )
                 }
 
-                Spacer(modifier = Modifier.height(2.dp))
-
                 ShiftlyBlueSaveButton(
-                    text = if (editingWallet == null) "Save wallet" else "Save changes",
+                    text = "Update wallet",
                     enabled = isValid,
                     onClick = {
                         if (isValid) {
@@ -724,6 +510,42 @@ internal fun AddEditWalletSheet(
                     }
                 )
             }
+        } else {
+            ShiftlySheetSectionCard {
+                WalletGroupedTextRow(
+                    label = "Wallet name",
+                    value = nameText,
+                    onValueChange = { nameText = it },
+                    placeholder = "Wallet name",
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
+                )
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp)
+                        .height(0.5.dp)
+                        .background(dividerColor)
+                )
+
+                WalletGroupedAmountRow(
+                    label = "Starting balance",
+                    currencySymbol = currencySymbol,
+                    value = balanceText,
+                    onValueChange = { balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
+                )
+            }
+
+            ShiftlyBlueSaveButton(
+                text = if (editingWallet == null) "Save wallet" else "Save changes",
+                enabled = isValid,
+                onClick = {
+                    if (isValid) {
+                        haptics.confirm()
+                        onSave(nameText.trim(), parsedBalance)
+                    }
+                }
+            )
         }
     }
 }
@@ -753,142 +575,109 @@ internal fun WalletTransferSheet(
 
     ShiftlyModalBottomSheet(
         onDismiss = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        verticalSpacing = 14.dp
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ShiftlySheetHeader(title = "Transfer")
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.inputSurface, RoundedCornerShape(20.dp))
+                .border(0.5.dp, colors.divider, RoundedCornerShape(20.dp)),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            WalletTransferEndpointCell(
+                label = "From",
+                value = fromWallet,
+                onClick = {
+                    haptics.lightTick()
+                    pickingFrom = true
+                },
+                modifier = Modifier.weight(1f)
+            )
+
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(colors.card, CircleShape)
+                    .border(0.5.dp, colors.divider, CircleShape)
+                    .shiftlyPressClickable(role = Role.Button) {
+                        haptics.lightTick()
+                        val prev = fromWallet
+                        fromWallet = toWallet
+                        toWallet = prev
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = PhosphorIcons.SwapHoriz,
+                    contentDescription = "Swap wallets",
+                    tint = colors.azureAccent,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+
+            WalletTransferEndpointCell(
+                label = "To",
+                value = toWallet,
+                onClick = {
+                    haptics.lightTick()
+                    pickingTo = true
+                },
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        ShiftlySheetSectionCard {
+            WalletGroupedAmountRow(
+                label = "Amount",
+                currencySymbol = currencySymbol,
+                value = amountText,
+                onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
+            )
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 44.dp)
-            ) {
-                Text(
-                    text = "Transfer",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .semantics { heading() }
-                )
-                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
-            }
+                    .padding(horizontal = 14.dp)
+                    .height(0.5.dp)
+                    .background(dividerColor)
+            )
 
-            // Compact From <-> To bar with 1-tap swap
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(ShiftlyShapes.Card)
-                    .background(colors.inputSurface, ShiftlyShapes.Card)
-                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                WalletTransferEndpointCell(
-                    label = "From",
-                    value = fromWallet,
-                    onClick = {
-                        haptics.lightTick()
-                        pickingFrom = true
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(colors.card, CircleShape)
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            val prev = fromWallet
-                            fromWallet = toWallet
-                            toWallet = prev
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.SwapHoriz,
-                        contentDescription = "Swap wallets",
-                        tint = colors.azureAccent,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-
-                WalletTransferEndpointCell(
-                    label = "To",
-                    value = toWallet,
-                    onClick = {
-                        haptics.lightTick()
-                        pickingTo = true
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            // Grouped Amount + Note card
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(ShiftlyShapes.Card)
-                    .background(colors.inputSurface, ShiftlyShapes.Card)
-                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
-            ) {
-                WalletGroupedAmountRow(
-                    label = "Amount",
-                    currencySymbol = currencySymbol,
-                    value = amountText,
-                    onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
-                )
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(dividerColor)
-                )
-
-                WalletGroupedTextRow(
-                    label = "Note (optional)",
-                    value = noteText,
-                    onValueChange = { noteText = it },
-                    placeholder = "e.g. Cash-in, ATM withdrawal",
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
-                )
-            }
-
-            if (fromWallet == toWallet) {
-                Text(
-                    text = "Choose two different wallets.",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.coralTextOnSurface,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            ShiftlyBlueSaveButton(
-                text = if (isValid) "Transfer ${formatHomeCurrency(currencySymbol, parsedAmount)}" else "Transfer",
-                enabled = isValid,
-                onClick = {
-                    if (isValid) {
-                        haptics.confirm()
-                        onTransfer(fromWallet, toWallet, parsedAmount, noteText.trim())
-                    }
-                }
+            WalletGroupedTextRow(
+                label = "Note (optional)",
+                value = noteText,
+                onValueChange = { noteText = it },
+                placeholder = "e.g. Cash-in, ATM withdrawal",
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
             )
         }
+
+        if (fromWallet == toWallet) {
+            Text(
+                text = "Choose two different wallets.",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontSize = 12.sp
+                ),
+                color = colors.coralTextOnSurface,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
+
+        ShiftlyBlueSaveButton(
+            text = if (isValid) "Transfer ${formatHomeCurrency(currencySymbol, parsedAmount)}" else "Transfer",
+            enabled = isValid,
+            onClick = {
+                if (isValid) {
+                    haptics.confirm()
+                    onTransfer(fromWallet, toWallet, parsedAmount, noteText.trim())
+                }
+            }
+        )
     }
 
     if (pickingFrom) {
@@ -967,13 +756,20 @@ private fun WalletHeroAmountCard(
     trailingHint: String? = null
 ) {
     val colors = ShiftlyColors.current
-    val heroStyle = MaterialTheme.typography.displaySmall.copy(
+    val haptics = rememberShiftlyHaptics()
+    val digitFontSize = when {
+        value.length >= 11 -> 30.sp
+        value.length >= 8 -> 36.sp
+        else -> 44.sp
+    }
+    val heroStyle = MaterialTheme.typography.displayMedium.copy(
         fontFamily = GoogleSansFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 32.sp,
-        lineHeight = 38.sp,
-        letterSpacing = (-0.5).sp,
+        fontSize = digitFontSize,
+        lineHeight = (digitFontSize.value + 6f).sp,
+        letterSpacing = (-1.0).sp,
         fontFeatureSettings = "tnum",
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         platformStyle = PlatformTextStyle(includeFontPadding = false),
         color = colors.textPrimary
     )
@@ -981,89 +777,111 @@ private fun WalletHeroAmountCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(ShiftlyShapes.Card)
-            .background(colors.inputSurface, ShiftlyShapes.Card)
-            .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp
+            ),
+            color = colors.textMuted
+        )
+
+        Box(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ),
-                color = colors.textSecondary
-            )
-            if (!trailingHint.isNullOrBlank()) {
+            Row(
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 36.dp)
+            ) {
                 Text(
-                    text = trailingHint,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = colors.mintTextOnSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    text = currencySymbol.trim(),
+                    style = heroStyle.copy(
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (value.isEmpty()) colors.textMuted.copy(alpha = 0.55f) else colors.textPrimary.copy(alpha = 0.6f)
+                    )
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle = heroStyle,
+                    cursorBrush = SolidColor(colors.azureAccent),
+                    visualTransformation = ShiftlyThousandsVisualTransformation,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    decorationBox = { inner ->
+                        Box(
+                            modifier = Modifier
+                                .width(androidx.compose.foundation.layout.IntrinsicSize.Min)
+                                .widthIn(min = 32.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (value.isEmpty()) {
+                                Text(
+                                    text = "0",
+                                    style = heroStyle.copy(color = colors.textMuted.copy(alpha = 0.42f)),
+                                    maxLines = 1
+                                )
+                            }
+                            inner()
+                        }
+                    },
+                    modifier = Modifier
+                        .width(androidx.compose.foundation.layout.IntrinsicSize.Min)
+                        .widthIn(min = 32.dp, max = 250.dp)
                 )
             }
-        }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = currencySymbol.trim(),
-                style = heroStyle.copy(
-                    color = if (value.isEmpty()) colors.textMuted else colors.textPrimary
-                )
-            )
-            Spacer(modifier = Modifier.width(3.dp))
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                textStyle = heroStyle,
-                cursorBrush = SolidColor(colors.azureAccent),
-                visualTransformation = ShiftlyThousandsVisualTransformation,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                decorationBox = { inner ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (value.isEmpty()) {
-                            Text(
-                                text = "0",
-                                style = heroStyle.copy(color = colors.textMuted),
-                                maxLines = 1
-                            )
-                        }
-                        inner()
-                    }
-                },
-                modifier = Modifier.weight(1f)
-            )
             if (value.isNotEmpty()) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .align(Alignment.CenterEnd)
+                        .size(28.dp)
                         .clip(CircleShape)
-                        .clickable(role = Role.Button) { onValueChange("") },
+                        .background(colors.inputSurface, CircleShape)
+                        .clickable(role = Role.Button) {
+                            haptics.lightTick()
+                            onValueChange("")
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = PhosphorIcons.Close,
                         contentDescription = "Clear amount",
                         tint = colors.textMuted,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                 }
+            }
+        }
+
+        if (!trailingHint.isNullOrBlank()) {
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(colors.mintContainer, CircleShape)
+                    .border(0.5.dp, colors.mintTextOnSurface.copy(alpha = 0.25f), CircleShape)
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
+            ) {
+                Text(
+                    text = trailingHint,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.5.sp
+                    ).tabular(),
+                    color = colors.mintTextOnSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

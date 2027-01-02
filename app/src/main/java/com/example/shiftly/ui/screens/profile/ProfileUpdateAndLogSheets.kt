@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -1191,81 +1192,82 @@ fun <T> SettingsOptionPickerSheet(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
 
-    com.example.shiftly.ui.components.ShiftlyModalBottomSheet(onDismiss = onDismiss) {
+    com.example.shiftly.ui.components.ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
+        verticalSpacing = 14.dp
+    ) {
         com.example.shiftly.ui.components.ShiftlySheetHeader(title = title)
 
-        Surface(
-            shape = ShiftlyShapes.Card,
-            color = colors.inputSurface,
-            shadowElevation = 0.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(ShiftlyShapes.Card)
-                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+        val rowShape = RoundedCornerShape(14.dp)
+        com.example.shiftly.ui.components.ShiftlySheetSectionCard(
+            contentPadding = PaddingValues(6.dp),
+            verticalSpacing = 2.dp
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(6.dp)
-            ) {
-                options.forEach { option ->
-                    val isSelected = option.value == selectedValue
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
-                            .clip(ShiftlyShapes.Control)
-                            .background(
-                                color = if (isSelected) colors.azurePrimary else Color.Transparent,
-                                shape = ShiftlyShapes.Control
-                            )
-                            .shiftlyPressClickable(role = Role.RadioButton) {
-                                haptics.lightTick()
-                                onSelect(option.value)
-                                onDismiss()
-                            }
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
-                            .semantics(mergeDescendants = true) {
-                                selected = isSelected
-                            },
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+            options.forEach { option ->
+                val isSelected = option.value == selectedValue
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
+                        .clip(rowShape)
+                        .background(
+                            color = if (isSelected) colors.azureContainer.copy(alpha = 0.72f) else Color.Transparent,
+                            shape = rowShape
+                        )
+                        .shiftlyPressClickable(role = Role.RadioButton) {
+                            haptics.lightTick()
+                            onSelect(option.value)
+                            onDismiss()
+                        }
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .semantics(mergeDescendants = true) {
+                            selected = isSelected
+                        },
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
+                        Text(
+                            text = option.title,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                fontSize = 15.sp
+                            ).tabular(),
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (!option.subtitle.isNullOrBlank()) {
                             Text(
-                                text = option.title,
-                                style = MaterialTheme.typography.titleSmall.copy(
+                                text = option.subtitle,
+                                style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = GoogleSansFontFamily,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    fontSize = 15.sp
+                                    fontWeight = FontWeight.Normal,
+                                    fontSize = 12.sp
                                 ).tabular(),
-                                color = if (isSelected) colors.onAccent else colors.textPrimary,
+                                color = colors.textSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            if (!option.subtitle.isNullOrBlank()) {
-                                Text(
-                                    text = option.subtitle,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Normal,
-                                        fontSize = 12.sp
-                                    ).tabular(),
-                                    color = if (isSelected) colors.onAccent.copy(alpha = 0.85f) else colors.textMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
                         }
-                        if (isSelected) {
+                    }
+                    if (isSelected) {
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(colors.azurePrimary, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
                                 imageVector = PhosphorIcons.Check,
                                 contentDescription = "Selected",
                                 tint = colors.onAccent,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(13.dp)
                             )
                         }
                     }
@@ -1296,8 +1298,14 @@ fun SettingsHourlyRateSheet(
     }
     val parsedRate = rateText.replace(",", "").trim().toDoubleOrNull()
     val canSave = parsedRate != null && parsedRate.isFinite() && parsedRate > 0.0
+    val dailyEquivalent = remember(parsedRate) {
+        parsedRate?.takeIf { it.isFinite() && it > 0.0 }?.let { it * 8.0 }
+    }
 
-    com.example.shiftly.ui.components.ShiftlyModalBottomSheet(onDismiss = onDismiss) {
+    com.example.shiftly.ui.components.ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
+        verticalSpacing = 14.dp
+    ) {
         com.example.shiftly.ui.components.ShiftlySheetHeader(title = "Default hourly rate")
 
         com.example.shiftly.ui.components.ShiftlyFormTextField(
@@ -1311,16 +1319,49 @@ fun SettingsHourlyRateSheet(
             label = "Hourly rate",
             placeholder = "0",
             leadingPrefix = currencySymbol,
+            trailingSuffix = "/ hr",
             keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
             isTabular = true
         )
+
+        if (dailyEquivalent != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.inputSurface, RoundedCornerShape(14.dp))
+                    .border(0.5.dp, colors.divider, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "8-hour shift equivalent",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.5.sp
+                    ),
+                    color = colors.textSecondary
+                )
+                Text(
+                    text = com.example.shiftly.ui.screens.formatHomeCurrency(currencySymbol, dailyEquivalent),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    ).tabular(),
+                    color = colors.mintTextOnSurface
+                )
+            }
+        }
 
         ShiftlyBlueSaveButton(
             text = "Save rate",
             enabled = canSave,
             onClick = {
                 val value = parsedRate ?: return@ShiftlyBlueSaveButton
-                haptics.lightTick()
+                haptics.confirm()
                 onSave(value)
                 onDismiss()
             }

@@ -13,6 +13,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -65,8 +68,8 @@ import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 
 /**
- * Flat segmented switcher with a zero-relayout GPU-translated spring active pill.
- * Respects Android's system Reduce Motion setting.
+ * Calm monochrome segmented capsule switcher with a GPU-translated spring active pill.
+ * Keeps primary brand accent reserved for primary actions and respects Reduce Motion.
  */
 @Composable
 fun <T> ShiftlySlidingSegmentedControl(
@@ -79,8 +82,8 @@ fun <T> ShiftlySlidingSegmentedControl(
     iconProvider: ((T, Boolean) -> ImageVector?)? = null,
     height: Dp = 44.dp,
     containerColor: Color = ShiftlyColors.current.controlTrack,
-    containerShape: Shape = ShiftlyShapes.Control,
-    thumbShape: Shape = RoundedCornerShape(14.dp),
+    containerShape: Shape = CircleShape,
+    thumbShape: Shape = CircleShape,
     withOutline: Boolean = false,
     fontSize: TextUnit = 13.sp
 ) {
@@ -90,12 +93,14 @@ fun <T> ShiftlySlidingSegmentedControl(
     val reduceMotion = rememberReduceMotionEnabled()
     val density = LocalDensity.current
     val selectedIndex = options.indexOf(selectedOption).coerceAtLeast(0)
+    val thumbColor = if (colors.isDark) colors.cardElevated else com.example.shiftly.ui.theme.PureWhite
 
     BoxWithConstraints(
         modifier = modifier
             .height(height)
             .clip(containerShape)
             .background(containerColor, containerShape)
+            .border(0.5.dp, colors.divider, containerShape)
             .padding(3.dp)
             .selectableGroup()
     ) {
@@ -116,8 +121,22 @@ fun <T> ShiftlySlidingSegmentedControl(
                 .graphicsLayer { translationX = thumbOffsetPxState.value }
                 .width(slotWidth)
                 .fillMaxHeight()
+                .then(
+                    if (!colors.isDark) {
+                        Modifier.shadow(
+                            elevation = 2.dp,
+                            shape = thumbShape,
+                            clip = false,
+                            ambientColor = Color.Black.copy(alpha = 0.08f),
+                            spotColor = Color.Black.copy(alpha = 0.10f)
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
                 .clip(thumbShape)
-                .background(brush = colors.accentBrush(), shape = thumbShape)
+                .background(thumbColor, thumbShape)
+                .border(0.5.dp, colors.divider, thumbShape)
         )
 
         Row(
@@ -127,7 +146,7 @@ fun <T> ShiftlySlidingSegmentedControl(
             options.forEach { option ->
                 val isSelected = option == selectedOption
                 val contentColor by animateColorAsState(
-                    targetValue = if (isSelected) colors.onAccent else colors.textSecondary,
+                    targetValue = if (isSelected) colors.textPrimary else colors.textSecondary,
                     animationSpec = ShiftlyMotion.colorTween(reduceMotion),
                     label = "shiftlySegmentedTextColor"
                 )

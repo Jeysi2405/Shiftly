@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -65,6 +66,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
@@ -93,6 +95,9 @@ import com.example.shiftly.data.local.InAppNotificationType
 import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyFormTextField
+import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
+import com.example.shiftly.ui.components.ShiftlySheetHeader
+import com.example.shiftly.ui.components.ShiftlySheetSectionCard
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
@@ -207,32 +212,34 @@ fun ShiftlyBoldSelectorField(
     animateValueKey: Any? = null
 ) {
     val colors = ShiftlyColors.current
+    val fieldShape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = labelFontSize,
-                lineHeight = (labelFontSize.value + 5f).sp
-            ),
-            color = if (labelColor == colors.textSecondaryStrong) colors.textSecondary else labelColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        if (label.isNotBlank()) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = if (labelFontSize == 13.sp) 12.5.sp else labelFontSize,
+                    lineHeight = (labelFontSize.value + 4f).sp
+                ),
+                color = if (labelColor == colors.textSecondaryStrong) colors.textSecondary else labelColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minWidth = 48.dp, minHeight = minBoxHeight)
                 .heightIn(min = minBoxHeight)
-                .oledFlatSurface(
-                    shape = HomeInputBoxShape,
-                    backgroundColor = colors.inputSurface,
-                    borderColor = Color.Transparent
-                )
+                .clip(fieldShape)
+                .background(colors.inputSurface, fieldShape)
+                .border(0.5.dp, colors.divider, fieldShape)
                 .shiftlyPressClickable(role = Role.Button, onClick = onClick),
             contentAlignment = if (centerContent) Alignment.Center else Alignment.CenterStart
         ) {
@@ -381,6 +388,8 @@ fun ShiftlyHeroAmountField(
     focusRequester: FocusRequester? = null
 ) {
     val colors = ShiftlyColors.current
+    var isFocused by remember { mutableStateOf(false) }
+    val fieldShape = RoundedCornerShape(16.dp)
     val amountTextStyle = MaterialTheme.typography.bodyLarge.copy(
         fontFamily = GoogleSansFontFamily,
         fontWeight = FontWeight.Medium,
@@ -395,26 +404,31 @@ fun ShiftlyHeroAmountField(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = labelFontSize,
-                lineHeight = (labelFontSize.value + 5f).sp
-            ),
-            color = if (labelColor == colors.textSecondaryStrong) colors.textSecondary else labelColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        if (label.isNotBlank()) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = if (labelFontSize == 13.sp) 12.5.sp else labelFontSize,
+                    lineHeight = (labelFontSize.value + 4f).sp
+                ),
+                color = if (isFocused) colors.azureAccent else if (labelColor == colors.textSecondaryStrong) colors.textSecondary else labelColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
-                .oledFlatSurface(
-                    shape = HomeInputBoxShape,
-                    backgroundColor = colors.inputSurface,
-                    borderColor = Color.Transparent
+                .clip(fieldShape)
+                .background(colors.inputSurface, fieldShape)
+                .border(
+                    width = if (isFocused) 1.dp else 0.5.dp,
+                    color = if (isFocused) colors.azureAccent.copy(alpha = 0.65f) else colors.divider,
+                    shape = fieldShape
                 ),
             contentAlignment = Alignment.CenterStart
         ) {
@@ -432,6 +446,7 @@ fun ShiftlyHeroAmountField(
                         color = if (value.isEmpty()) colors.textMuted else valueColor
                     )
                 )
+                Spacer(modifier = Modifier.width(3.dp))
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,
@@ -459,6 +474,7 @@ fun ShiftlyHeroAmountField(
                     },
                     modifier = Modifier
                         .weight(1f)
+                        .onFocusChanged { isFocused = it.isFocused }
                         .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                 )
             }
@@ -482,193 +498,159 @@ fun <T> ShiftlyBoldOptionPickerSheet(
 ) {
     val colors = ShiftlyColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberShiftlyHaptics()
+    val rowShape = RoundedCornerShape(14.dp)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = SmokedSheetTopShape,
-        dragHandle = null
+        scrollable = false,
+        verticalSpacing = 14.dp
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
+        ShiftlySheetHeader(title = title)
+
+        ShiftlySheetSectionCard(
+            contentPadding = PaddingValues(6.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .heightIn(max = 390.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
+                options.forEach { option ->
+                    val isSelected = selectedOption != null && equalsPredicate(option, selectedOption)
+                    val label = optionLabel(option)
+                    val subtitle = optionSubtitle?.invoke(option)
+                    val iconVector = optionIconVector?.invoke(option)
+
+                    Row(
                         modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(colors.dragHandle)
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            lineHeight = 26.sp
-                        ),
-                        color = colors.textPrimary,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(horizontal = 44.dp)
-                            .semantics { heading() }
-                    )
-                    com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.align(Alignment.CenterEnd)
-                    )
-                }
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 380.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    options.forEach { option ->
-                        val isSelected = selectedOption != null && equalsPredicate(option, selectedOption)
-                        val label = optionLabel(option)
-                        val subtitle = optionSubtitle?.invoke(option)
-                        val iconVector = optionIconVector?.invoke(option)
-
+                            .fillMaxWidth()
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
+                            .clip(rowShape)
+                            .background(
+                                color = if (isSelected) colors.azureContainer.copy(alpha = 0.72f) else Color.Transparent,
+                                shape = rowShape
+                            )
+                            .shiftlyPressClickable(role = Role.RadioButton) {
+                                haptics.lightTick()
+                                onSelect(option)
+                                onDismiss()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .semantics(mergeDescendants = true) {
+                                selected = isSelected
+                                contentDescription = label
+                            },
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
-                                .heightIn(min = 52.dp)
-                                .clip(HomeInputBoxShape)
-                                .background(
-                                    color = if (isSelected) colors.azurePrimary else colors.inputSurface,
-                                    shape = HomeInputBoxShape
-                                )
-                                .then(
-                                    if (!isSelected) {
-                                        Modifier.shiftlyCardDepthOutline(HomeInputBoxShape, ShiftlyOutlineVariant.INPUT)
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                                .shiftlyPressClickable(role = Role.RadioButton) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onSelect(option)
-                                    onDismiss()
-                                }
-                                .padding(horizontal = 14.dp, vertical = 12.dp)
-                                .semantics(mergeDescendants = true) {
-                                    selected = isSelected
-                                    contentDescription = label
-                                },
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                if (iconVector != null) {
+                            if (iconVector != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            color = if (isSelected) colors.azureAccent.copy(alpha = 0.16f) else colors.card,
+                                            shape = CircleShape
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
                                     ShiftlyAnimatedIcon(
                                         imageVector = iconVector,
                                         contentDescription = null,
-                                        tint = if (isSelected) colors.onAccent else colors.iconNeutral,
+                                        tint = if (isSelected) colors.azureAccent else colors.textSecondary,
                                         triggerKey = isSelected,
-                                        animateOnMount = true,
-                                        modifier = Modifier.size(20.dp)
+                                        animateOnMount = false,
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                        fontSize = 15.sp,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (!showSubtitleAsPill && !subtitle.isNullOrBlank()) {
                                     Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.titleSmall.copy(
+                                        text = subtitle,
+                                        style = MaterialTheme.typography.labelSmall.copy(
                                             fontFamily = GoogleSansFontFamily,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Normal,
+                                            fontSize = 12.sp,
                                             fontFeatureSettings = "tnum"
                                         ),
-                                        color = if (isSelected) colors.onAccent else colors.textPrimary,
+                                        color = colors.textSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    if (!showSubtitleAsPill && !subtitle.isNullOrBlank()) {
-                                        Text(
-                                            text = subtitle,
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.Medium,
-                                                fontSize = 12.sp,
-                                                letterSpacing = 0.3.sp,
-                                                fontFeatureSettings = "tnum"
-                                            ),
-                                            color = if (isSelected) colors.onAccent.copy(alpha = 0.85f) else colors.textSecondary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
                                 }
                             }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                if (showSubtitleAsPill && !subtitle.isNullOrBlank()) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(
-                                                color = if (isSelected) colors.onAccent.copy(alpha = 0.18f) else colors.sheetSurface,
-                                                shape = RoundedCornerShape(14.dp)
-                                            )
-                                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = subtitle,
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontSize = 12.sp,
-                                                fontFeatureSettings = "tnum"
-                                            ),
-                                            color = if (isSelected) colors.onAccent else colors.textSecondary,
-                                            maxLines = 1
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (showSubtitleAsPill && !subtitle.isNullOrBlank()) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(
+                                            color = if (isSelected) colors.azureAccent.copy(alpha = 0.15f) else colors.card,
+                                            shape = CircleShape
                                         )
-                                    }
+                                        .border(
+                                            width = 0.5.dp,
+                                            color = if (isSelected) colors.azureAccent.copy(alpha = 0.25f) else colors.divider,
+                                            shape = CircleShape
+                                        )
+                                        .padding(horizontal = 9.dp, vertical = 3.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = subtitle,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 11.5.sp,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        color = if (isSelected) colors.azureAccent else colors.textSecondary,
+                                        maxLines = 1
+                                    )
                                 }
-                                if (isSelected) {
+                            }
+                            if (isSelected) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.azurePrimary, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
                                     Icon(
                                         imageVector = PhosphorIcons.Check,
                                         contentDescription = "Selected",
                                         tint = colors.onAccent,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(13.dp)
                                     )
                                 }
                             }

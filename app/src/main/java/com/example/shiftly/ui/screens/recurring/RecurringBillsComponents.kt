@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -404,46 +405,35 @@ fun AddEditRecurringBillSheet(
         verticalSpacing = 0.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Header
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 4.dp)
-                    .heightIn(min = 48.dp)
-            ) {
-                Text(
-                    text = if (editingBill == null) "Add bill" else "Edit bill",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-                if (editingBill != null && onDelete != null) {
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onDelete()
-                        },
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .size(44.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.DeleteOutline,
-                            contentDescription = "Delete bill",
-                            tint = colors.coralTextOnSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
+            com.example.shiftly.ui.components.ShiftlySheetHeader(
+                title = if (editingBill == null) "Add bill" else "Edit bill",
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                leadingContent = if (editingBill != null && onDelete != null) {
+                    {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(colors.coralContainer, CircleShape)
+                                .border(0.5.dp, colors.coralTextOnSurface.copy(alpha = 0.2f), CircleShape)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    onDelete()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.DeleteOutline,
+                                contentDescription = "Delete bill",
+                                tint = colors.coralTextOnSurface,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
+                } else {
+                    null
                 }
-                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
-            }
+            )
 
             Column(
                 modifier = Modifier
@@ -451,16 +441,15 @@ fun AddEditRecurringBillSheet(
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 14.dp),
+                    .padding(top = 6.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // 1. Unified thin-outlined Hero Amount + Bill Name card
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(ShiftlyShapes.Card)
-                        .background(flatFill, ShiftlyShapes.Card)
-                        .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(flatFill, RoundedCornerShape(20.dp))
+                        .border(0.5.dp, colors.divider, RoundedCornerShape(20.dp))
                 ) {
                     Column(
                         modifier = Modifier

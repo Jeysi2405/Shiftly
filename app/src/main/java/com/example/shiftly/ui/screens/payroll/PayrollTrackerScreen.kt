@@ -909,30 +909,9 @@ private fun EditDeductionsBottomSheet(
     ShiftlyModalBottomSheet(
         onDismiss = onDismiss,
         sheetState = sheetState,
-        verticalSpacing = 12.dp
+        verticalSpacing = 14.dp
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 44.dp)
-        ) {
-            Text(
-                text = "Monthly deductions",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
-                ),
-                color = colors.textPrimary,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 44.dp)
-            )
-            com.example.shiftly.ui.components.ShiftlySheetCloseButton(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.CenterEnd)
-            )
-        }
+        com.example.shiftly.ui.components.ShiftlySheetHeader(title = "Monthly deductions")
 
         ShiftlySlidingSegmentedControl(
             options = listOf(DeductionCalculationMode.FIXED, DeductionCalculationMode.AUTO_EARNINGS),
