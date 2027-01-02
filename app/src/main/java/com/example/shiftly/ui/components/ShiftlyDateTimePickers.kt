@@ -292,6 +292,57 @@ fun ShiftlyDatePickerDialog(
         onDismiss = onDismiss,
         onConfirm = { onConfirm(selectedDate) }
     ) {
+        // Quick-jump date pills (Today / Yesterday) when browsing the calendar
+        if (pickerMode == DatePickerViewMode.CALENDAR) {
+            val yesterday = remember(today) { today.minusDays(1) }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf("Today" to today, "Yesterday" to yesterday).forEach { (quickLabel, targetDate) ->
+                    val isQuickSelected = selectedDate == targetDate
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(36.dp)
+                            .clip(CircleShape)
+                            .background(
+                                color = if (isQuickSelected) colors.azureContainer else colors.inputSurface,
+                                shape = CircleShape
+                            )
+                            .then(
+                                if (isQuickSelected) {
+                                    Modifier.border(
+                                        width = 1.dp,
+                                        color = colors.azureAccent.copy(alpha = 0.55f),
+                                        shape = CircleShape
+                                    )
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                selectedDate = targetDate
+                                displayedMonth = YearMonth.from(targetDate)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = quickLabel,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = if (isQuickSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                fontSize = 12.5.sp
+                            ),
+                            color = if (isQuickSelected) colors.azureAccent else colors.textSecondary
+                        )
+                    }
+                }
+            }
+        }
+
         // Month & year switcher + 48.dp arrows
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -567,14 +618,25 @@ fun ShiftlyDatePickerDialog(
                                             Box(
                                                 modifier = Modifier
                                                     .size(40.dp)
-                                                    .clip(ControlBoxShape)
+                                                    .clip(CircleShape)
                                                     .background(
                                                         color = when {
                                                             isSelected -> colors.azurePrimary
-                                                            isToday -> colors.azureAccent.copy(alpha = 0.14f)
+                                                            isToday -> colors.azureContainer
                                                             else -> Color.Transparent
                                                         },
-                                                        shape = ControlBoxShape
+                                                        shape = CircleShape
+                                                    )
+                                                    .then(
+                                                        if (isToday && !isSelected) {
+                                                            Modifier.border(
+                                                                width = 1.dp,
+                                                                color = colors.azureAccent.copy(alpha = 0.55f),
+                                                                shape = CircleShape
+                                                            )
+                                                        } else {
+                                                            Modifier
+                                                        }
                                                     ),
                                                 contentAlignment = Alignment.Center
                                             ) {
@@ -1027,6 +1089,130 @@ fun ShiftlyManualTimeRangeDialog(
             }
         }
 
+        // Live 2-step summary pill bar (Start -> End + calculated duration)
+        val startCompact = remember(startHour, startMinute) {
+            ShiftlyFormatters.formatCompact12h(startHour, startMinute)
+        }
+        val endCompact = remember(endHour, endMinute) {
+            ShiftlyFormatters.formatCompact12h(endHour, endMinute)
+        }
+        val rangeDurationText = remember(startHour, startMinute, endHour, endMinute) {
+            val sMins = startHour * 60 + startMinute
+            var eMins = endHour * 60 + endMinute
+            if (eMins <= sMins) eMins += 24 * 60
+            val total = (eMins - sMins).coerceAtLeast(1)
+            val h = total / 60
+            val m = total % 60
+            when {
+                h > 0 && m > 0 -> "${h}h ${m}m"
+                h > 0 -> "${h}h"
+                else -> "${m}m"
+            }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(CircleShape)
+                .background(colors.inputSurface, CircleShape)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(36.dp)
+                    .clip(CircleShape)
+                    .background(
+                        color = if (!isEndStep) colors.azureContainer else Color.Transparent,
+                        shape = CircleShape
+                    )
+                    .then(
+                        if (!isEndStep) {
+                            Modifier.border(1.dp, colors.azureAccent.copy(alpha = 0.55f), CircleShape)
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .shiftlyPressClickable(role = Role.Tab) {
+                        if (isEndStep) {
+                            haptics.lightTick()
+                            commitKeyboardIfNeeded()
+                            isEndStep = false
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Start · $startCompact",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = if (!isEndStep) FontWeight.Bold else FontWeight.Medium,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = if (!isEndStep) colors.azureAccent else colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(colors.card, CircleShape)
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = rangeDurationText,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp
+                    ).tabular(),
+                    color = colors.textMuted,
+                    maxLines = 1
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(36.dp)
+                    .clip(CircleShape)
+                    .background(
+                        color = if (isEndStep) colors.azureContainer else Color.Transparent,
+                        shape = CircleShape
+                    )
+                    .then(
+                        if (isEndStep) {
+                            Modifier.border(1.dp, colors.azureAccent.copy(alpha = 0.55f), CircleShape)
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .shiftlyPressClickable(role = Role.Tab) {
+                        if (!isEndStep) {
+                            haptics.lightTick()
+                            commitKeyboardIfNeeded()
+                            isEndStep = true
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "End · $endCompact",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = if (isEndStep) FontWeight.Bold else FontWeight.Medium,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = if (isEndStep) colors.azureAccent else colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
         // Slide horizontally between Start time and End time
         AnimatedContent(
             targetState = isEndStep,
@@ -1246,14 +1432,25 @@ private fun TimeValueBlock(
     focusRequester: FocusRequester? = null
 ) {
     val colors = ShiftlyColors.current
-    val bgColor = if (isActive) colors.azurePrimary else colors.inputSurface
-    val contentColor = if (isActive) colors.onAccent else colors.textPrimary
+    val bgColor = if (isActive) colors.azureContainer else colors.inputSurface
+    val contentColor = if (isActive) colors.azureAccent else colors.textPrimary
 
     Box(
         modifier = Modifier
             .size(width = 86.dp, height = 74.dp)
             .clip(ControlBoxShape)
             .background(bgColor, ControlBoxShape)
+            .then(
+                if (isActive) {
+                    Modifier.border(
+                        width = 1.5.dp,
+                        color = colors.azureAccent.copy(alpha = 0.65f),
+                        shape = ControlBoxShape
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .then(
                 if (!isKeyboardMode) {
                     Modifier.shiftlyPressClickable(role = Role.Button, onClick = onClick)

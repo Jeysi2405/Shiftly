@@ -126,8 +126,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.30.6",
+            versionName = "4.32.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned Quick Add with a centered amount display and inline pills for category, wallet, date, and details",
+                "Replaced the expense category dropdown with a new category picker sheet and quick suggestions",
+                "Upgraded Quick Add Shift with cleaner shift cards, duration badges, and an improved estimated pay preview",
+                "Upgraded Quick Add Loan with progress bars, due status cues, and quick Monthly and Full payment presets",
+                "Polished the wallet picker, standalone add expense and log shift sheets, day type picker, and date and time pickers"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.30.6",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Display Already logged with the full pay breakdown when the selected date in Quick Add Shift is already logged",
                 "Fixed Estimated pay visibility after selecting a date in Quick Add Shift so the estimated pay price always shows before logging"

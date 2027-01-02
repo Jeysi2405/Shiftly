@@ -7,38 +7,26 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,17 +34,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -66,26 +49,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -93,23 +64,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -117,37 +82,20 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.size.Scale
-import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.InstallmentLoanWithPayments
 import com.example.shiftly.data.local.LoanDueStatus
@@ -155,62 +103,35 @@ import com.example.shiftly.data.local.ReceiptStorageHelper
 import com.example.shiftly.data.local.SavedShiftTime
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftTimePreset
+import com.example.shiftly.data.local.WorkShiftType
 import com.example.shiftly.data.repository.ShiftlyRepository
-import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
-import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyManualTimeRangeDialog
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
-import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySheetHeader
-import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
-import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.screens.BankBrandCatalog
+import com.example.shiftly.ui.screens.BankBrandLogo
 import com.example.shiftly.ui.screens.BankCardStyleSpec
-import com.example.shiftly.ui.screens.CardVaultPinSheet
-import com.example.shiftly.ui.screens.FirstLaunchFlowScreen
-import com.example.shiftly.ui.screens.HomeActiveLoanItem
-import com.example.shiftly.ui.screens.HomeScreen
-import com.example.shiftly.ui.screens.canUseBiometrics
-import com.example.shiftly.ui.screens.launchBiometricPrompt
-import com.example.shiftly.ui.screens.activity.RecentActivityScreen
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
-import com.example.shiftly.ui.screens.SmokedSheetTopShape
-import com.example.shiftly.ui.screens.ToolsScreen
-import com.example.shiftly.ui.screens.duties.DayTypePickerBottomSheet
-import com.example.shiftly.ui.screens.duties.DutiesScreen
 import com.example.shiftly.ui.screens.duties.DutiesViewModel
-import com.example.shiftly.ui.screens.duties.EstimatedPayBreakdownCard
-import com.example.shiftly.ui.screens.duties.ManualTimeEntryBottomSheet
-import com.example.shiftly.ui.screens.duties.ScheduledTimePickerBottomSheet
-import com.example.shiftly.ui.screens.expense.ExpenseScreen
 import com.example.shiftly.ui.screens.expense.ExpenseViewModel
 import com.example.shiftly.ui.screens.expense.categoryDisplayLabel
 import com.example.shiftly.ui.screens.expense.categoryMaterialIcon
-import com.example.shiftly.ui.screens.loans.ActiveLoansScreen
-import com.example.shiftly.ui.screens.loans.AddEditInstallmentLoanSheet
-import com.example.shiftly.ui.screens.loans.EditLoanScreen
-import com.example.shiftly.ui.screens.loans.LoanDetailScreen
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.oledFlatSurface
-import com.example.shiftly.ui.screens.payroll.PayrollTrackerScreen
-import com.example.shiftly.ui.screens.profile.ProfileScreen
-import com.example.shiftly.ui.screens.recurring.RecurringBillsScreen
-import com.example.shiftly.ui.screens.utang.UtangScreen
-import com.example.shiftly.ui.screens.wallets.WalletsScreen
 import com.example.shiftly.ui.screens.smokedGlassSheet
-import com.example.shiftly.ui.screens.splitbill.SplitBillScreen
 import com.example.shiftly.ui.screens.toHomeActiveLoanItems
-import com.example.shiftly.ui.theme.PureWhite
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
-import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
@@ -219,7 +140,6 @@ import com.example.shiftly.utils.PhilippineHolidayCalendar
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
 import com.example.shiftly.utils.WalletBalanceCalculator
-import com.example.shiftly.workers.ShiftlyDailyWorker
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -228,15 +148,12 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.abs
-import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 internal enum class QuickActionTab(
     val label: String,
@@ -258,31 +175,6 @@ internal enum class QuickActionTab(
         icon = PhosphorIcons.CreditCard,
         activeIcon = PhosphorIcons.CreditCardFill
     )
-}
-
-internal val QuickActionSheetShape = SmokedSheetTopShape
-internal val QuickAddCardShape = ShiftlyShapes.Card
-internal val QuickAddChipShape = ShiftlyShapes.Chip
-
-internal fun formatQuickDateLabel(date: LocalDate, formatter: DateTimeFormatter): String {
-    val today = LocalDate.now()
-    return when (date) {
-        today -> "Today"
-        today.minusDays(1) -> "Yesterday"
-        today.plusDays(1) -> "Tomorrow"
-        else -> date.format(formatter)
-    }
-}
-
-internal fun formatQuickShiftDuration(totalMinutes: Long): String {
-    val safe = totalMinutes.coerceAtLeast(0L)
-    val h = safe / 60L
-    val m = safe % 60L
-    return when {
-        h > 0L && m > 0L -> "${h}h ${m}m"
-        h > 0L -> "${h}h"
-        else -> "${m}m"
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -417,7 +309,7 @@ internal fun UnifiedQuickActionBottomSheet(
             )
             val focusManager = LocalFocusManager.current
             val screenHeightDp = LocalConfiguration.current.screenHeightDp.dp
-            val uniformPagerHeight = (screenHeightDp * 0.41f).coerceIn(330.dp, 352.dp)
+            val uniformPagerHeight = (screenHeightDp * 0.45f).coerceIn(360.dp, 400.dp)
             val pagerState = rememberPagerState(
                 initialPage = selectedTab.ordinal,
                 pageCount = { QuickActionTab.entries.size }
@@ -470,7 +362,7 @@ internal fun UnifiedQuickActionBottomSheet(
                     .padding(top = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Anchored fixed header (drag handle + title + tab toggle never jump)
+                // Anchored fixed header (drag handle + title + pill switcher never jump)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -534,8 +426,8 @@ internal fun UnifiedQuickActionBottomSheet(
                                     val pageOffset = abs(
                                         (pagerState.currentPage - pageIndex) + pagerState.currentPageOffsetFraction
                                     ).coerceIn(0f, 1f)
-                                    alpha = 1f - 0.30f * pageOffset
-                                    val scale = 1f - 0.024f * pageOffset
+                                    alpha = 1f - 0.28f * pageOffset
+                                    val scale = 1f - 0.022f * pageOffset
                                     scaleX = scale
                                     scaleY = scale
                                 }
@@ -682,9 +574,9 @@ private fun QuickActionSegmentedSwitcher(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(46.dp)
+            .height(44.dp)
             .oledFlatSurface(
-                shape = ShiftlyShapes.Control,
+                shape = CircleShape,
                 backgroundColor = colors.controlTrack,
                 borderColor = Color.Transparent
             )
@@ -705,7 +597,7 @@ private fun QuickActionSegmentedSwitcher(
             label = "quickSegmentedThumbOffsetPx"
         )
 
-        // GPU-translated silky thumb locked 1:1 with the HorizontalPager offset
+        // GPU-translated capsule thumb locked 1:1 with the HorizontalPager offset
         Box(
             modifier = Modifier
                 .graphicsLayer {
@@ -717,8 +609,8 @@ private fun QuickActionSegmentedSwitcher(
                 }
                 .width(slotWidth)
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(14.dp))
-                .background(brush = colors.accentBrush(), shape = RoundedCornerShape(14.dp))
+                .clip(CircleShape)
+                .background(brush = colors.accentBrush(), shape = CircleShape)
         )
 
         Row(
@@ -738,7 +630,7 @@ private fun QuickActionSegmentedSwitcher(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(CircleShape)
                         .shiftlyPressEffect(interactionSource)
                         .clickable(
                             interactionSource = interactionSource,
@@ -764,7 +656,7 @@ private fun QuickActionSegmentedSwitcher(
                         tint = if (isSelected) colors.onAccent else colors.textSecondary,
                         triggerKey = isSelected,
                         animateOnMount = true,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
@@ -818,6 +710,10 @@ private fun QuickAddShiftTemplateListContent(
     ) {
         val timeRangeLabel: String
             get() = "${ShiftlyFormatters.formatCompact12h(startHour24, startMinute)} – ${ShiftlyFormatters.formatCompact12h(endHour24, endMinute)}"
+
+        val shiftType: WorkShiftType
+            get() = WorkShiftType.fromSavedName(title)
+                ?: WorkShiftType.inferFromTime(startHour24, startMinute, endHour24, endMinute)
     }
 
     var selectedShift by remember { mutableStateOf<PendingShiftSelection?>(null) }
@@ -856,6 +752,25 @@ private fun QuickAddShiftTemplateListContent(
     val activeShiftAlreadyLogged = remember(activeShiftForFooter?.date, loggedEpochDays) {
         activeShiftForFooter?.let { it.date.toEpochDay() in loggedEpochDays } ?: false
     }
+    val safeHourlyRate = remember(hourlyRate) {
+        hourlyRate.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+    }
+    val activeShiftFooterPay = remember(activeShiftForFooter, safeHourlyRate, defaultBreakMinutes, zone) {
+        activeShiftForFooter?.let { sel ->
+            if (safeHourlyRate <= 0.0) return@let 0.0
+            val detected = PhilippineHolidayCalendar.findHoliday(sel.date)?.dayType ?: DayType.ORDINARY
+            val startDt = sel.date.atTime(LocalTime.of(sel.startHour24, sel.startMinute))
+            var endDt = sel.date.atTime(LocalTime.of(sel.endHour24, sel.endMinute))
+            if (!endDt.isAfter(startDt)) endDt = endDt.plusDays(1)
+            WageCalculator.calculateTotalEarned(
+                startMillis = startDt.atZone(zone).toInstant().toEpochMilli(),
+                endMillis = endDt.atZone(zone).toInstant().toEpochMilli(),
+                hourlyRate = safeHourlyRate,
+                dayTypeStr = detected.name,
+                breakMinutes = defaultBreakMinutes
+            ).totalEarned
+        } ?: 0.0
+    }
     val showShiftFooterDivider = if (activeShiftForFooter == null) {
         listScrollState.canScrollForward
     } else {
@@ -893,29 +808,53 @@ private fun QuickAddShiftTemplateListContent(
         ) { activeShift ->
             if (activeShift == null) {
                 if (displayTemplates.isEmpty()) {
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(horizontal = 20.dp)
                             .padding(bottom = 12.dp)
-                            .clip(ShiftlyShapes.Card)
-                            .background(colors.inputSurface, ShiftlyShapes.Card)
-                            .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
-                            .padding(horizontal = 16.dp, vertical = 20.dp),
-                        contentAlignment = Alignment.Center
+                            .clip(QuickAddCardShape)
+                            .background(colors.inputSurface, QuickAddCardShape)
+                            .padding(horizontal = 20.dp, vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(colors.card, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Schedule,
+                                contentDescription = null,
+                                tint = colors.azureAccent,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                         Text(
-                            text = "No logged shift times yet",
-                            style = MaterialTheme.typography.bodyMedium.copy(
+                            text = "No saved shift times yet",
+                            style = MaterialTheme.typography.titleSmall.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
                             ),
-                            color = colors.textSecondary,
+                            color = colors.textPrimary,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = "Tap Custom time below to log your first shift.",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontSize = 12.5.sp
+                            ),
+                            color = colors.textMuted,
                             textAlign = TextAlign.Center
                         )
                     }
                 } else {
-                    // Step 1: Show all logged shift times in a 2-column grid
+                    // Step 1: 2-column fintech shift template grid
                     val templateRows = remember(displayTemplates) { displayTemplates.chunked(2) }
                     val fillRowsToSpace = templateRows.size <= 2
                     Column(
@@ -935,18 +874,27 @@ private fun QuickAddShiftTemplateListContent(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 rowTemplates.forEach { template ->
+                                    val shiftType = template.resolvedWorkShiftType
+                                    val typeIcon = quickAddWorkShiftIcon(shiftType)
+                                    val typeAccent = quickAddWorkShiftAccent(shiftType, colors)
+                                    val durationLabel = remember(template) {
+                                        val sMins = template.startHour24 * 60 + template.startMinute
+                                        var eMins = template.endHour24 * 60 + template.endMinute
+                                        if (eMins <= sMins) eMins += 24 * 60
+                                        val paidMins = (eMins - sMins - defaultBreakMinutes).coerceAtLeast(1)
+                                        formatQuickShiftDuration(paidMins.toLong())
+                                    }
+
                                     Column(
                                         modifier = Modifier
                                             .weight(1f)
                                             .then(
-                                                if (fillRowsToSpace) Modifier.fillMaxHeight() else Modifier.heightIn(min = 96.dp)
+                                                if (fillRowsToSpace) Modifier.fillMaxHeight() else Modifier.heightIn(min = 104.dp)
                                             )
-                                            .clip(ShiftlyShapes.Card)
-                                            .background(colors.inputSurface, ShiftlyShapes.Card)
-                                            .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                                            .clip(QuickAddCardShape)
+                                            .background(colors.inputSurface, QuickAddCardShape)
                                             .shiftlyPressClickable(role = Role.Button) {
                                                 haptics.lightTick()
-                                                // Step 2: After selecting time, select date defaulted to today
                                                 customStartHour = template.startHour24
                                                 customStartMinute = template.startMinute
                                                 customEndHour = template.endHour24
@@ -956,43 +904,82 @@ private fun QuickAddShiftTemplateListContent(
                                                 customDate = LocalDate.now()
                                                 showCustomDatePicker = true
                                             }
-                                            .padding(horizontal = 12.dp, vertical = 14.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
+                                            .padding(horizontal = 14.dp, vertical = 13.dp),
+                                        verticalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Text(
-                                            text = template.displayTitle,
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 15.sp
-                                            ),
-                                            color = colors.textPrimary,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = template.timeRangeLabel,
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.Medium,
-                                                fontSize = 12.sp
-                                            ).tabular(),
-                                            color = colors.textSecondary,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(30.dp)
+                                                    .clip(CircleShape)
+                                                    .background(typeAccent.copy(alpha = 0.14f), CircleShape),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = typeIcon,
+                                                    contentDescription = null,
+                                                    tint = typeAccent,
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                            }
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(CircleShape)
+                                                    .background(colors.card, CircleShape)
+                                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                                            ) {
+                                                Text(
+                                                    text = durationLabel,
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontFamily = GoogleSansFontFamily,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        fontSize = 11.sp
+                                                    ).tabular(),
+                                                    color = colors.textSecondary,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
+
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = template.displayTitle,
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 15.sp
+                                                ),
+                                                color = colors.textPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = template.timeRangeLabel,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontSize = 12.sp
+                                                ).tabular(),
+                                                color = colors.textSecondary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
+                                }
+                                if (rowTemplates.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
                                 }
                             }
                         }
                     }
                 }
             } else {
-                // Step 3: If already logged -> show "Already logged" + full pay breakdown;
-                // if not logged -> show Estimated pay price only (no full breakdown).
+                // Step 3: Clean fintech summary + pay preview (or Already logged breakdown)
                 val isSelectedDateLogged = remember(activeShift.date, loggedEpochDays) {
                     activeShift.date.toEpochDay() in loggedEpochDays
                 }
@@ -1009,14 +996,15 @@ private fun QuickAddShiftTemplateListContent(
                         "${ShiftlyFormatters.formatCompact12h(s.hour, s.minute)} – ${ShiftlyFormatters.formatCompact12h(e.hour, e.minute)}"
                     }
                 }
-                val timeSubtitle = "${if (isSelectedDateLogged && loggedTimeRangeLabel != null) loggedTimeRangeLabel else activeShift.timeRangeLabel} · $dateLabel"
-
-                val detectedDayType = remember(activeShift.date) {
-                    PhilippineHolidayCalendar.findHoliday(activeShift.date)?.dayType ?: DayType.ORDINARY
+                val displayTimeRange = if (isSelectedDateLogged && loggedTimeRangeLabel != null) {
+                    loggedTimeRangeLabel
+                } else {
+                    activeShift.timeRangeLabel
                 }
-                val safeHourlyRate = remember(hourlyRate) {
-                    hourlyRate.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                val detectedHoliday = remember(activeShift.date) {
+                    PhilippineHolidayCalendar.findHoliday(activeShift.date)
                 }
+                val detectedDayType = detectedHoliday?.dayType ?: DayType.ORDINARY
                 val loggedDayType = remember(loggedShiftOnDate, detectedDayType) {
                     loggedShiftOnDate?.let { shift ->
                         runCatching { DayType.valueOf(shift.dayType) }.getOrDefault(DayType.ORDINARY)
@@ -1066,20 +1054,23 @@ private fun QuickAddShiftTemplateListContent(
                 } else {
                     wageDetails.totalEarned
                 }
+                val shiftType = activeShift.shiftType
+                val shiftAccent = quickAddWorkShiftAccent(shiftType, colors)
 
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 20.dp)
-                        .padding(bottom = 12.dp)
+                        .padding(bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    // Top review card
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .clip(ShiftlyShapes.Card)
-                            .background(colors.inputSurface, ShiftlyShapes.Card)
-                            .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                            .clip(QuickAddCardShape)
+                            .background(colors.inputSurface, QuickAddCardShape)
                             .verticalScroll(detailScrollState)
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -1091,7 +1082,7 @@ private fun QuickAddShiftTemplateListContent(
                                     .size(34.dp)
                                     .clip(CircleShape)
                                     .background(colors.card, CircleShape)
-                                    .clickable(role = Role.Button) {
+                                    .shiftlyPressClickable(role = Role.Button) {
                                         haptics.lightTick()
                                         selectedShift = null
                                     },
@@ -1110,33 +1101,36 @@ private fun QuickAddShiftTemplateListContent(
                                     .fillMaxWidth()
                                     .padding(horizontal = 42.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                Text(
-                                    text = activeShift.title,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 18.sp
-                                    ),
-                                    color = colors.textPrimary,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = timeSubtitle,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 13.5.sp
-                                    ).tabular(),
-                                    color = colors.textSecondary,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = quickAddWorkShiftIcon(shiftType),
+                                        contentDescription = null,
+                                        tint = shiftAccent,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = activeShift.title,
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 17.sp
+                                        ),
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                Row(
                                     modifier = Modifier
-                                        .clip(QuickAddChipShape)
-                                        .clickable(role = Role.Button) {
+                                        .clip(CircleShape)
+                                        .background(colors.card, CircleShape)
+                                        .shiftlyPressClickable(role = Role.Button) {
                                             haptics.lightTick()
                                             customStartHour = activeShift.startHour24
                                             customStartMinute = activeShift.startMinute
@@ -1147,8 +1141,27 @@ private fun QuickAddShiftTemplateListContent(
                                             customDate = activeShift.date
                                             showCustomDatePicker = true
                                         }
-                                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                                )
+                                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Text(
+                                        text = "$displayTimeRange · $dateLabel",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp
+                                        ).tabular(),
+                                        color = colors.textSecondary,
+                                        maxLines = 1
+                                    )
+                                    Icon(
+                                        imageVector = PhosphorIcons.ArrowDown,
+                                        contentDescription = "Change date",
+                                        tint = colors.textMuted,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                }
                             }
                         }
 
@@ -1173,25 +1186,29 @@ private fun QuickAddShiftTemplateListContent(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = "Already logged",
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 13.5.sp
-                                        ),
-                                        color = colors.textSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(colors.orangeContainer, CircleShape)
+                                            .padding(horizontal = 9.dp, vertical = 3.dp)
+                                    ) {
+                                        Text(
+                                            text = "Already logged",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 11.5.sp
+                                            ),
+                                            color = colors.iosOrange,
+                                            maxLines = 1
+                                        )
+                                    }
                                     Text(
                                         text = formatHomeCurrency(currencySymbol, displayTotalPay),
-                                        style = MaterialTheme.typography.titleSmall.copy(
+                                        style = MaterialTheme.typography.titleMedium.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 16.sp
+                                            fontSize = 17.sp
                                         ).tabular(),
                                         color = if (displayTotalPay > 0.004) colors.mintTextOnSurface else colors.textMuted,
                                         maxLines = 1,
@@ -1244,55 +1261,83 @@ private fun QuickAddShiftTemplateListContent(
                                 }
                             }
                         } else {
-                            Row(
+                            // Clean fintech centered Estimated Pay preview
+                            val paidMinutes = wageDetails.regularBaseMinutes.takeIf { it > 0L }
+                                ?: (wageDetails.regularMinutes + wageDetails.nightDiffMinutes + wageDetails.overtimeMinutes)
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(ShiftlyShapes.Control)
                                     .background(colors.card, ShiftlyShapes.Control)
-                                    .padding(horizontal = 14.dp, vertical = 14.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(horizontal = 16.dp, vertical = 18.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        text = "Estimated pay",
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.Medium,
-                                            fontSize = 14.sp
-                                        ),
-                                        color = colors.textSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (safeHourlyRate <= 0.0) {
-                                        Text(
-                                            text = "Set hourly rate in Settings",
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontSize = 11.5.sp
-                                            ),
-                                            color = colors.textMuted,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = "Estimated pay",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 12.sp
+                                    ),
+                                    color = colors.textSecondary
+                                )
                                 Text(
                                     text = formatHomeCurrency(currencySymbol, wageDetails.totalEarned),
-                                    style = MaterialTheme.typography.titleMedium.copy(
+                                    style = MaterialTheme.typography.headlineMedium.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 18.sp
+                                        fontSize = 28.sp,
+                                        letterSpacing = (-0.5).sp
                                     ).tabular(),
                                     color = if (safeHourlyRate > 0.0) colors.mintTextOnSurface else colors.textMuted,
                                     maxLines = 1,
                                     softWrap = false
                                 )
+
+                                if (safeHourlyRate <= 0.0) {
+                                    Text(
+                                        text = "Set hourly rate in Settings",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontSize = 12.sp
+                                        ),
+                                        color = colors.textMuted
+                                    )
+                                } else {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.horizontalScroll(rememberScrollState())
+                                    ) {
+                                        QuickShiftMetaBadge(
+                                            label = formatQuickShiftDuration(paidMinutes),
+                                            bg = colors.inputSurface,
+                                            fg = colors.textSecondary
+                                        )
+                                        if (detectedHoliday != null) {
+                                            QuickShiftMetaBadge(
+                                                label = "${detectedDayType.shortLabel} ${detectedDayType.multiplierLabel}",
+                                                bg = colors.azureContainer,
+                                                fg = colors.azureAccent
+                                            )
+                                        }
+                                        if (wageDetails.nightDiffPay > 0.004) {
+                                            QuickShiftMetaBadge(
+                                                label = "Night diff",
+                                                bg = colors.nightDiffPurple.copy(alpha = 0.14f),
+                                                fg = colors.nightDiffPurple
+                                            )
+                                        }
+                                        if (wageDetails.overtimePay > 0.004) {
+                                            QuickShiftMetaBadge(
+                                                label = "OT",
+                                                bg = colors.azureContainer,
+                                                fg = colors.azureAccent
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -1300,7 +1345,7 @@ private fun QuickAddShiftTemplateListContent(
             }
         }
 
-        // Pinned action button displayed right away at the same bottom anchor as Expense and Loan
+        // Pinned bottom CTA
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1324,8 +1369,13 @@ private fun QuickAddShiftTemplateListContent(
                     )
             ) {
                 if (activeShiftForFooter != null) {
+                    val logButtonText = when {
+                        activeShiftAlreadyLogged -> "Already logged"
+                        activeShiftFooterPay > 0.004 -> "Log shift · ${formatHomeCurrency(currencySymbol, activeShiftFooterPay)}"
+                        else -> "Log shift"
+                    }
                     ShiftlyBlueSaveButton(
-                        text = if (activeShiftAlreadyLogged) "Already logged" else "Log shift",
+                        text = logButtonText,
                         enabled = !activeShiftAlreadyLogged,
                         onClick = {
                             haptics.confirm()
@@ -1376,6 +1426,7 @@ private fun QuickAddShiftTemplateListContent(
     if (showCustomDatePicker) {
         ShiftlyDatePickerDialog(
             initialDate = customDate,
+            title = pendingTemplateTitle?.let { "Shift date · $it" } ?: "Select shift date",
             onDismiss = {
                 pendingTemplateTitle = null
                 showCustomDatePicker = false
@@ -1383,7 +1434,7 @@ private fun QuickAddShiftTemplateListContent(
             onConfirm = { pickedDate ->
                 customDate = pickedDate
                 showCustomDatePicker = false
-                val pickedTitle = pendingTemplateTitle ?: com.example.shiftly.data.local.WorkShiftType.inferFromTime(
+                val pickedTitle = pendingTemplateTitle ?: WorkShiftType.inferFromTime(
                     customStartHour,
                     customStartMinute,
                     customEndHour,
@@ -1402,6 +1453,31 @@ private fun QuickAddShiftTemplateListContent(
                     isCustom = isFromCustom
                 )
             }
+        )
+    }
+}
+
+@Composable
+private fun QuickShiftMetaBadge(
+    label: String,
+    bg: Color,
+    fg: Color
+) {
+    Box(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(bg, CircleShape)
+            .padding(horizontal = 9.dp, vertical = 4.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.5.sp
+            ).tabular(),
+            color = fg,
+            maxLines = 1
         )
     }
 }
@@ -1434,519 +1510,6 @@ private fun QuickShiftPayBreakdownRow(
             ).tabular(),
             color = colors.textPrimary
         )
-    }
-}
-
-@Composable
-internal fun QuickAddSelectChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    leadingIcon: ImageVector? = null,
-    subtitle: String? = null,
-    stackSubtitle: Boolean = false,
-    unselectedContainerColor: Color = ShiftlyColors.current.inputSurface
-) {
-    val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
-    val reduceMotion = rememberReduceMotionEnabled()
-    val containerColor by animateColorAsState(
-        targetValue = if (selected) colors.azurePrimary else unselectedContainerColor,
-        animationSpec = ShiftlyMotion.colorTween(reduceMotion),
-        label = "quickAddChipBg"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (selected) colors.onAccent else colors.textPrimary,
-        animationSpec = ShiftlyMotion.colorTween(reduceMotion),
-        label = "quickAddChipText"
-    )
-    val iconColor by animateColorAsState(
-        targetValue = if (selected) colors.onAccent else colors.textSecondary,
-        animationSpec = ShiftlyMotion.colorTween(reduceMotion),
-        label = "quickAddChipIcon"
-    )
-    val subColor = if (selected) colors.onAccent.copy(alpha = 0.82f) else colors.textSecondary
-
-    if (stackSubtitle && !subtitle.isNullOrBlank()) {
-        Column(
-            modifier = modifier
-                .heightIn(min = 48.dp)
-                .clip(QuickAddChipShape)
-                .background(containerColor, QuickAddChipShape)
-                .shiftlyPressClickable(role = Role.Button) {
-                    haptics.lightTick()
-                    onClick()
-                }
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-                .semantics(mergeDescendants = true) { this.selected = selected },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    lineHeight = 16.sp
-                ),
-                color = contentColor,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp
-                ).tabular(),
-                color = subColor,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        return
-    }
-
-    Row(
-        modifier = modifier
-            .heightIn(min = 40.dp)
-            .clip(QuickAddChipShape)
-            .background(containerColor, QuickAddChipShape)
-            .shiftlyPressClickable(role = Role.Button) {
-                haptics.lightTick()
-                onClick()
-            }
-            .padding(horizontal = 12.dp, vertical = 9.dp)
-            .semantics(mergeDescendants = true) { this.selected = selected },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
-    ) {
-        if (leadingIcon != null) {
-            Icon(
-                imageVector = leadingIcon,
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier.size(15.dp)
-            )
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                fontSize = 13.sp,
-                lineHeight = 16.sp
-            ).tabular(),
-            color = contentColor,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (!subtitle.isNullOrBlank()) {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp,
-                    lineHeight = 15.sp
-                ).tabular(),
-                color = subColor,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
-    }
-}
-
-@Composable
-internal fun QuickAddSectionLabel(
-    text: String,
-    trailingAction: String? = null,
-    onTrailingClick: (() -> Unit)? = null
-) {
-    val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp
-            ),
-            color = colors.textSecondary
-        )
-        if (!trailingAction.isNullOrBlank() && onTrailingClick != null) {
-            Text(
-                text = trailingAction,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp
-                ),
-                color = colors.azureAccent,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button) {
-                        haptics.lightTick()
-                        onTrailingClick()
-                    }
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            )
-        }
-    }
-}
-
-@Composable
-internal fun QuickAddGroupedCard(
-    modifier: Modifier = Modifier,
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
-) {
-    val colors = ShiftlyColors.current
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(QuickAddCardShape)
-            .background(colors.inputSurface, QuickAddCardShape),
-        content = content
-    )
-}
-
-@Composable
-internal fun QuickAddDetailDivider() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp)
-            .height(1.dp)
-            .background(ShiftlyColors.current.divider)
-    )
-}
-
-@Composable
-internal fun QuickAddDetailRow(
-    icon: ImageVector,
-    label: String,
-    value: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    secondaryValue: String? = null,
-    valueColor: Color = ShiftlyColors.current.textPrimary,
-    trailingIcon: ImageVector? = PhosphorIcons.ChevronRight,
-    trailingIconRotation: Float = 0f
-) {
-    val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 50.dp)
-            .shiftlyPressClickable(role = Role.Button) {
-                haptics.lightTick()
-                onClick()
-            }
-            .padding(horizontal = 14.dp, vertical = 11.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.padding(end = 10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(colors.card, RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp
-                ),
-                color = colors.textSecondary,
-                maxLines = 1
-            )
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.weight(1f, fill = false)
-        ) {
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(1.dp)
-            ) {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    ).tabular(),
-                    color = valueColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (!secondaryValue.isNullOrBlank()) {
-                    Text(
-                        text = secondaryValue,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 11.sp
-                        ).tabular(),
-                        color = colors.textMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            if (trailingIcon != null) {
-                Icon(
-                    imageVector = trailingIcon,
-                    contentDescription = null,
-                    tint = colors.textMuted,
-                    modifier = Modifier
-                        .size(15.dp)
-                        .graphicsLayer { rotationZ = trailingIconRotation }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun QuickAddMetaPill(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    leadingIcon: ImageVector? = null,
-    secondaryText: String? = null,
-    trailingIcon: ImageVector? = null,
-    accented: Boolean = false,
-    containerColor: Color = ShiftlyColors.current.inputSurface
-) {
-    val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
-    val contentColor = if (accented) colors.azureAccent else colors.textPrimary
-
-    Row(
-        modifier = modifier
-            .heightIn(min = 42.dp)
-            .clip(QuickAddChipShape)
-            .background(containerColor, QuickAddChipShape)
-            .shiftlyPressClickable(role = Role.Button) {
-                haptics.lightTick()
-                onClick()
-            }
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
-    ) {
-        if (leadingIcon != null) {
-            Icon(
-                imageVector = leadingIcon,
-                contentDescription = null,
-                tint = if (accented) colors.azureAccent else colors.textSecondary,
-                modifier = Modifier.size(15.dp)
-            )
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 13.sp,
-                lineHeight = 16.sp
-            ).tabular(),
-            color = contentColor,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false)
-        )
-        if (!secondaryText.isNullOrBlank()) {
-            Text(
-                text = secondaryText,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp,
-                    lineHeight = 15.sp
-                ).tabular(),
-                color = colors.textSecondary,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
-        if (trailingIcon != null) {
-            Icon(
-                imageVector = trailingIcon,
-                contentDescription = null,
-                tint = colors.textMuted,
-                modifier = Modifier.size(14.dp)
-            )
-        }
-    }
-}
-
-@Composable
-internal fun QuickAddHeroAmountCard(
-    value: String,
-    onValueChange: (String) -> Unit,
-    currencySymbol: String,
-    modifier: Modifier = Modifier,
-    topLabel: String = "Amount",
-    trailingHint: String? = null,
-    trailingHintColor: Color = ShiftlyColors.current.textSecondary,
-    isError: Boolean = false,
-    fillAvailableHeight: Boolean = false,
-    focusRequester: FocusRequester? = null,
-    footerContent: (@Composable () -> Unit)? = null
-) {
-    val colors = ShiftlyColors.current
-    val valueColor = if (isError) colors.coralTextOnSurface else colors.textPrimary
-    val heroStyle = MaterialTheme.typography.displayMedium.copy(
-        fontFamily = GoogleSansFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 34.sp,
-        lineHeight = 40.sp,
-        letterSpacing = (-0.6).sp,
-        color = valueColor,
-        textAlign = TextAlign.Start,
-        platformStyle = PlatformTextStyle(includeFontPadding = false),
-        fontFeatureSettings = "tnum"
-    )
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(QuickAddCardShape)
-            .background(colors.inputSurface, QuickAddCardShape)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (fillAvailableHeight) Modifier.weight(1f) else Modifier)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = if (fillAvailableHeight) Arrangement.spacedBy(6.dp, Alignment.CenterVertically) else Arrangement.spacedBy(6.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = topLabel,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
-                    ),
-                    color = if (isError) colors.coralTextOnSurface else colors.textSecondary
-                )
-                if (!trailingHint.isNullOrBlank()) {
-                    Text(
-                        text = trailingHint,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ).tabular(),
-                        color = trailingHintColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = currencySymbol.trim(),
-                    style = heroStyle.copy(
-                        color = if (value.isEmpty()) colors.textMuted else valueColor
-                    )
-                )
-                Spacer(modifier = Modifier.width(2.dp))
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    visualTransformation = ShiftlyThousandsVisualTransformation,
-                    cursorBrush = SolidColor(colors.azureAccent),
-                    textStyle = heroStyle,
-                    decorationBox = { inner ->
-                        Box(contentAlignment = Alignment.CenterStart) {
-                            if (value.isEmpty()) {
-                                Text(
-                                    text = "0",
-                                    style = heroStyle.copy(color = colors.textMuted),
-                                    maxLines = 1
-                                )
-                            }
-                            inner()
-                        }
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-                )
-                if (value.isNotEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button) { onValueChange("") },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.Close,
-                            contentDescription = "Clear amount",
-                            tint = colors.textMuted,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        if (footerContent != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(colors.divider)
-            )
-            footerContent()
-        }
     }
 }
 
@@ -2026,7 +1589,7 @@ internal fun QuickAddExpenseBottomSheet(
                                 Icon(
                                     imageVector = PhosphorIcons.Delete,
                                     contentDescription = "Delete expense",
-                                    tint = colors.iconNeutral,
+                                    tint = colors.coralTextOnSurface,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -2126,7 +1689,7 @@ internal fun QuickExpenseFormContent(
     var selectedTime by remember(editingExpense?.id) {
         mutableStateOf(
             editingExpense?.createdAtMillis?.takeIf { it > 0L }?.let { millis ->
-                java.time.Instant.ofEpochMilli(millis).atZone(zone).toLocalTime()
+                Instant.ofEpochMilli(millis).atZone(zone).toLocalTime()
             } ?: LocalTime.now()
         )
     }
@@ -2136,13 +1699,12 @@ internal fun QuickExpenseFormContent(
     var pendingCameraFile by remember { mutableStateOf<File?>(null) }
     var isProcessingCameraPhoto by remember { mutableStateOf(false) }
 
+    var showCategorySheet by remember { mutableStateOf(false) }
     var showDetailsSheet by remember { mutableStateOf(false) }
     var showReceiptActions by remember { mutableStateOf(false) }
     var showWalletPrompt by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
-    var showNewCategoryInput by remember { mutableStateOf(false) }
-    var newCategoryDraft by remember { mutableStateOf("") }
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -2209,7 +1771,7 @@ internal fun QuickExpenseFormContent(
         }
     }
 
-    val anyPickerOpen = showDetailsSheet || showWalletPrompt || showDatePicker || showTimePicker
+    val anyPickerOpen = showCategorySheet || showDetailsSheet || showWalletPrompt || showDatePicker || showTimePicker
     LaunchedEffect(anyPickerOpen) {
         onChildPickerVisibleChange(anyPickerOpen)
     }
@@ -2219,7 +1781,7 @@ internal fun QuickExpenseFormContent(
         parsedAmount > 0.0 &&
         !isProcessingCameraPhoto
     val saveLabel = if (canSubmit) {
-        "Save expense × ${formatHomeCurrency(currencySymbol, parsedAmount)}"
+        "Save expense · ${formatHomeCurrency(currencySymbol, parsedAmount)}"
     } else {
         "Save expense"
     }
@@ -2227,14 +1789,11 @@ internal fun QuickExpenseFormContent(
     val formScrollState = rememberScrollState()
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val showFooterDivider = imeVisible || formScrollState.canScrollForward
-    var categoryMenuExpanded by remember { mutableStateOf(false) }
-    val categoryChevronRotation by animateFloatAsState(
-        targetValue = if (categoryMenuExpanded) 180f else 0f,
-        animationSpec = if (rememberReduceMotionEnabled()) tween(0) else ShiftlyMotion.snappyControlSpring(),
-        label = "expenseCategoryDropdownChevron"
-    )
-
-    val stretchExpenseHero = fillUniformHeight && !showNewCategoryInput && !imeVisible
+    val stretchExpenseHero = fillUniformHeight && !imeVisible
+    val selectedCategoryAccent = quickAddCategoryAccent(selectedCategory, colors)
+    val selectedWalletName = selectedWalletOption?.displayName ?: selectedWalletKey
+    val selectedWalletBrand = remember(selectedWalletName) { BankBrandCatalog.match(selectedWalletName) }
+    val dateLabel = formatQuickDateLabel(selectedDate, shortDateFormatter)
 
     Column(
         modifier = if (fillUniformHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
@@ -2248,15 +1807,14 @@ internal fun QuickExpenseFormContent(
                 .padding(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 1. Hero Amount + clear optional note card (expands smoothly to fill Quick Add gap)
-            QuickAddHeroAmountCard(
+            // 1. Centered fintech Hero Amount + sleek inline note bar
+            QuickAddCenteredHeroAmount(
                 value = amountText,
                 onValueChange = { input ->
                     amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 3)
                 },
                 currencySymbol = currencySymbol,
                 topLabel = "Amount",
-                trailingHint = null,
                 fillAvailableHeight = stretchExpenseHero,
                 modifier = if (stretchExpenseHero) Modifier.weight(1f) else Modifier,
                 footerContent = {
@@ -2266,6 +1824,7 @@ internal fun QuickExpenseFormContent(
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
                         color = colors.textPrimary,
+                        textAlign = TextAlign.Center,
                         platformStyle = PlatformTextStyle(includeFontPadding = false)
                     )
                     Row(
@@ -2283,10 +1842,13 @@ internal fun QuickExpenseFormContent(
                             cursorBrush = SolidColor(colors.azureAccent),
                             textStyle = noteStyle,
                             decorationBox = { inner ->
-                                Box(contentAlignment = Alignment.CenterStart) {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = Alignment.Center
+                                ) {
                                     if (description.isEmpty()) {
                                         Text(
-                                            text = "Add note",
+                                            text = "Add a note...",
                                             style = noteStyle.copy(
                                                 fontWeight = FontWeight.Normal,
                                                 color = colors.textMuted
@@ -2305,6 +1867,7 @@ internal fun QuickExpenseFormContent(
                                 modifier = Modifier
                                     .size(24.dp)
                                     .clip(CircleShape)
+                                    .background(colors.card, CircleShape)
                                     .clickable(role = Role.Button) { description = "" },
                                 contentAlignment = Alignment.Center
                             ) {
@@ -2312,7 +1875,7 @@ internal fun QuickExpenseFormContent(
                                     imageVector = PhosphorIcons.Close,
                                     contentDescription = "Clear note",
                                     tint = colors.textMuted,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(12.dp)
                                 )
                             }
                         }
@@ -2320,268 +1883,67 @@ internal fun QuickExpenseFormContent(
                 }
             )
 
-            // 2. Details button (left) + Category dropdown menu (right, beside Details)
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            // 2. Inline fintech metadata pill bar (Category, Wallet, Date, Details)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minHeight = 46.dp)
-                            .clip(ShiftlyShapes.Control)
-                            .background(colors.inputSurface, ShiftlyShapes.Control)
-                            .shiftlyPressClickable(role = Role.Button) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                showDetailsSheet = true
-                            }
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                QuickAddInlinePill(
+                    label = categoryDisplayLabel(selectedCategory),
+                    leadingContent = {
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(selectedCategoryAccent.copy(alpha = 0.16f), CircleShape),
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = PhosphorIcons.Edit,
+                                imageVector = categoryMaterialIcon(selectedCategory),
                                 contentDescription = null,
-                                tint = colors.textSecondary,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Text(
-                                text = "Details",
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
-                                ),
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
+                                tint = selectedCategoryAccent,
+                                modifier = Modifier.size(12.5.dp)
                             )
                         }
-                        Icon(
-                            imageVector = PhosphorIcons.ChevronRight,
-                            contentDescription = "Edit expense details",
-                            tint = colors.textMuted,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                    },
+                    trailingIcon = PhosphorIcons.ArrowDown,
+                    onClick = { showCategorySheet = true }
+                )
 
-                    Box {
-                        Row(
-                            modifier = Modifier
-                                .wrapContentWidth()
-                                .widthIn(max = 196.dp)
-                                .defaultMinSize(minHeight = 46.dp)
-                                .clip(ShiftlyShapes.Control)
-                                .background(colors.inputSurface, ShiftlyShapes.Control)
-                                .shiftlyPressClickable(role = Role.DropdownList) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    categoryMenuExpanded = true
-                                }
-                                .padding(start = 10.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(26.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(colors.card, RoundedCornerShape(8.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = categoryMaterialIcon(selectedCategory),
-                                    contentDescription = null,
-                                    tint = colors.azureAccent,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                            Text(
-                                text = categoryDisplayLabel(selectedCategory),
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
-                                ),
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Icon(
-                                imageVector = PhosphorIcons.ArrowDown,
-                                contentDescription = "Choose category",
-                                tint = colors.textMuted,
-                                modifier = Modifier
-                                    .size(15.dp)
-                                    .graphicsLayer { rotationZ = categoryChevronRotation }
+                QuickAddInlinePill(
+                    label = selectedWalletName,
+                    leadingIcon = if (selectedWalletBrand == null) PhosphorIcons.AccountBalanceWallet else null,
+                    leadingContent = if (selectedWalletBrand != null) {
+                        {
+                            BankBrandLogo(
+                                bankName = selectedWalletName,
+                                size = 18.dp,
+                                cornerRadius = 5.dp
                             )
                         }
+                    } else null,
+                    onClick = { showWalletPrompt = true }
+                )
 
-                        DropdownMenu(
-                            expanded = categoryMenuExpanded,
-                            onDismissRequest = { categoryMenuExpanded = false },
-                            offset = DpOffset(x = 0.dp, y = 8.dp),
-                            containerColor = colors.card,
-                            shape = ShiftlyShapes.Card,
-                            tonalElevation = 0.dp,
-                            shadowElevation = 6.dp,
-                            modifier = Modifier
-                                .wrapContentWidth()
-                                .heightIn(max = 280.dp)
-                        ) {
-                            categoryOptions.forEachIndexed { idx, category ->
-                                val isSelected = selectedCategory.equals(category, ignoreCase = true)
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = categoryDisplayLabel(category),
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                fontSize = 14.sp
-                                            ),
-                                            color = if (isSelected) colors.azureAccent else colors.textPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = categoryMaterialIcon(category),
-                                            contentDescription = null,
-                                            tint = if (isSelected) colors.azureAccent else colors.textSecondary,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    },
-                                    trailingIcon = if (isSelected) {
-                                        {
-                                            Icon(
-                                                imageVector = PhosphorIcons.Check,
-                                                contentDescription = "Selected",
-                                                tint = colors.azureAccent,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
-                                    } else {
-                                        null
-                                    },
-                                    onClick = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        selectedCategory = category
-                                        categoryMenuExpanded = false
-                                    }
-                                )
-                                if (idx < categoryOptions.lastIndex || onAddCustomCategory != null) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 14.dp)
-                                            .height(1.dp)
-                                            .background(colors.divider)
-                                    )
-                                }
-                            }
+                QuickAddInlinePill(
+                    label = dateLabel,
+                    leadingIcon = PhosphorIcons.CalendarToday,
+                    onClick = { showDatePicker = true }
+                )
 
-                            if (onAddCustomCategory != null) {
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = "New category",
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontSize = 14.sp
-                                            ),
-                                            color = colors.azureAccent
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = PhosphorIcons.Add,
-                                            contentDescription = null,
-                                            tint = colors.azureAccent,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    },
-                                    onClick = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        categoryMenuExpanded = false
-                                        showNewCategoryInput = true
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = showNewCategoryInput && onAddCustomCategory != null,
-                    enter = ShiftlyMotion.expandEnter(rememberReduceMotionEnabled()),
-                    exit = ShiftlyMotion.shrinkExit(rememberReduceMotionEnabled())
-                ) {
-                    val cleanDraft = newCategoryDraft.trim().replace(Regex("\\s+"), " ").take(24)
-                    val canAddCat = cleanDraft.isNotEmpty() &&
-                        categoryOptions.none { it.equals(cleanDraft, ignoreCase = true) }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        ShiftlyFormTextField(
-                            label = "New category name",
-                            value = newCategoryDraft,
-                            onValueChange = { if (it.length <= 24) newCategoryDraft = it },
-                            placeholder = "Category name",
-                            capitalization = KeyboardCapitalization.Words,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Button(
-                            onClick = {
-                                if (canAddCat && onAddCustomCategory != null) {
-                                    onAddCustomCategory(cleanDraft)
-                                    selectedCategory = cleanDraft
-                                    newCategoryDraft = ""
-                                    showNewCategoryInput = false
-                                }
-                            },
-                            enabled = canAddCat,
-                            shape = ShiftlyShapes.Control,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.azurePrimary,
-                                contentColor = colors.onAccent,
-                                disabledContainerColor = colors.inputSurface,
-                                disabledContentColor = colors.disabledContent
-                            ),
-                            elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-                            modifier = Modifier
-                                .padding(top = 20.dp)
-                                .height(48.dp)
-                        ) {
-                            Text(
-                                text = "Add",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                )
-                            )
-                        }
-                    }
-                }
+                QuickAddInlinePill(
+                    label = "Details",
+                    leadingIcon = PhosphorIcons.Edit,
+                    showBadgeDot = savedReceiptPath != null,
+                    onClick = { showDetailsSheet = true }
+                )
             }
         }
 
-        // Pinned Save Expense footer always displayed directly above the keyboard
+        // Pinned Save Expense footer directly above the keyboard
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2629,6 +1991,16 @@ internal fun QuickExpenseFormContent(
         }
     }
 
+    if (showCategorySheet) {
+        QuickAddCategoryPickerSheet(
+            categories = categoryOptions,
+            selectedCategory = selectedCategory,
+            onSelect = { selectedCategory = it },
+            onAddCustomCategory = onAddCustomCategory,
+            onDismiss = { showCategorySheet = false }
+        )
+    }
+
     if (showDetailsSheet) {
         val detailsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ShiftlyModalBottomSheet(
@@ -2641,8 +2013,17 @@ internal fun QuickExpenseFormContent(
             QuickAddGroupedCard {
                 QuickAddDetailRow(
                     icon = PhosphorIcons.AccountBalanceWallet,
+                    leadingContent = if (selectedWalletBrand != null) {
+                        {
+                            BankBrandLogo(
+                                bankName = selectedWalletName,
+                                size = 34.dp,
+                                cornerRadius = 10.dp
+                            )
+                        }
+                    } else null,
                     label = "Pay from",
-                    value = selectedWalletOption?.displayName ?: selectedWalletKey,
+                    value = selectedWalletName,
                     secondaryValue = selectedWalletOption?.let {
                         "Balance ${formatHomeCurrency(currencySymbol, it.balance)}"
                     },
@@ -2652,7 +2033,7 @@ internal fun QuickExpenseFormContent(
                 QuickAddDetailRow(
                     icon = PhosphorIcons.CalendarToday,
                     label = "Date",
-                    value = formatQuickDateLabel(selectedDate, shortDateFormatter),
+                    value = dateLabel,
                     onClick = { showDatePicker = true }
                 )
                 QuickAddDetailDivider()
@@ -2667,21 +2048,21 @@ internal fun QuickExpenseFormContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = 52.dp)
-                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                            .defaultMinSize(minHeight = 54.dp)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             AsyncImage(
                                 model = receiptThumbRequest,
                                 contentDescription = "Receipt preview",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .size(30.dp)
+                                    .size(34.dp)
                                     .clip(RoundedCornerShape(10.dp))
                             )
                             Column {
@@ -2698,22 +2079,16 @@ internal fun QuickExpenseFormContent(
                                     text = "Attached",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = GoogleSansFontFamily,
-                                        fontSize = 11.sp
+                                        fontSize = 11.5.sp
                                     ),
                                     color = colors.mintTextOnSurface
                                 )
                             }
                         }
-                        Text(
-                            text = "Remove",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp
-                            ),
-                            color = colors.coralTextOnSurface,
+                        Box(
                             modifier = Modifier
                                 .clip(CircleShape)
+                                .background(colors.coralContainer, CircleShape)
                                 .clickable(role = Role.Button) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     val oldPath = savedReceiptPath
@@ -2724,8 +2099,18 @@ internal fun QuickExpenseFormContent(
                                         }
                                     }
                                 }
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = "Remove",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp
+                                ),
+                                color = colors.coralTextOnSurface
+                            )
+                        }
                     }
                 } else {
                     val receiptChevronRotation by animateFloatAsState(
@@ -2887,22 +2272,39 @@ private fun QuickLoanFormContent(
                     .background(colors.inputSurface, QuickAddCardShape)
                     .padding(horizontal = 20.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
             ) {
-                Icon(
-                    imageVector = PhosphorIcons.CreditCard,
-                    contentDescription = null,
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(26.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(colors.card, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.CreditCard,
+                        contentDescription = null,
+                        tint = colors.azureAccent,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
                 Text(
                     text = "No active loans",
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     ),
                     color = colors.textPrimary
+                )
+                Text(
+                    text = "Track installments and log monthly payments here.",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontSize = 12.5.sp
+                    ),
+                    color = colors.textMuted,
+                    textAlign = TextAlign.Center
                 )
             }
 
@@ -2956,6 +2358,8 @@ private fun QuickLoanFormContent(
         val selectedWalletOption = remember(walletOptions, selectedWalletKey) {
             walletOptions.firstOrNull { it.key.equals(selectedWalletKey, ignoreCase = true) } ?: walletOptions.firstOrNull()
         }
+        val selectedWalletName = selectedWalletOption?.displayName ?: selectedWalletKey
+        val selectedWalletBrand = remember(selectedWalletName) { BankBrandCatalog.match(selectedWalletName) }
         var showDetailsSheet by remember { mutableStateOf(false) }
         var showWalletPicker by remember { mutableStateOf(false) }
         var showDatePicker by remember { mutableStateOf(false) }
@@ -2983,6 +2387,7 @@ private fun QuickLoanFormContent(
         } else {
             imeVisible || detailScrollState.canScrollForward
         }
+        val dateLabel = formatQuickDateLabel(selectedDate, shortDateFormatter)
 
         Column(modifier = Modifier.fillMaxSize()) {
             AnimatedContent(
@@ -3010,7 +2415,7 @@ private fun QuickLoanFormContent(
                 label = "quickAddLoanStep"
             ) { activeLoan ->
                 if (activeLoan == null) {
-                    // Step 1 (multiple loans): 2-column grid filling space cleanly
+                    // Step 1 (multiple loans): upgraded 2-column fintech cards with progress bars & due status
                     val loanRows = remember(activeLoans) { activeLoans.chunked(2) }
                     val fillLoanRows = loanRows.size <= 2
                     Column(
@@ -3031,29 +2436,35 @@ private fun QuickLoanFormContent(
                             ) {
                                 rowLoans.forEach { loanItem ->
                                     val isOverdue = loanItem.dueStatus == LoanDueStatus.OVERDUE
+                                    val isDueSoon = loanItem.dueStatus == LoanDueStatus.DUE_SOON
                                     val cleanDueLabel = loanItem.nextDueDateLabel.replaceFirst("Starts ", "Due ")
                                     val monthsLeftLabel = if (loanItem.monthsLeft == 1) {
-                                        "1 month left"
+                                        "1 mo left"
                                     } else {
-                                        "${loanItem.monthsLeft} months left"
+                                        "${loanItem.monthsLeft} mos left"
                                     }
-                                    val priceDisplay = formatHomeCurrency(
+                                    val monthlyDisplay = formatHomeCurrency(
                                         currencySymbol,
-                                        loanItem.finalPrice.takeIf { it > 0.004 } ?: loanItem.remainingBalance
+                                        loanItem.suggestedPayment
                                     )
+                                    val dueColor = when {
+                                        isOverdue -> colors.coralTextOnSurface
+                                        isDueSoon -> colors.iosOrange
+                                        else -> colors.textSecondary
+                                    }
 
                                     Column(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .then(if (fillLoanRows) Modifier.fillMaxHeight() else Modifier)
+                                            .then(if (fillLoanRows) Modifier.fillMaxHeight() else Modifier.heightIn(min = 122.dp))
                                             .clip(QuickAddCardShape)
                                             .background(colors.inputSurface, QuickAddCardShape)
                                             .shiftlyPressClickable(role = Role.Button) {
                                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                 selectedLoanId = loanItem.id
                                             }
-                                            .padding(horizontal = 14.dp, vertical = 14.dp),
-                                        verticalArrangement = if (fillLoanRows) Arrangement.SpaceBetween else Arrangement.spacedBy(4.dp)
+                                            .padding(horizontal = 14.dp, vertical = 13.dp),
+                                        verticalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Text(
@@ -3068,60 +2479,90 @@ private fun QuickLoanFormContent(
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
-                                                text = priceDisplay,
+                                                text = monthlyDisplay,
                                                 style = MaterialTheme.typography.titleSmall.copy(
                                                     fontFamily = GoogleSansFontFamily,
                                                     fontWeight = FontWeight.Bold,
-                                                    fontSize = 15.sp
+                                                    fontSize = 16.sp
                                                 ).tabular(),
-                                                color = colors.textPrimary,
+                                                color = colors.azureAccent,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                         }
-                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                            Text(
-                                                text = cleanDueLabel,
-                                                style = MaterialTheme.typography.bodySmall.copy(
-                                                    fontFamily = GoogleSansFontFamily,
-                                                    fontWeight = FontWeight.Medium,
-                                                    fontSize = 12.sp
-                                                ),
-                                                color = if (isOverdue) colors.coralTextOnSurface else colors.textSecondary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Text(
-                                                text = monthsLeftLabel,
-                                                style = MaterialTheme.typography.bodySmall.copy(
-                                                    fontFamily = GoogleSansFontFamily,
-                                                    fontWeight = FontWeight.Medium,
-                                                    fontSize = 11.5.sp
-                                                ).tabular(),
-                                                color = colors.textMuted,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
+
+                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(4.dp)
+                                                    .clip(CircleShape)
+                                                    .background(colors.progressTrack, CircleShape)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth(loanItem.progressFraction.coerceIn(0.03f, 1f))
+                                                        .fillMaxHeight()
+                                                        .clip(CircleShape)
+                                                        .background(
+                                                            color = if (isOverdue) colors.coralBright else colors.azurePrimary,
+                                                            shape = CircleShape
+                                                        )
+                                                )
+                                            }
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = cleanDueLabel,
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontFamily = GoogleSansFontFamily,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        fontSize = 11.sp
+                                                    ),
+                                                    color = dueColor,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f, fill = false)
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text(
+                                                    text = monthsLeftLabel,
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontFamily = GoogleSansFontFamily,
+                                                        fontWeight = FontWeight.Medium,
+                                                        fontSize = 11.sp
+                                                    ).tabular(),
+                                                    color = colors.textMuted,
+                                                    maxLines = 1
+                                                )
+                                            }
                                         }
                                     }
+                                }
+                                if (rowLoans.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
                                 }
                             }
                         }
                     }
                 } else {
-                    // Step 2 (single loan directly, or after selecting a loan): summary + editable monthly pay + Details button
+                    // Step 2 (Pay Loan): Loan progress header + Centered Hero + Monthly/Full Presets + Inline Pills
                     val isOverdue = activeLoan.dueStatus == LoanDueStatus.OVERDUE
+                    val isDueSoon = activeLoan.dueStatus == LoanDueStatus.DUE_SOON
                     val cleanDueLabel = activeLoan.nextDueDateLabel.replaceFirst("Starts ", "Due ")
                     val monthsLeftLabel = if (activeLoan.monthsLeft == 1) {
-                        "1 month left"
+                        "1 mo left"
                     } else {
-                        "${activeLoan.monthsLeft} months left"
+                        "${activeLoan.monthsLeft} mos left"
                     }
-                    val priceDisplay = formatHomeCurrency(
-                        currencySymbol,
-                        activeLoan.finalPrice.takeIf { it > 0.004 } ?: activeLoan.remainingBalance
-                    )
+                    val remainingDisplay = formatHomeCurrency(currencySymbol, activeLoan.remainingBalance)
                     val stretchLoanHero = !imeVisible
+                    val showFullPreset = activeLoan.remainingBalance > activeLoan.suggestedPayment + 0.01
+                    val isMonthlySelected = parsedAmount != null && abs(parsedAmount - activeLoan.suggestedPayment) < 0.01
+                    val isFullSelected = showFullPreset && parsedAmount != null && abs(parsedAmount - activeLoan.remainingBalance) < 0.01
 
                     Column(
                         modifier = Modifier
@@ -3131,23 +2572,23 @@ private fun QuickLoanFormContent(
                             .padding(bottom = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // Compact loan summary card (Name, Price, Due date, Months left)
+                        // Compact loan progress header card
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(QuickAddCardShape)
                                 .background(colors.inputSurface, QuickAddCardShape)
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                .padding(horizontal = 14.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             if (activeLoans.size > 1) {
                                 Box(
                                     modifier = Modifier
-                                        .size(34.dp)
+                                        .size(32.dp)
                                         .clip(CircleShape)
                                         .background(colors.card, CircleShape)
-                                        .clickable(role = Role.Button) {
+                                        .shiftlyPressClickable(role = Role.Button) {
                                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             selectedLoanId = null
                                         },
@@ -3157,14 +2598,14 @@ private fun QuickLoanFormContent(
                                         imageVector = PhosphorIcons.ChevronLeft,
                                         contentDescription = "Back to loans",
                                         tint = colors.textPrimary,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(17.dp)
                                     )
                                 }
                             }
 
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -3176,7 +2617,7 @@ private fun QuickLoanFormContent(
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 15.sp
+                                            fontSize = 14.5.sp
                                         ),
                                         color = colors.textPrimary,
                                         maxLines = 1,
@@ -3186,16 +2627,36 @@ private fun QuickLoanFormContent(
                                             .padding(end = 8.dp)
                                     )
                                     Text(
-                                        text = priceDisplay,
-                                        style = MaterialTheme.typography.titleSmall.copy(
+                                        text = "$remainingDisplay left",
+                                        style = MaterialTheme.typography.labelMedium.copy(
                                             fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.5.sp
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.5.sp
                                         ).tabular(),
-                                        color = colors.textPrimary,
+                                        color = colors.textSecondary,
                                         maxLines = 1
                                     )
                                 }
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(4.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.progressTrack, CircleShape)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(activeLoan.progressFraction.coerceIn(0.03f, 1f))
+                                            .fillMaxHeight()
+                                            .clip(CircleShape)
+                                            .background(
+                                                color = if (isOverdue) colors.coralBright else colors.azurePrimary,
+                                                shape = CircleShape
+                                            )
+                                    )
+                                }
+
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -3203,20 +2664,24 @@ private fun QuickLoanFormContent(
                                 ) {
                                     Text(
                                         text = cleanDueLabel,
-                                        style = MaterialTheme.typography.bodySmall.copy(
+                                        style = MaterialTheme.typography.labelSmall.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.Medium,
-                                            fontSize = 12.sp
+                                            fontSize = 11.5.sp
                                         ),
-                                        color = if (isOverdue) colors.coralTextOnSurface else colors.textSecondary,
+                                        color = when {
+                                            isOverdue -> colors.coralTextOnSurface
+                                            isDueSoon -> colors.iosOrange
+                                            else -> colors.textSecondary
+                                        },
                                         maxLines = 1
                                     )
                                     Text(
                                         text = monthsLeftLabel,
-                                        style = MaterialTheme.typography.bodySmall.copy(
+                                        style = MaterialTheme.typography.labelSmall.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.Medium,
-                                            fontSize = 12.sp
+                                            fontSize = 11.5.sp
                                         ).tabular(),
                                         color = colors.textMuted,
                                         maxLines = 1
@@ -3225,73 +2690,81 @@ private fun QuickLoanFormContent(
                             }
                         }
 
-                        // Editable monthly pay amount (fills vertical gap cleanly)
-                        QuickAddHeroAmountCard(
+                        // Centered Hero Amount with 1-tap Monthly / Full preset pills
+                        QuickAddCenteredHeroAmount(
                             value = amountText,
                             onValueChange = { input ->
                                 amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 3)
                             },
                             currencySymbol = currencySymbol,
-                            topLabel = "Monthly pay",
-                            trailingHint = if (isOverRemaining) {
-                                "Exceeds ${formatHomeCurrency(currencySymbol, activeLoan.remainingBalance)}"
-                            } else {
-                                null
-                            },
-                            trailingHintColor = if (isOverRemaining) colors.coralTextOnSurface else colors.textSecondary,
+                            topLabel = "Payment amount",
+                            errorText = if (isOverRemaining) "Exceeds $remainingDisplay" else null,
                             isError = isOverRemaining,
                             fillAvailableHeight = stretchLoanHero,
-                            modifier = if (stretchLoanHero) Modifier.weight(1f) else Modifier
+                            modifier = if (stretchLoanHero) Modifier.weight(1f) else Modifier,
+                            presetContent = {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    LoanPresetAmountChip(
+                                        label = "Monthly · ${formatHomeCurrency(currencySymbol, activeLoan.suggestedPayment)}",
+                                        selected = isMonthlySelected,
+                                        onClick = {
+                                            amountText = ShiftlyFormatters.formatEditableDecimal(activeLoan.suggestedPayment)
+                                        }
+                                    )
+                                    if (showFullPreset) {
+                                        LoanPresetAmountChip(
+                                            label = "Full · $remainingDisplay",
+                                            selected = isFullSelected,
+                                            onClick = {
+                                                amountText = ShiftlyFormatters.formatEditableDecimal(activeLoan.remainingBalance)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                         )
 
-                        // Details button opening secondary bottom sheet for Pay from, Time, Date
+                        // Inline metadata pills (Wallet, Date, Details)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .defaultMinSize(minHeight = 46.dp)
-                                .clip(ShiftlyShapes.Control)
-                                .background(colors.inputSurface, ShiftlyShapes.Control)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    showDetailsSheet = true
-                                }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(9.dp)
-                            ) {
-                                Icon(
-                                    imageVector = PhosphorIcons.Edit,
-                                    contentDescription = null,
-                                    tint = colors.textSecondary,
-                                    modifier = Modifier.size(17.dp)
-                                )
-                                Text(
-                                    text = "Details",
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 14.sp
-                                    ),
-                                    color = colors.textPrimary,
-                                    maxLines = 1
-                                )
-                            }
-                            Icon(
-                                imageVector = PhosphorIcons.ChevronRight,
-                                contentDescription = "Edit loan payment details",
-                                tint = colors.textMuted,
-                                modifier = Modifier.size(16.dp)
+                            QuickAddInlinePill(
+                                label = selectedWalletName,
+                                leadingIcon = if (selectedWalletBrand == null) PhosphorIcons.AccountBalanceWallet else null,
+                                leadingContent = if (selectedWalletBrand != null) {
+                                    {
+                                        BankBrandLogo(
+                                            bankName = selectedWalletName,
+                                            size = 18.dp,
+                                            cornerRadius = 5.dp
+                                        )
+                                    }
+                                } else null,
+                                onClick = { showWalletPicker = true }
+                            )
+                            QuickAddInlinePill(
+                                label = dateLabel,
+                                leadingIcon = PhosphorIcons.CalendarToday,
+                                onClick = { showDatePicker = true }
+                            )
+                            QuickAddInlinePill(
+                                label = "Details",
+                                leadingIcon = PhosphorIcons.Edit,
+                                onClick = { showDetailsSheet = true }
                             )
                         }
                     }
                 }
             }
 
-            // Pinned action button displayed right away at the same bottom anchor as Expense and Shift
+            // Pinned CTA footer
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -3362,8 +2835,17 @@ private fun QuickLoanFormContent(
                 QuickAddGroupedCard {
                     QuickAddDetailRow(
                         icon = PhosphorIcons.AccountBalanceWallet,
+                        leadingContent = if (selectedWalletBrand != null) {
+                            {
+                                BankBrandLogo(
+                                    bankName = selectedWalletName,
+                                    size = 34.dp,
+                                    cornerRadius = 10.dp
+                                )
+                            }
+                        } else null,
                         label = "Pay from",
-                        value = selectedWalletOption?.displayName ?: selectedWalletKey,
+                        value = selectedWalletName,
                         secondaryValue = selectedWalletOption?.let {
                             "Balance ${formatHomeCurrency(currencySymbol, it.balance)}"
                         },
@@ -3371,17 +2853,17 @@ private fun QuickLoanFormContent(
                     )
                     QuickAddDetailDivider()
                     QuickAddDetailRow(
+                        icon = PhosphorIcons.CalendarToday,
+                        label = "Date",
+                        value = dateLabel,
+                        onClick = { showDatePicker = true }
+                    )
+                    QuickAddDetailDivider()
+                    QuickAddDetailRow(
                         icon = PhosphorIcons.AccessTime,
                         label = "Time",
                         value = selectedTime.format(timeFormatter),
                         onClick = { showTimePicker = true }
-                    )
-                    QuickAddDetailDivider()
-                    QuickAddDetailRow(
-                        icon = PhosphorIcons.CalendarToday,
-                        label = "Date",
-                        value = formatQuickDateLabel(selectedDate, shortDateFormatter),
-                        onClick = { showDatePicker = true }
                     )
                 }
 
@@ -3433,5 +2915,39 @@ private fun QuickLoanFormContent(
                 }
             )
         }
+    }
+}
+
+@Composable
+private fun LoanPresetAmountChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    Box(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(
+                color = if (selected) colors.azureContainer else colors.card,
+                shape = CircleShape
+            )
+            .shiftlyPressClickable(role = Role.Button) {
+                haptics.lightTick()
+                onClick()
+            }
+            .padding(horizontal = 11.dp, vertical = 5.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                fontSize = 11.5.sp
+            ).tabular(),
+            color = if (selected) colors.azureAccent else colors.textSecondary,
+            maxLines = 1
+        )
     }
 }

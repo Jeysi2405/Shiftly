@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -88,6 +89,9 @@ import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.navigation.QuickAddWalletOption
 import com.example.shiftly.ui.navigation.QuickAddWalletPickerSheet
 import com.example.shiftly.ui.navigation.QuickShiftFormContent
+import com.example.shiftly.ui.navigation.formatQuickShiftDuration
+import com.example.shiftly.ui.navigation.quickAddWorkShiftAccent
+import com.example.shiftly.ui.navigation.quickAddWorkShiftIcon
 import com.example.shiftly.ui.screens.BankBrandCatalog
 import com.example.shiftly.ui.screens.BankBrandLogo
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
@@ -177,30 +181,41 @@ fun DayTypePickerBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(ShiftlyShapes.Card)
-                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(6.dp)
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 DayType.orderedForSelection.forEach { option ->
                     val isSelected = option == selectedDayType
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 54.dp)
                             .clip(ShiftlyShapes.Control)
                             .background(
-                                color = if (isSelected) colors.azurePrimary else Color.Transparent,
+                                color = if (isSelected) colors.azureContainer else Color.Transparent,
                                 shape = ShiftlyShapes.Control
+                            )
+                            .then(
+                                if (isSelected) {
+                                    Modifier.border(
+                                        width = 1.25.dp,
+                                        color = colors.azureAccent.copy(alpha = 0.55f),
+                                        shape = ShiftlyShapes.Control
+                                    )
+                                } else {
+                                    Modifier
+                                }
                             )
                             .shiftlyPressClickable(role = Role.RadioButton) {
                                 haptics.lightTick()
                                 onSelect(option)
                                 onDismiss()
                             }
-                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                            .padding(horizontal = 14.dp, vertical = 11.dp)
                             .semantics(mergeDescendants = true) {
                                 selected = isSelected
                                 contentDescription = option.label
@@ -212,22 +227,54 @@ fun DayTypePickerBottomSheet(
                             text = option.label,
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                fontSize = 15.sp
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                fontSize = 14.5.sp
                             ),
-                            color = if (isSelected) colors.onAccent else colors.textPrimary,
+                            color = if (isSelected) colors.azureAccent else colors.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
-                        if (isSelected) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Icon(
-                                imageVector = PhosphorIcons.Check,
-                                contentDescription = "Selected",
-                                tint = colors.onAccent,
-                                modifier = Modifier.size(18.dp)
-                            )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(
+                                        color = if (isSelected) colors.azureAccent.copy(alpha = 0.16f) else colors.card,
+                                        shape = CircleShape
+                                    )
+                                    .padding(horizontal = 9.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = option.multiplierLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.5.sp
+                                    ).tabular(),
+                                    color = if (isSelected || option != DayType.ORDINARY) colors.azureAccent else colors.textSecondary
+                                )
+                            }
+                            if (isSelected) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.azurePrimary, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.Check,
+                                        contentDescription = "Selected",
+                                        tint = colors.onAccent,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -592,9 +639,10 @@ fun ScheduledTimePickerBottomSheet(
                     .fillMaxWidth()
                     .clip(ShiftlyShapes.Card)
                     .background(colors.inputSurface, ShiftlyShapes.Card)
-                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                normalizedPresets.forEachIndexed { idx, preset ->
+                normalizedPresets.forEach { preset ->
                     val isSelected = selectedPreset != null && (
                         selectedPreset.id == preset.id || (
                             selectedPreset.cleanName.equals(preset.cleanName, ignoreCase = true) &&
@@ -604,10 +652,34 @@ fun ScheduledTimePickerBottomSheet(
                                 selectedPreset.endMinute == preset.endMinute
                             )
                         )
+                    val shiftType = preset.resolvedWorkShiftType
+                    val typeAccent = quickAddWorkShiftAccent(shiftType, colors)
+                    val durationText = remember(preset) {
+                        val sMins = preset.startHour24 * 60 + preset.startMinute
+                        var eMins = preset.endHour24 * 60 + preset.endMinute
+                        if (eMins <= sMins) eMins += 24 * 60
+                        formatQuickShiftDuration((eMins - sMins).toLong())
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = 56.dp)
+                            .defaultMinSize(minHeight = 58.dp)
+                            .clip(ShiftlyShapes.Control)
+                            .background(
+                                color = if (isSelected) colors.azureContainer else Color.Transparent,
+                                shape = ShiftlyShapes.Control
+                            )
+                            .then(
+                                if (isSelected) {
+                                    Modifier.border(
+                                        width = 1.25.dp,
+                                        color = colors.azureAccent.copy(alpha = 0.55f),
+                                        shape = ShiftlyShapes.Control
+                                    )
+                                } else {
+                                    Modifier
+                                }
+                            )
                             .shiftlyPressClickable(role = Role.Button) {
                                 haptics.lightTick()
                                 if (onSelect != null) {
@@ -617,50 +689,77 @@ fun ScheduledTimePickerBottomSheet(
                                     editingPreset = preset
                                 }
                             }
-                            .padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                            .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(
+                        Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(end = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                .padding(end = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(typeAccent.copy(alpha = 0.14f), CircleShape),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = preset.displayTitle,
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                        fontSize = 15.sp
-                                    ).tabular(),
-                                    color = if (isSelected) colors.azureAccent else colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                Icon(
+                                    imageVector = quickAddWorkShiftIcon(shiftType),
+                                    contentDescription = null,
+                                    tint = typeAccent,
+                                    modifier = Modifier.size(16.dp)
                                 )
-                                if (isSelected && onSelect != null) {
-                                    Icon(
-                                        imageVector = PhosphorIcons.Check,
-                                        contentDescription = "Selected",
-                                        tint = colors.azureAccent,
-                                        modifier = Modifier.size(16.dp)
+                            }
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = preset.displayTitle,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                            fontSize = 14.5.sp
+                                        ).tabular(),
+                                        color = if (isSelected) colors.azureAccent else colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(colors.card, CircleShape)
+                                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = durationText,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 10.5.sp
+                                            ).tabular(),
+                                            color = colors.textSecondary
+                                        )
+                                    }
+                                }
+                                preset.displaySubtitle?.let { hoursText ->
+                                    Text(
+                                        text = hoursText,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontSize = 12.sp
+                                        ).tabular(),
+                                        color = colors.textMuted,
+                                        maxLines = 1
                                     )
                                 }
-                            }
-                            preset.displaySubtitle?.let { hoursText ->
-                                Text(
-                                    text = hoursText,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontSize = 12.sp
-                                    ).tabular(),
-                                    color = colors.textMuted,
-                                    maxLines = 1
-                                )
                             }
                         }
 
@@ -673,13 +772,13 @@ fun ScheduledTimePickerBottomSheet(
                                     haptics.lightTick()
                                     editingPreset = preset
                                 },
-                                modifier = Modifier.size(40.dp)
+                                modifier = Modifier.size(38.dp)
                             ) {
                                 Icon(
                                     imageVector = PhosphorIcons.Edit,
                                     contentDescription = "Edit template",
                                     tint = colors.textSecondary,
-                                    modifier = Modifier.size(17.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                             IconButton(
@@ -687,26 +786,16 @@ fun ScheduledTimePickerBottomSheet(
                                     haptics.lightTick()
                                     pendingDeletePreset = preset
                                 },
-                                modifier = Modifier.size(40.dp)
+                                modifier = Modifier.size(38.dp)
                             ) {
                                 Icon(
                                     imageVector = PhosphorIcons.DeleteOutline,
                                     contentDescription = "Delete template",
                                     tint = colors.textMuted,
-                                    modifier = Modifier.size(17.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
-                    }
-
-                    if (idx < normalizedPresets.lastIndex) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .height(1.dp)
-                                .background(colors.divider)
-                        )
                     }
                 }
             }
