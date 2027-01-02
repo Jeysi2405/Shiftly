@@ -457,18 +457,6 @@ fun ShiftlyHeroAmountField(
                     textStyle = amountTextStyle,
                     decorationBox = { innerTextField ->
                         Box(contentAlignment = Alignment.CenterStart) {
-                            if (value.isEmpty()) {
-                                Text(
-                                    text = placeholder,
-                                    style = amountTextStyle.copy(
-                                        fontWeight = FontWeight.Normal,
-                                        color = colors.textMuted
-                                    ),
-                                    textAlign = TextAlign.Start,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
                             innerTextField()
                         }
                     },
@@ -556,9 +544,9 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                 Box(
                                     modifier = Modifier
                                         .size(36.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.card, CircleShape)
-                                        .border(0.5.dp, colors.divider, CircleShape),
+                                        .clip(ShiftlyShapes.IconBadgeCompact)
+                                        .background(colors.card, ShiftlyShapes.IconBadgeCompact)
+                                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     ShiftlyAnimatedIcon(

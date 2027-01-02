@@ -275,27 +275,16 @@ fun FirstLaunchFlowScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(20.dp)
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    text = "Welcome to Shifty",
-                                    style = MaterialTheme.typography.headlineMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 26.sp
-                                    ),
-                                    color = colors.textPrimary,
-                                    modifier = Modifier.semantics { heading() }
-                                )
-                                Text(
-                                    text = "Pick your currency and hourly rate. You can change these anytime in Settings.",
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontSize = 14.sp,
-                                        lineHeight = 20.sp
-                                    ),
-                                    color = colors.textSecondary
-                                )
-                            }
+                            Text(
+                                text = "Welcome to Shifty",
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 26.sp
+                                ),
+                                color = colors.textPrimary,
+                                modifier = Modifier.semantics { heading() }
+                            )
 
                             // Currency chips
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -362,7 +351,7 @@ fun FirstLaunchFlowScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Hourly rate (optional)",
+                                        text = "Hourly rate",
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.Medium,
@@ -399,13 +388,6 @@ fun FirstLaunchFlowScreen(
                                         modifier = Modifier.weight(1f),
                                         contentAlignment = Alignment.CenterStart
                                     ) {
-                                        if (rateInput.isEmpty()) {
-                                            Text(
-                                                text = "0",
-                                                style = heroStyle,
-                                                color = colors.textMuted
-                                            )
-                                        }
                                         BasicTextField(
                                             value = rateInput,
                                             onValueChange = {
@@ -456,27 +438,16 @@ fun FirstLaunchFlowScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(20.dp)
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    text = "Usual shift schedule",
-                                    style = MaterialTheme.typography.headlineMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 26.sp
-                                    ),
-                                    color = colors.textPrimary,
-                                    modifier = Modifier.semantics { heading() }
-                                )
-                                Text(
-                                    text = "Saved as your 1-tap preset when logging shifts.",
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontSize = 14.sp,
-                                        lineHeight = 20.sp
-                                    ),
-                                    color = colors.textSecondary
-                                )
-                            }
+                            Text(
+                                text = "Usual shift schedule",
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 26.sp
+                                ),
+                                color = colors.textPrimary,
+                                modifier = Modifier.semantics { heading() }
+                            )
 
                             // 1-tap shift preset chips
                             Row(

@@ -100,6 +100,7 @@ import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -437,7 +438,7 @@ fun RecentActivityScreenContent(
                                 RecentActivityEmptyState(
                                     icon = PhosphorIcons.History,
                                     title = "No activity yet",
-                                    subtitle = "Your shifts, expenses, and loan payments will appear here.",
+                                    subtitle = "",
                                     primaryActionText = "Log activity",
                                     onPrimaryAction = onOpenNew
                                 )
@@ -445,7 +446,7 @@ fun RecentActivityScreenContent(
                                 RecentActivityEmptyState(
                                     icon = PhosphorIcons.Search,
                                     title = "No matching activity",
-                                    subtitle = "Try another keyword or clear your active filters.",
+                                    subtitle = "",
                                     primaryActionText = "Clear filters",
                                     onPrimaryAction = onClearFilters
                                 )
@@ -914,18 +915,6 @@ private fun ActivitySearchPill(
             modifier = Modifier.weight(1f),
             contentAlignment = Alignment.CenterStart
         ) {
-            if (query.isEmpty()) {
-                Text(
-                    text = "Search shifts, expenses, loans...",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 13.5.sp
-                    ),
-                    color = colors.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
@@ -949,8 +938,8 @@ private fun ActivitySearchPill(
             Box(
                 modifier = Modifier
                     .size(30.dp)
-                    .clip(CircleShape)
-                    .background(colors.inputSurface, CircleShape)
+                    .clip(ShiftlyShapes.IconBadgeSmall)
+                    .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
                         onQueryChange("")
@@ -1267,8 +1256,9 @@ private fun RecentActivityRow(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(CircleShape)
-                .background(badge.container, CircleShape),
+                .clip(ShiftlyShapes.IconBadge)
+                .background(badge.container, ShiftlyShapes.IconBadge)
+                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -1362,9 +1352,9 @@ private fun RecentActivityEmptyState(
         Box(
             modifier = Modifier
                 .size(52.dp)
-                .clip(CircleShape)
-                .background(colors.inputSurface, CircleShape)
-                .border(0.5.dp, colors.divider, CircleShape),
+                .clip(ShiftlyShapes.IconBadgeLarge)
+                .background(colors.inputSurface, ShiftlyShapes.IconBadgeLarge)
+                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -1499,8 +1489,9 @@ private fun RecentActivityDetailBottomSheet(
             Box(
                 modifier = Modifier
                     .size(52.dp)
-                    .clip(CircleShape)
-                    .background(badge.container, CircleShape),
+                    .clip(ShiftlyShapes.IconBadgeLarge)
+                    .background(badge.container, ShiftlyShapes.IconBadgeLarge)
+                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

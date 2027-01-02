@@ -473,12 +473,12 @@ fun HomeAppBarHeader(
                 Box(
                     modifier = Modifier
                         .size(38.dp)
-                        .clip(CircleShape)
+                        .clip(ShiftlyShapes.IconBadge)
                         .background(
                             if (isInboxOpen) colors.inputSurface else colors.card,
-                            CircleShape
+                            ShiftlyShapes.IconBadge
                         )
-                        .border(0.5.dp, colors.divider, CircleShape),
+                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
                     contentAlignment = Alignment.Center
                 ) {
                     ShiftlyAnimatedIcon(
@@ -1049,9 +1049,9 @@ fun HomePayAndLoansRow(
                             Box(
                                 modifier = Modifier
                                     .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.inputSurface, CircleShape)
-                                    .border(0.5.dp, colors.divider, CircleShape)
+                                    .clip(ShiftlyShapes.IconBadgeCompact)
+                                    .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                                     .shiftlyPressClickable(role = Role.Button) {
                                         haptics.lightTick()
                                         onPreviousMonth()
@@ -1069,9 +1069,9 @@ fun HomePayAndLoansRow(
                             Box(
                                 modifier = Modifier
                                     .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.inputSurface, CircleShape)
-                                    .border(0.5.dp, colors.divider, CircleShape)
+                                    .clip(ShiftlyShapes.IconBadgeCompact)
+                                    .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                                     .shiftlyPressClickable(role = Role.Button) {
                                         haptics.lightTick()
                                         onNextMonth()
@@ -1261,9 +1261,9 @@ fun HomePayAndLoansRow(
                                     Box(
                                         modifier = Modifier
                                             .size(30.dp)
-                                            .clip(CircleShape)
-                                            .background(colors.inputSurface, CircleShape)
-                                            .border(0.5.dp, colors.divider, CircleShape),
+                                            .clip(ShiftlyShapes.IconBadgeSmall)
+                                            .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
+                                            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeSmall),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -1405,9 +1405,9 @@ fun HomePayAndLoansRow(
                                 Box(
                                     modifier = Modifier
                                         .size(30.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.inputSurface, CircleShape)
-                                        .border(0.5.dp, colors.divider, CircleShape),
+                                        .clip(ShiftlyShapes.IconBadgeSmall)
+                                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
+                                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeSmall),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -1688,9 +1688,9 @@ fun HomeRemindersCard(
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
-                                .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape)
-                                .border(0.5.dp, colors.divider, CircleShape),
+                                .clip(ShiftlyShapes.IconBadge)
+                                .background(colors.inputSurface, ShiftlyShapes.IconBadge)
+                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -1791,9 +1791,9 @@ fun HomeRemindersCard(
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
-                                .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape)
-                                .border(0.5.dp, colors.divider, CircleShape),
+                                .clip(ShiftlyShapes.IconBadge)
+                                .background(colors.inputSurface, ShiftlyShapes.IconBadge)
+                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(

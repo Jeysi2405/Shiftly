@@ -740,7 +740,6 @@ private fun SettingsScreenContent(
                             ProfilePitchBlackSwitchRow(
                                 icon = if (state.balancesHidden) PhosphorIcons.EyeOff else PhosphorIcons.Eye,
                                 title = "Hide balances",
-                                subtitle = if (state.balancesHidden) "Amounts masked across screens" else "Show full amounts",
                                 checked = state.balancesHidden,
                                 onCheckedChange = onToggleBalancesHidden,
                                 onRowClick = { onToggleBalancesHidden(!state.balancesHidden) }
@@ -749,7 +748,6 @@ private fun SettingsScreenContent(
                             ProfilePitchBlackSwitchRow(
                                 icon = PhosphorIcons.Notifications,
                                 title = "Notifications",
-                                subtitle = if (state.notificationsEnabled) "Shift, bill, and due alerts on" else "All reminders paused",
                                 checked = state.notificationsEnabled,
                                 onCheckedChange = onToggleAllNotifications,
                                 onRowClick = { onToggleAllNotifications(!state.notificationsEnabled) }
@@ -852,7 +850,6 @@ private fun SettingsScreenContent(
                             ProfilePitchBlackSwitchRow(
                                 icon = PhosphorIcons.Fingerprint,
                                 title = "App lock",
-                                subtitle = if (state.appLockEnabled) "PIN & biometrics active" else "Lock app on launch",
                                 checked = state.appLockEnabled,
                                 iconTint = if (state.appLockEnabled) colors.mintTextOnSurface else null,
                                 iconFill = if (state.appLockEnabled) colors.mintContainer.copy(alpha = 0.72f) else null,
@@ -864,7 +861,6 @@ private fun SettingsScreenContent(
                                 ProfilePitchBlackRow(
                                     icon = PhosphorIcons.Edit,
                                     title = "Change PIN",
-                                    subtitle = "Shared by app lock and card vault",
                                     onClick = onChangePin
                                 )
                             }
@@ -891,14 +887,12 @@ private fun SettingsScreenContent(
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.TableChart,
                                 title = "Export CSV",
-                                subtitle = "Shifts and expenses spreadsheets",
                                 onClick = onExportCsv
                             )
                             SettingsGroupDivider()
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.Download,
                                 title = "Restore backup",
-                                subtitle = "Import a Shifty ZIP backup",
                                 onClick = onRestoreBackup
                             )
                         }
@@ -919,7 +913,6 @@ private fun SettingsScreenContent(
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.History,
                                 title = "View changelog",
-                                subtitle = "See recent changes and releases",
                                 onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
                             )
                             SettingsGroupDivider()

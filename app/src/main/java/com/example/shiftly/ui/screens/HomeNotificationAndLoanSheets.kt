@@ -251,9 +251,9 @@ fun NotificationInboxBottomSheet(
                     Box(
                         modifier = Modifier
                             .size(52.dp)
-                            .clip(CircleShape)
-                            .background(colors.inputSurface, CircleShape)
-                            .border(0.5.dp, colors.divider, CircleShape),
+                            .clip(ShiftlyShapes.IconBadgeLarge)
+                            .background(colors.inputSurface, ShiftlyShapes.IconBadgeLarge)
+                            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
                         contentAlignment = Alignment.Center
                     ) {
                         ShiftlyAnimatedIcon(
@@ -272,15 +272,6 @@ fun NotificationInboxBottomSheet(
                             fontSize = 15.5.sp
                         ),
                         color = colors.textPrimary,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = "No new alerts or reminders right now",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.5.sp
-                        ),
-                        color = colors.textMuted,
                         textAlign = TextAlign.Center
                     )
                 }

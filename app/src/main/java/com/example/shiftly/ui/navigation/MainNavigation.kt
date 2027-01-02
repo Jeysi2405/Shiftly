@@ -420,15 +420,6 @@ private fun AppLockOverlay(
                 ),
                 color = colors.textPrimary
             )
-            Text(
-                text = "Verify your identity to continue.",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontSize = 13.sp
-                ),
-                color = colors.textMuted,
-                textAlign = TextAlign.Center
-            )
             Spacer(modifier = Modifier.height(6.dp))
             if (biometricsAvailable) {
                 ShiftlyBlueSaveButton(

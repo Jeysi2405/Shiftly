@@ -1109,9 +1109,9 @@ internal fun QuickAddWalletPickerSheet(
                                         Box(
                                             modifier = Modifier
                                                 .size(36.dp)
-                                                .clip(CircleShape)
-                                                .background(colors.card, CircleShape)
-                                                .border(0.5.dp, colors.divider, CircleShape),
+                                                .clip(ShiftlyShapes.IconBadgeCompact)
+                                                .background(colors.card, ShiftlyShapes.IconBadgeCompact)
+                                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(

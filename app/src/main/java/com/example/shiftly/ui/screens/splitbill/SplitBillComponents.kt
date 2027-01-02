@@ -606,14 +606,6 @@ fun NewSplitBillSheetContent(
                                 modifier = Modifier.weight(1f),
                                 contentAlignment = Alignment.CenterStart
                             ) {
-                                if (amountInput.isEmpty()) {
-                                    Text(
-                                        text = "0",
-                                        style = heroAmountStyle,
-                                        color = colors.textMuted,
-                                        maxLines = 1
-                                    )
-                                }
                                 BasicTextField(
                                     value = amountInput,
                                     onValueChange = {
@@ -631,7 +623,7 @@ fun NewSplitBillSheetContent(
                                 Box(
                                     modifier = Modifier
                                         .size(32.dp)
-                                        .clip(CircleShape)
+                                        .clip(ShiftlyShapes.IconBadgeSmall)
                                         .clickable(role = Role.Button) {
                                             haptics.lightTick()
                                             amountInput = ""
@@ -664,22 +656,19 @@ fun NewSplitBillSheetContent(
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
+                        Column(
                             modifier = Modifier.weight(1f),
-                            contentAlignment = Alignment.CenterStart
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            if (titleInput.isEmpty()) {
-                                Text(
-                                    text = "Bill label",
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontSize = 15.sp
-                                    ),
-                                    color = colors.textMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                            Text(
+                                text = "Bill label",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ),
+                                color = colors.textSecondary
+                            )
                             BasicTextField(
                                 value = titleInput,
                                 onValueChange = { titleInput = it },
@@ -699,7 +688,7 @@ fun NewSplitBillSheetContent(
                             Box(
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .clip(CircleShape)
+                                    .clip(ShiftlyShapes.IconBadgeSmall)
                                     .clickable(role = Role.Button) {
                                         haptics.lightTick()
                                         titleInput = ""
@@ -752,8 +741,9 @@ fun NewSplitBillSheetContent(
                             Box(
                                 modifier = Modifier
                                     .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.sheetSurface, CircleShape)
+                                    .clip(ShiftlyShapes.IconBadge)
+                                    .background(colors.sheetSurface, ShiftlyShapes.IconBadge)
+                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge)
                                     .shiftlyPressClickable(
                                         enabled = personCount > 2,
                                         role = Role.Button
@@ -789,8 +779,9 @@ fun NewSplitBillSheetContent(
                             Box(
                                 modifier = Modifier
                                     .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.sheetSurface, CircleShape)
+                                    .clip(ShiftlyShapes.IconBadge)
+                                    .background(colors.sheetSurface, ShiftlyShapes.IconBadge)
+                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge)
                                     .shiftlyPressClickable(
                                         enabled = personCount < 20,
                                         role = Role.Button
@@ -920,8 +911,9 @@ fun NewSplitBillSheetContent(
                             Box(
                                 modifier = Modifier
                                     .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(flatFill, CircleShape)
+                                    .clip(ShiftlyShapes.IconBadgeCompact)
+                                    .background(flatFill, ShiftlyShapes.IconBadgeCompact)
+                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                                     .shiftlyPressClickable(enabled = personCount > 2, role = Role.Button) {
                                         if (personCount > 2) {
                                             haptics.lightTick()
@@ -949,8 +941,9 @@ fun NewSplitBillSheetContent(
                             Box(
                                 modifier = Modifier
                                     .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(flatFill, CircleShape)
+                                    .clip(ShiftlyShapes.IconBadgeCompact)
+                                    .background(flatFill, ShiftlyShapes.IconBadgeCompact)
+                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                                     .shiftlyPressClickable(enabled = personCount < 20, role = Role.Button) {
                                         if (personCount < 20) {
                                             haptics.lightTick()
@@ -1030,17 +1023,6 @@ fun NewSplitBillSheetContent(
                                     modifier = Modifier.width(84.dp),
                                     contentAlignment = Alignment.CenterEnd
                                 ) {
-                                    if (amtVal.isEmpty()) {
-                                        Text(
-                                            text = "0",
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 15.sp
-                                            ).tabular(),
-                                            color = colors.textMuted
-                                        )
-                                    }
                                     BasicTextField(
                                         value = amtVal,
                                         onValueChange = { raw ->
@@ -1141,9 +1123,9 @@ fun SplitBillEmptyCard(
         Box(
             modifier = Modifier
                 .size(54.dp)
-                .clip(CircleShape)
-                .background(colors.inputSurface, CircleShape)
-                .border(0.5.dp, colors.divider, CircleShape),
+                .clip(ShiftlyShapes.IconBadgeLarge)
+                .background(colors.inputSurface, ShiftlyShapes.IconBadgeLarge)
+                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -1161,16 +1143,6 @@ fun SplitBillEmptyCard(
                 fontSize = 16.sp
             ),
             color = colors.textPrimary,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            text = "Split group dinners, trips, or shared bills and track who has paid",
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontSize = 13.sp,
-                lineHeight = 18.sp
-            ),
-            color = colors.textMuted,
             textAlign = TextAlign.Center
         )
         if (onAddSplit != null) {
@@ -1268,9 +1240,9 @@ fun SplitBillLogItemCard(
                 Box(
                     modifier = Modifier
                         .size(38.dp)
-                        .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
-                        .border(0.5.dp, colors.divider, CircleShape),
+                        .clip(ShiftlyShapes.IconBadge)
+                        .background(colors.inputSurface, ShiftlyShapes.IconBadge)
+                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -1344,9 +1316,9 @@ fun SplitBillLogItemCard(
                 Box(
                     modifier = Modifier
                         .size(34.dp)
-                        .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
-                        .border(0.5.dp, colors.divider, CircleShape)
+                        .clip(ShiftlyShapes.IconBadgeCompact)
+                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                         .shiftlyPressClickable(role = Role.Button) {
                             haptics.lightTick()
                             onShareBill(item)
@@ -1363,9 +1335,9 @@ fun SplitBillLogItemCard(
                 Box(
                     modifier = Modifier
                         .size(34.dp)
-                        .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
-                        .border(0.5.dp, colors.divider, CircleShape)
+                        .clip(ShiftlyShapes.IconBadgeCompact)
+                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                         .shiftlyPressClickable(role = Role.Button) {
                             haptics.lightTick()
                             onDeleteBill(bill)
@@ -1784,22 +1756,20 @@ fun SplitBillSettingsBottomSheet(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
+                        Column(
                             modifier = Modifier.weight(1f),
-                            contentAlignment = Alignment.CenterStart
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
-                            if (value.isEmpty()) {
-                                Text(
-                                    text = placeholderText,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontSize = 15.sp
-                                    ),
-                                    color = colors.textMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                            Text(
+                                text = placeholderText,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 11.5.sp
+                                ),
+                                color = colors.textSecondary,
+                                maxLines = 1
+                            )
                             BasicTextField(
                                 value = value,
                                 onValueChange = { updated ->

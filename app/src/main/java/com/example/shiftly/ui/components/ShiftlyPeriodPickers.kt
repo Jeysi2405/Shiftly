@@ -386,9 +386,9 @@ fun ShiftlyMonthYearPickerSheet(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .clip(CircleShape)
-                            .background(colors.inputSurface, CircleShape)
-                            .border(0.5.dp, colors.divider, CircleShape)
+                            .clip(ShiftlyShapes.IconBadgeCompact)
+                            .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                             .shiftlyPressClickable(enabled = pickedYear > minYear, role = Role.Button) {
                                 if (pickedYear > minYear) {
                                     haptics.lightTick()
@@ -407,9 +407,9 @@ fun ShiftlyMonthYearPickerSheet(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .clip(CircleShape)
-                            .background(colors.inputSurface, CircleShape)
-                            .border(0.5.dp, colors.divider, CircleShape)
+                            .clip(ShiftlyShapes.IconBadgeCompact)
+                            .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                             .shiftlyPressClickable(enabled = pickedYear < maxYear, role = Role.Button) {
                                 if (pickedYear < maxYear) {
                                     haptics.lightTick()

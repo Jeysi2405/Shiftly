@@ -65,6 +65,7 @@ import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.utils.WalletBalanceCalculator
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -266,9 +267,9 @@ fun RecurringBillsScreenContent(
                         Box(
                             modifier = Modifier
                                 .size(54.dp)
-                                .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape)
-                                .border(0.5.dp, colors.divider, CircleShape),
+                                .clip(ShiftlyShapes.IconBadgeLarge)
+                                .background(colors.inputSurface, ShiftlyShapes.IconBadgeLarge)
+                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -286,16 +287,6 @@ fun RecurringBillsScreenContent(
                                 fontSize = 16.sp
                             ),
                             color = colors.textPrimary,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = "Track rent, utilities, and subscriptions so you never miss a due date",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp
-                            ),
-                            color = colors.textMuted,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(2.dp))

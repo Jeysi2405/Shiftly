@@ -946,47 +946,50 @@ fun SettingsCustomCategoriesSheet(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(48.dp)
-                                            .clip(ShiftlyShapes.Control)
-                                            .background(colors.inputSurface, ShiftlyShapes.Control)
-                                            .shiftlyCardDepthOutline(
-                                                ShiftlyShapes.Control,
-                                                ShiftlyOutlineVariant.INPUT
-                                            )
-                                            .padding(horizontal = 14.dp),
-                                        contentAlignment = Alignment.CenterStart
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        if (newName.isEmpty()) {
-                                            Text(
-                                                text = "Category name",
-                                                style = MaterialTheme.typography.bodyMedium.copy(
-                                                    fontFamily = GoogleSansFontFamily,
-                                                    fontSize = 14.sp
-                                                ),
-                                                color = colors.textMuted,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                        BasicTextField(
-                                            value = newName,
-                                            onValueChange = { if (it.length <= 24) newName = it },
-                                            singleLine = true,
-                                            keyboardOptions = KeyboardOptions(
-                                                capitalization = KeyboardCapitalization.Words
-                                            ),
-                                            cursorBrush = SolidColor(colors.azureAccent),
-                                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                        Text(
+                                            text = "Category name",
+                                            style = MaterialTheme.typography.labelMedium.copy(
                                                 fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.Medium,
-                                                fontSize = 14.sp,
-                                                color = colors.textPrimary
+                                                fontSize = 12.sp
                                             ),
-                                            modifier = Modifier.fillMaxWidth()
+                                            color = colors.textSecondary,
+                                            modifier = Modifier.padding(horizontal = 2.dp)
                                         )
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(48.dp)
+                                                .clip(ShiftlyShapes.Control)
+                                                .background(colors.inputSurface, ShiftlyShapes.Control)
+                                                .shiftlyCardDepthOutline(
+                                                    ShiftlyShapes.Control,
+                                                    ShiftlyOutlineVariant.INPUT
+                                                )
+                                                .padding(horizontal = 14.dp),
+                                            contentAlignment = Alignment.CenterStart
+                                        ) {
+                                            BasicTextField(
+                                                value = newName,
+                                                onValueChange = { if (it.length <= 24) newName = it },
+                                                singleLine = true,
+                                                keyboardOptions = KeyboardOptions(
+                                                    capitalization = KeyboardCapitalization.Words
+                                                ),
+                                                cursorBrush = SolidColor(colors.azureAccent),
+                                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontSize = 14.sp,
+                                                    color = colors.textPrimary
+                                                ),
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
                                     }
 
                                     Button(

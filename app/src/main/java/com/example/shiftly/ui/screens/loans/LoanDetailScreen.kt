@@ -748,17 +748,6 @@ internal fun LoanMultilineNoteField(
                 )
                 .padding(horizontal = 18.dp, vertical = 14.dp)
         ) {
-            if (value.isEmpty()) {
-                Text(
-                    text = placeholder,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 15.sp,
-                        lineHeight = 21.sp
-                    ),
-                    color = colors.textMuted
-                )
-            }
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
@@ -1299,13 +1288,6 @@ private fun LoanSimulatorAmountRow(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart) {
-                        if (value.isEmpty()) {
-                            Text(
-                                text = "0",
-                                style = style.copy(color = colors.textMuted),
-                                maxLines = 1
-                            )
-                        }
                         inner()
                     }
                 },
@@ -1315,7 +1297,7 @@ private fun LoanSimulatorAmountRow(
                 Box(
                     modifier = Modifier
                         .size(28.dp)
-                        .clip(CircleShape)
+                        .clip(ShiftlyShapes.IconBadgeSmall)
                         .clickable(role = Role.Button) { onValueChange("") },
                     contentAlignment = Alignment.Center
                 ) {

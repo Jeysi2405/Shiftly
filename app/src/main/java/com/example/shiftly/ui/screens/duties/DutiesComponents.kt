@@ -1391,9 +1391,9 @@ fun ShiftCalendarCard(
                 Box(
                     modifier = Modifier
                         .size(34.dp)
-                        .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
-                        .border(0.5.dp, colors.divider, CircleShape)
+                        .clip(ShiftlyShapes.IconBadgeCompact)
+                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                         .shiftlyPressClickable(role = Role.Button) {
                             haptics.lightTick()
                             val prev = displayedMonth.minusMonths(1)
@@ -1417,9 +1417,9 @@ fun ShiftCalendarCard(
                 Box(
                     modifier = Modifier
                         .size(34.dp)
-                        .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
-                        .border(0.5.dp, colors.divider, CircleShape)
+                        .clip(ShiftlyShapes.IconBadgeCompact)
+                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                         .shiftlyPressClickable(role = Role.Button) {
                             haptics.lightTick()
                             val next = displayedMonth.plusMonths(1)
@@ -1717,9 +1717,9 @@ fun ShiftHistoryEmptyCard(
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .clip(CircleShape)
-                .background(colors.inputSurface, CircleShape)
-                .border(0.5.dp, colors.divider, CircleShape),
+                .clip(ShiftlyShapes.IconBadgeLarge)
+                .background(colors.inputSurface, ShiftlyShapes.IconBadgeLarge)
+                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -1729,31 +1729,16 @@ fun ShiftHistoryEmptyCard(
                 modifier = Modifier.size(22.dp)
             )
         }
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Text(
-                text = "No shifts logged this month",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                ),
-                color = colors.textPrimary,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = "Tap any date on the calendar or log a shift to start tracking pay.",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontSize = 12.5.sp,
-                    lineHeight = 18.sp
-                ),
-                color = colors.textMuted,
-                textAlign = TextAlign.Center
-            )
-        }
+        Text(
+            text = "No shifts logged this month",
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp
+            ),
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center
+        )
         if (onLogShift != null) {
             Row(
                 modifier = Modifier

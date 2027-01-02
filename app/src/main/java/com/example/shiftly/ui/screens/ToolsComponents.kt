@@ -39,6 +39,7 @@ import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.tabular
 
 private val ToolsCardShape = RoundedCornerShape(22.dp)
@@ -120,9 +121,9 @@ internal fun ToolGroupRow(
     val rowBoundsRef = remember { arrayOfNulls<Rect>(1) }
     val resolvedIconFill = colors.inputSurface
     val resolvedIconTint = colors.iconNeutral
-    val subtitleText = if (isActive) secondaryText else emptyHint
-    val maskedSubtitle = if (isActive) maskedSecondaryText else emptyHint
-    val subtitleColor = if (isActive) secondaryColor else colors.textMuted
+    val subtitleText = if (isActive) secondaryText else ""
+    val maskedSubtitle = if (isActive) maskedSecondaryText else ""
+    val subtitleColor = secondaryColor
 
     Row(
         modifier = modifier
@@ -151,9 +152,9 @@ internal fun ToolGroupRow(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape)
-                    .background(resolvedIconFill, CircleShape)
-                    .border(0.5.dp, colors.divider, CircleShape),
+                    .clip(ShiftlyShapes.IconBadge)
+                    .background(resolvedIconFill, ShiftlyShapes.IconBadge)
+                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

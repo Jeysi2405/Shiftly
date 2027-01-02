@@ -599,9 +599,9 @@ fun ShiftlySheetCloseButton(
     Box(
         modifier = modifier
             .size(34.dp)
-            .clip(CircleShape)
-            .background(colors.inputSurface, CircleShape)
-            .border(0.5.dp, colors.divider, CircleShape)
+            .clip(ShiftlyShapes.IconBadgeCompact)
+            .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()

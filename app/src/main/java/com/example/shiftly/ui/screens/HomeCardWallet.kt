@@ -426,9 +426,9 @@ fun HomeStackedCardWallet(
                     Box(
                         modifier = Modifier
                             .size(42.dp)
-                            .clip(CircleShape)
-                            .background(colors.inputSurface, CircleShape)
-                            .border(0.5.dp, colors.divider, CircleShape),
+                            .clip(ShiftlyShapes.IconBadge)
+                            .background(colors.inputSurface, ShiftlyShapes.IconBadge)
+                            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -438,39 +438,26 @@ fun HomeStackedCardWallet(
                             modifier = Modifier.size(19.dp)
                         )
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Add bank or wallet card",
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp,
-                                lineHeight = 19.sp
-                            ),
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "Keep balances and encrypted details handy",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontSize = 12.5.sp,
-                                lineHeight = 16.sp
-                            ),
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = "Add bank or wallet card",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            lineHeight = 19.sp
+                        ),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
                 Box(
                     modifier = Modifier
                         .padding(start = 10.dp)
                         .size(30.dp)
-                        .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
-                        .border(0.5.dp, colors.divider, CircleShape),
+                        .clip(ShiftlyShapes.IconBadgeSmall)
+                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
+                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeSmall),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -904,8 +891,8 @@ private fun FlippableBankCard(
                             Box(
                                 modifier = Modifier
                                     .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(pillFill, CircleShape),
+                                    .clip(ShiftlyShapes.IconBadgeSmall)
+                                    .background(pillFill, ShiftlyShapes.IconBadgeSmall),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -1576,7 +1563,7 @@ internal fun AddEditBankCardSheet(
                                             Box(
                                                 modifier = Modifier
                                                     .size(32.dp)
-                                                    .clip(CircleShape)
+                                                    .clip(ShiftlyShapes.IconBadgeSmall)
                                                     .clickable(role = Role.Button) { bankName = "" },
                                                 contentAlignment = Alignment.Center
                                             ) {
@@ -1732,7 +1719,7 @@ internal fun AddEditBankCardSheet(
                                             Box(
                                                 modifier = Modifier
                                                     .size(36.dp)
-                                                    .clip(CircleShape)
+                                                    .clip(ShiftlyShapes.IconBadgeCompact)
                                                     .clickable(role = Role.Button) {
                                                         haptics.lightTick()
                                                         cvvVisible = !cvvVisible
@@ -1953,17 +1940,6 @@ private fun BankBrandPickerSheet(
                 modifier = Modifier.weight(1f),
                 contentAlignment = Alignment.CenterStart
             ) {
-                if (query.isEmpty()) {
-                    Text(
-                        text = "Search bank or wallet",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 14.sp
-                        ),
-                        color = colors.textMuted,
-                        maxLines = 1
-                    )
-                }
                 BasicTextField(
                     value = query,
                     onValueChange = { query = it },
@@ -1982,7 +1958,7 @@ private fun BankBrandPickerSheet(
                 Box(
                     modifier = Modifier
                         .size(28.dp)
-                        .clip(CircleShape)
+                        .clip(ShiftlyShapes.IconBadgeSmall)
                         .clickable(role = Role.Button) { query = "" },
                     contentAlignment = Alignment.Center
                 ) {
@@ -2149,17 +2125,6 @@ private fun FlatCardFieldRow(
             )
 
             Box(contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) {
-                    Text(
-                        text = placeholder,
-                        style = inputStyle.copy(
-                            fontWeight = FontWeight.Normal,
-                            color = colors.textMuted
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,
@@ -2266,13 +2231,6 @@ private fun FlatCardBalanceRow(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart) {
-                        if (value.isEmpty()) {
-                            Text(
-                                text = "0",
-                                style = balanceStyle.copy(color = colors.textMuted),
-                                maxLines = 1
-                            )
-                        }
                         inner()
                     }
                 },
@@ -2282,7 +2240,7 @@ private fun FlatCardBalanceRow(
                 Box(
                     modifier = Modifier
                         .size(32.dp)
-                        .clip(CircleShape)
+                        .clip(ShiftlyShapes.IconBadgeSmall)
                         .clickable(role = Role.Button) { onValueChange("") },
                     contentAlignment = Alignment.Center
                 ) {

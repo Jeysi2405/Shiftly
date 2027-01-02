@@ -512,8 +512,8 @@ private fun LoanEditorFormContent(
                                 Box(
                                     modifier = Modifier
                                         .size(28.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.inputSurface, CircleShape)
+                                        .clip(ShiftlyShapes.IconBadgeSmall)
+                                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
                                         .clickable(role = Role.Button) { gadgetName = "" },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -683,13 +683,6 @@ private fun LoanEditorFormContent(
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 decorationBox = { inner ->
                                     Box(contentAlignment = Alignment.CenterStart) {
-                                        if (monthlyInstallmentText.isEmpty()) {
-                                            Text(
-                                                text = "0",
-                                                style = heroMonthlyStyle.copy(color = colors.textMuted),
-                                                maxLines = 1
-                                            )
-                                        }
                                         inner()
                                     }
                                 },
@@ -699,8 +692,8 @@ private fun LoanEditorFormContent(
                                 Box(
                                     modifier = Modifier
                                         .size(28.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.inputSurface, CircleShape)
+                                        .clip(ShiftlyShapes.IconBadgeSmall)
+                                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
                                         .clickable(role = Role.Button) { monthlyInstallmentText = "" },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -1207,17 +1200,6 @@ internal fun LoanFlatInputRow(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    if (value.isEmpty()) {
-                        Text(
-                            text = placeholder,
-                            style = inputStyle.copy(
-                                fontWeight = FontWeight.Normal,
-                                color = colors.textMuted
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                     BasicTextField(
                         value = value,
                         onValueChange = onValueChange,
@@ -1260,9 +1242,9 @@ internal fun LoanFlatSelectorCell(
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .clip(CircleShape)
-                .background(colors.inputSurface, CircleShape)
-                .border(0.5.dp, colors.divider, CircleShape),
+                .clip(ShiftlyShapes.IconBadgeCompact)
+                .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact),
             contentAlignment = Alignment.Center
         ) {
             Icon(

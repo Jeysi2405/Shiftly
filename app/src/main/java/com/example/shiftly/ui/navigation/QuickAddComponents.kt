@@ -271,13 +271,6 @@ internal fun QuickAddOpenHeroAmount(
                             modifier = Modifier.fillMaxWidth(),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (value.isEmpty()) {
-                                Text(
-                                    text = "0",
-                                    style = heroStyle.copy(color = colors.textMuted.copy(alpha = 0.42f)),
-                                    maxLines = 1
-                                )
-                            }
                             inner()
                         }
                     },
@@ -292,8 +285,8 @@ internal fun QuickAddOpenHeroAmount(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .size(28.dp)
-                        .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
+                        .clip(ShiftlyShapes.IconBadgeSmall)
+                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
                         .clickable(role = Role.Button) {
                             haptics.lightTick()
                             onValueChange("")
@@ -528,9 +521,9 @@ internal fun QuickAddCategoryPickerSheet(
                                 Box(
                                     modifier = Modifier
                                         .size(46.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.inputSurface, CircleShape)
-                                        .border(0.5.dp, colors.divider, CircleShape),
+                                        .clip(ShiftlyShapes.IconBadgeLarge)
+                                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeLarge)
+                                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -579,13 +572,13 @@ internal fun QuickAddCategoryPickerSheet(
                                     Box(
                                         modifier = Modifier
                                             .size(46.dp)
-                                            .clip(CircleShape)
+                                            .clip(ShiftlyShapes.IconBadgeLarge)
                                             .background(
                                                 color = if (isSelected) colors.textPrimary else colors.inputSurface,
-                                                shape = CircleShape
+                                                shape = ShiftlyShapes.IconBadgeLarge
                                             )
                                             .then(
-                                                if (!isSelected) Modifier.border(0.5.dp, colors.divider, CircleShape) else Modifier
+                                                if (!isSelected) Modifier.border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge) else Modifier
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -987,8 +980,9 @@ internal fun QuickAddDetailRow(
                 Box(
                     modifier = Modifier
                         .size(34.dp)
-                        .clip(CircleShape)
-                        .background(colors.card, CircleShape),
+                        .clip(ShiftlyShapes.IconBadgeCompact)
+                        .background(colors.card, ShiftlyShapes.IconBadgeCompact)
+                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

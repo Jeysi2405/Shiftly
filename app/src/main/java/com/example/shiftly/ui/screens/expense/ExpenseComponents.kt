@@ -391,11 +391,7 @@ fun ExpenseEmptyCard(
     } else {
         "No matching expenses"
     }
-    val emptySubtitle = if (isCompletelyEmpty) {
-        "Log your daily spending to see category breakdowns and monthly trends"
-    } else {
-        "Try clearing your search or switching category and month filters"
-    }
+    val emptySubtitle = ""
 
     Column(
         modifier = Modifier
@@ -411,9 +407,9 @@ fun ExpenseEmptyCard(
         Box(
             modifier = Modifier
                 .size(54.dp)
-                .clip(CircleShape)
-                .background(colors.inputSurface, CircleShape)
-                .border(0.5.dp, colors.divider, CircleShape),
+                .clip(ShiftlyShapes.IconBadgeLarge)
+                .background(colors.inputSurface, ShiftlyShapes.IconBadgeLarge)
+                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -550,9 +546,9 @@ fun ExpenseDayGroupRow(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape)
-                    .background(colors.inputSurface, CircleShape)
-                    .border(0.5.dp, colors.divider, CircleShape),
+                    .clip(ShiftlyShapes.IconBadge)
+                    .background(colors.inputSurface, ShiftlyShapes.IconBadge)
+                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -587,9 +583,9 @@ fun ExpenseDayGroupRow(
                         Box(
                             modifier = Modifier
                                 .size(24.dp)
-                                .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape)
-                                .border(0.5.dp, colors.divider, CircleShape)
+                                .clip(ShiftlyShapes.IconBadgeSmall)
+                                .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
+                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeSmall)
                                 .shiftlyPressClickable(onClickLabel = "View receipt for ${expense.title}") {
                                     haptics.lightTick()
                                     onViewReceipt(expense)
@@ -1088,9 +1084,9 @@ fun AddExpenseSheetContent(
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
-                                .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape)
-                                .border(0.5.dp, colors.divider, CircleShape)
+                                .clip(ShiftlyShapes.IconBadgeCompact)
+                                .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onDelete()
@@ -1587,17 +1583,20 @@ fun CategoryPromptSheet(
                             Box(
                                 modifier = Modifier
                                     .size(32.dp)
-                                    .clip(CircleShape)
+                                    .clip(ShiftlyShapes.IconBadgeCompact)
                                     .background(
-                                        color = if (isSelected) accent else accent.copy(alpha = 0.14f),
-                                        shape = CircleShape
+                                        color = if (isSelected) colors.textPrimary else colors.inputSurface,
+                                        shape = ShiftlyShapes.IconBadgeCompact
+                                    )
+                                    .then(
+                                        if (!isSelected) Modifier.border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact) else Modifier
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = categoryMaterialIcon(category),
                                     contentDescription = null,
-                                    tint = if (isSelected) colors.onAccent else accent,
+                                    tint = if (isSelected) colors.background else colors.iconNeutral,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }

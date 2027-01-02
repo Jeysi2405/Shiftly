@@ -532,9 +532,9 @@ fun UtangScreen(
                             Box(
                                 modifier = Modifier
                                     .size(54.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.inputSurface, CircleShape)
-                                    .border(0.5.dp, colors.divider, CircleShape),
+                                    .clip(ShiftlyShapes.IconBadgeLarge)
+                                    .background(colors.inputSurface, ShiftlyShapes.IconBadgeLarge)
+                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -552,20 +552,6 @@ fun UtangScreen(
                                     fontSize = 16.sp
                                 ),
                                 color = colors.textPrimary,
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                text = if (activeTab == IouTab.OWED_TO_ME) {
-                                    "Record money lent to friends or family and track repayments"
-                                } else {
-                                    "Log money you borrowed so you can settle balances on time"
-                                },
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontSize = 13.sp,
-                                    lineHeight = 18.sp
-                                ),
-                                color = colors.textMuted,
                                 textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(2.dp))
@@ -767,13 +753,13 @@ fun UtangScreen(
                                                     Box(
                                                         modifier = Modifier
                                                             .size(40.dp)
-                                                            .clip(CircleShape)
+                                                            .clip(ShiftlyShapes.IconBadge)
                                                             .background(
                                                                 if (isSettled) colors.inputSurface else avatarAccent.copy(alpha = 0.14f),
-                                                                CircleShape
+                                                                ShiftlyShapes.IconBadge
                                                             )
                                                             .then(
-                                                                if (isSettled) Modifier.border(0.5.dp, colors.divider, CircleShape) else Modifier
+                                                                if (isSettled) Modifier.border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge) else Modifier
                                                             ),
                                                         contentAlignment = Alignment.Center
                                                     ) {
@@ -1371,9 +1357,9 @@ private fun AddEditIouSheet(
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
-                                .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape)
-                                .border(0.5.dp, colors.divider, CircleShape)
+                                .clip(ShiftlyShapes.IconBadgeCompact)
+                                .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
                                     onRequestDelete()
@@ -1450,14 +1436,6 @@ private fun AddEditIouSheet(
                                 modifier = Modifier.weight(1f),
                                 contentAlignment = Alignment.CenterStart
                             ) {
-                                if (amountText.isEmpty()) {
-                                    Text(
-                                        text = "0",
-                                        style = heroAmountStyle,
-                                        color = colors.textMuted,
-                                        maxLines = 1
-                                    )
-                                }
                                 BasicTextField(
                                     value = amountText,
                                     onValueChange = {
@@ -1475,7 +1453,7 @@ private fun AddEditIouSheet(
                                 Box(
                                     modifier = Modifier
                                         .size(32.dp)
-                                        .clip(CircleShape)
+                                        .clip(ShiftlyShapes.IconBadgeSmall)
                                         .clickable(role = Role.Button) {
                                             haptics.lightTick()
                                             amountText = ""
@@ -1508,22 +1486,19 @@ private fun AddEditIouSheet(
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
+                        Column(
                             modifier = Modifier.weight(1f),
-                            contentAlignment = Alignment.CenterStart
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            if (personName.isEmpty()) {
-                                Text(
-                                    text = "Person name",
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontSize = 15.sp
-                                    ),
-                                    color = colors.textMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                            Text(
+                                text = "Person name",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ),
+                                color = colors.textSecondary
+                            )
                             BasicTextField(
                                 value = personName,
                                 onValueChange = { personName = it },
@@ -1543,7 +1518,7 @@ private fun AddEditIouSheet(
                             Box(
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .clip(CircleShape)
+                                    .clip(ShiftlyShapes.IconBadgeSmall)
                                     .clickable(role = Role.Button) {
                                         haptics.lightTick()
                                         personName = ""
@@ -1893,19 +1868,6 @@ private fun IouFlatInput(
                     .padding(vertical = 12.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
-                if (value.isEmpty()) {
-                    Text(
-                        text = placeholder,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 15.sp,
-                            fontFeatureSettings = if (tabular) "tnum" else null
-                        ),
-                        color = colors.textMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,

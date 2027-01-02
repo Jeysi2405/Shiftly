@@ -356,9 +356,9 @@ fun RecurringBillRowItem(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape)
-                    .background(colors.inputSurface, CircleShape)
-                    .border(0.5.dp, colors.divider, CircleShape),
+                    .clip(ShiftlyShapes.IconBadge)
+                    .background(colors.inputSurface, ShiftlyShapes.IconBadge)
+                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -572,9 +572,9 @@ fun AddEditRecurringBillSheet(
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
-                                .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape)
-                                .border(0.5.dp, colors.divider, CircleShape)
+                                .clip(ShiftlyShapes.IconBadgeCompact)
+                                .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
                                     onDelete()
@@ -664,13 +664,6 @@ fun AddEditRecurringBillSheet(
                                 textStyle = heroAmountStyle,
                                 decorationBox = { inner ->
                                     Box(contentAlignment = Alignment.CenterStart) {
-                                        if (amountText.isEmpty()) {
-                                            Text(
-                                                text = "0",
-                                                style = heroAmountStyle.copy(color = colors.textMuted),
-                                                maxLines = 1
-                                            )
-                                        }
                                         inner()
                                     }
                                 },
@@ -680,7 +673,7 @@ fun AddEditRecurringBillSheet(
                                 Box(
                                     modifier = Modifier
                                         .size(30.dp)
-                                        .clip(CircleShape)
+                                        .clip(ShiftlyShapes.IconBadgeSmall)
                                         .clickable(role = Role.Button) { amountText = "" },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -709,42 +702,39 @@ fun AddEditRecurringBillSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        BasicTextField(
-                            value = titleText,
-                            onValueChange = { titleText = it },
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 15.sp,
-                                color = colors.textPrimary
-                            ),
-                            cursorBrush = SolidColor(colors.azureAccent),
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                            decorationBox = { inner ->
-                                Box(contentAlignment = Alignment.CenterStart) {
-                                    if (titleText.isEmpty()) {
-                                        Text(
-                                            text = "Bill name",
-                                            style = MaterialTheme.typography.bodyLarge.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontSize = 15.sp
-                                            ),
-                                            color = colors.textMuted,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    inner()
-                                }
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Bill name",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ),
+                                color = colors.textSecondary
+                            )
+                            BasicTextField(
+                                value = titleText,
+                                onValueChange = { titleText = it },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 15.sp,
+                                    color = colors.textPrimary
+                                ),
+                                cursorBrush = SolidColor(colors.azureAccent),
+                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                         if (titleText.isNotEmpty()) {
                             Box(
                                 modifier = Modifier
                                     .size(26.dp)
-                                    .clip(CircleShape)
+                                    .clip(ShiftlyShapes.IconBadgeSmall)
                                     .clickable(role = Role.Button) { titleText = "" },
                                 contentAlignment = Alignment.Center
                             ) {
@@ -824,6 +814,16 @@ fun AddEditRecurringBillSheet(
 
                 // 4. Unified Note input field
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Note",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.5.sp
+                        ),
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(horizontal = 2.dp)
+                    )
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -833,16 +833,6 @@ fun AddEditRecurringBillSheet(
                             .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
                             .padding(horizontal = 14.dp, vertical = 12.dp)
                     ) {
-                        if (noteText.isEmpty()) {
-                            Text(
-                                text = "Add note",
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontSize = 14.sp
-                                ),
-                                color = colors.textMuted
-                            )
-                        }
                         BasicTextField(
                             value = noteText,
                             onValueChange = { noteText = it },

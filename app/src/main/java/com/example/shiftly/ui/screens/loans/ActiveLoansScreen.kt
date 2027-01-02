@@ -252,9 +252,9 @@ internal fun LoanDueReminderBanner(
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .clip(CircleShape)
-                .background(colors.card, CircleShape)
-                .border(0.5.dp, colors.divider, CircleShape),
+                .clip(ShiftlyShapes.IconBadgeCompact)
+                .background(colors.card, ShiftlyShapes.IconBadgeCompact)
+                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -367,9 +367,9 @@ internal fun InstallmentLoanSummaryCard(
                     Box(
                         modifier = Modifier
                             .size(38.dp)
-                            .clip(CircleShape)
-                            .background(colors.inputSurface, CircleShape)
-                            .border(0.5.dp, colors.divider, CircleShape),
+                            .clip(ShiftlyShapes.IconBadge)
+                            .background(colors.inputSurface, ShiftlyShapes.IconBadge)
+                            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -953,9 +953,9 @@ fun ActiveLoansScreen(
                         Box(
                             modifier = Modifier
                                 .size(54.dp)
-                                .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape)
-                                .border(0.5.dp, colors.divider, CircleShape),
+                                .clip(ShiftlyShapes.IconBadgeLarge)
+                                .background(colors.inputSurface, ShiftlyShapes.IconBadgeLarge)
+                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -973,16 +973,6 @@ fun ActiveLoansScreen(
                                 fontSize = 16.sp
                             ),
                             color = colors.textPrimary,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = "Track installment plans, monthly due dates, and payoff progress",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp
-                            ),
-                            color = colors.textMuted,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(2.dp))
@@ -1321,9 +1311,9 @@ internal fun LoanPaymentRowItem(
                 Box(
                     modifier = Modifier
                         .size(36.dp)
-                        .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
-                        .border(0.5.dp, colors.divider, CircleShape),
+                        .clip(ShiftlyShapes.IconBadgeCompact)
+                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

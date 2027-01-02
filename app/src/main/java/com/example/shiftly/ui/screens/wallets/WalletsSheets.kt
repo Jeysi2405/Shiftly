@@ -156,7 +156,7 @@ internal fun NewAccountChoiceSheet(
                 icon = PhosphorIcons.CreditCard,
                 iconAccent = colors.azureAccent,
                 title = "Bank card",
-                subtitle = "Debit, credit, or ATM card",
+                subtitle = "",
                 onClick = {
                     haptics.lightTick()
                     onAddCard()
@@ -175,7 +175,7 @@ internal fun NewAccountChoiceSheet(
                 icon = PhosphorIcons.AccountBalanceWallet,
                 iconAccent = colors.mintBright,
                 title = "New wallet",
-                subtitle = "E-wallet, bank, or savings jar",
+                subtitle = "",
                 onClick = {
                     haptics.lightTick()
                     onAddWallet()
@@ -195,7 +195,7 @@ internal fun NewAccountChoiceSheet(
                     icon = PhosphorIcons.Payments,
                     iconAccent = colors.iosOrange,
                     title = "Cash on hand",
-                    subtitle = cashInHandBalanceLabel ?: "Physical cash balance",
+                    subtitle = cashInHandBalanceLabel.orEmpty(),
                     onClick = {
                         haptics.lightTick()
                         onOpenCashInHand()
@@ -227,9 +227,9 @@ private fun AddWalletChoiceRow(
         Box(
             modifier = Modifier
                 .size(38.dp)
-                .clip(CircleShape)
-                .background(colors.card, CircleShape)
-                .border(0.5.dp, colors.divider, CircleShape),
+                .clip(ShiftlyShapes.IconBadge)
+                .background(colors.card, ShiftlyShapes.IconBadge)
+                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -425,9 +425,9 @@ internal fun AddEditWalletSheet(
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .clip(CircleShape)
-                            .background(colors.inputSurface, CircleShape)
-                            .border(0.5.dp, colors.divider, CircleShape)
+                            .clip(ShiftlyShapes.IconBadgeCompact)
+                            .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                             .shiftlyPressClickable(role = Role.Button) {
                                 haptics.lightTick()
                                 onDelete()
@@ -606,9 +606,9 @@ internal fun WalletTransferSheet(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(CircleShape)
-                    .background(colors.card, CircleShape)
-                    .border(0.5.dp, colors.divider, CircleShape)
+                    .clip(ShiftlyShapes.IconBadgeCompact)
+                    .background(colors.card, ShiftlyShapes.IconBadgeCompact)
+                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
                         val prev = fromWallet
@@ -653,10 +653,10 @@ internal fun WalletTransferSheet(
             )
 
             WalletGroupedTextRow(
-                label = "Note (optional)",
+                label = "Note",
                 value = noteText,
                 onValueChange = { noteText = it },
-                placeholder = "e.g. Cash-in, ATM withdrawal",
+                placeholder = "",
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
             )
         }
@@ -850,13 +850,6 @@ private fun WalletHeroAmountCard(
                             modifier = Modifier.fillMaxWidth(),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (value.isEmpty()) {
-                                Text(
-                                    text = "0",
-                                    style = heroStyle.copy(color = colors.textMuted.copy(alpha = 0.42f)),
-                                    maxLines = 1
-                                )
-                            }
                             inner()
                         }
                     },
@@ -871,8 +864,8 @@ private fun WalletHeroAmountCard(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .size(28.dp)
-                        .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
+                        .clip(ShiftlyShapes.IconBadgeSmall)
+                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
                         .clickable(role = Role.Button) {
                             haptics.lightTick()
                             onValueChange("")
@@ -951,17 +944,6 @@ private fun WalletGroupedTextRow(
                 color = colors.textSecondary
             )
             Box(contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) {
-                    Text(
-                        text = placeholder,
-                        style = inputStyle.copy(
-                            fontWeight = FontWeight.Normal,
-                            color = colors.textMuted
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,
@@ -977,7 +959,7 @@ private fun WalletGroupedTextRow(
             Box(
                 modifier = Modifier
                     .size(30.dp)
-                    .clip(CircleShape)
+                    .clip(ShiftlyShapes.IconBadgeSmall)
                     .clickable(role = Role.Button) { onValueChange("") },
                 contentAlignment = Alignment.Center
             ) {
@@ -1046,13 +1028,6 @@ private fun WalletGroupedAmountRow(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart) {
-                        if (value.isEmpty()) {
-                            Text(
-                                text = "0",
-                                style = amountStyle.copy(color = colors.textMuted),
-                                maxLines = 1
-                            )
-                        }
                         inner()
                     }
                 },
@@ -1062,7 +1037,7 @@ private fun WalletGroupedAmountRow(
                 Box(
                     modifier = Modifier
                         .size(30.dp)
-                        .clip(CircleShape)
+                        .clip(ShiftlyShapes.IconBadgeSmall)
                         .clickable(role = Role.Button) { onValueChange("") },
                     contentAlignment = Alignment.Center
                 ) {

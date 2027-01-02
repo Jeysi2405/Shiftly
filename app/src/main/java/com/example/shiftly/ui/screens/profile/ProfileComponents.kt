@@ -112,9 +112,9 @@ internal fun SettingsIconBadge(
     Box(
         modifier = Modifier
             .size(38.dp)
-            .clip(CircleShape)
-            .background(colors.inputSurface, CircleShape)
-            .border(0.5.dp, colors.divider, CircleShape),
+            .clip(ShiftlyShapes.IconBadge)
+            .background(colors.inputSurface, ShiftlyShapes.IconBadge)
+            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -410,7 +410,7 @@ fun SettingsInlineUpdateSection(
         is UpdateState.Downloading -> "Downloading ${state.percent}%"
         is UpdateState.ReadyToInstall -> "Ready to install"
         is UpdateState.Error -> state.message.ifBlank { "Could not check" }
-        UpdateState.Idle -> "Tap to check"
+        UpdateState.Idle -> ""
     }
 
     Column(
@@ -479,22 +479,24 @@ fun SettingsInlineUpdateSection(
                         )
                     }
                 }
-                Text(
-                    text = statusSubtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = when {
-                        hasUpdate -> colors.azureAccent
-                        state is UpdateState.UpToDate -> colors.mintTextOnSurface
-                        state is UpdateState.Error -> colors.coralTextOnSurface
-                        else -> colors.textMuted
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (statusSubtitle.isNotBlank()) {
+                    Text(
+                        text = statusSubtitle,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = when {
+                            hasUpdate -> colors.azureAccent
+                            state is UpdateState.UpToDate -> colors.mintTextOnSurface
+                            state is UpdateState.Error -> colors.coralTextOnSurface
+                            else -> colors.textMuted
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             when (state) {

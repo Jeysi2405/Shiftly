@@ -78,6 +78,7 @@ import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -382,9 +383,9 @@ fun ShiftlyDatePickerDialog(
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
-                                .clip(CircleShape)
-                                .background(colors.card, CircleShape)
-                                .border(0.5.dp, colors.divider, CircleShape)
+                                .clip(ShiftlyShapes.IconBadgeCompact)
+                                .background(colors.card, ShiftlyShapes.IconBadgeCompact)
+                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
                                     displayedMonth = displayedMonth.minusMonths(1)
@@ -401,9 +402,9 @@ fun ShiftlyDatePickerDialog(
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
-                                .clip(CircleShape)
-                                .background(colors.card, CircleShape)
-                                .border(0.5.dp, colors.divider, CircleShape)
+                                .clip(ShiftlyShapes.IconBadgeCompact)
+                                .background(colors.card, ShiftlyShapes.IconBadgeCompact)
+                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
                                     displayedMonth = displayedMonth.plusMonths(1)
@@ -762,9 +763,9 @@ fun ShiftlyTimePickerDialog(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(CircleShape)
-                    .background(colors.inputSurface, CircleShape)
-                    .border(0.5.dp, colors.divider, CircleShape)
+                    .clip(ShiftlyShapes.IconBadgeCompact)
+                    .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
                         if (useKeyboardInput) {
@@ -971,9 +972,9 @@ fun ShiftlyManualTimeRangeDialog(
                 Box(
                     modifier = Modifier
                         .size(36.dp)
-                        .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
-                        .border(0.5.dp, colors.divider, CircleShape)
+                        .clip(ShiftlyShapes.IconBadgeCompact)
+                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                         .shiftlyPressClickable(role = Role.Button) {
                             haptics.lightTick()
                             commitKeyboardIfNeeded()
@@ -994,9 +995,9 @@ fun ShiftlyManualTimeRangeDialog(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(CircleShape)
-                    .background(colors.inputSurface, CircleShape)
-                    .border(0.5.dp, colors.divider, CircleShape)
+                    .clip(ShiftlyShapes.IconBadgeCompact)
+                    .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
                         if (useKeyboardInput) {
@@ -1574,16 +1575,6 @@ private fun ModernKeyboardTimeEditor(
                 }
             }
         }
-
-        Text(
-            text = "Type hours (1–12) and minutes (00–59)",
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontSize = 12.sp
-            ).tabular(),
-            color = colors.textMuted,
-            textAlign = TextAlign.Center
-        )
     }
 }
 

@@ -278,15 +278,6 @@ fun WalletsScreen(
                                     )
                                 }
                             }
-                            Text(
-                                text = "Tap to manage",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 11.5.sp
-                                ),
-                                color = colors.textMuted
-                            )
                         }
 
                         Column(
@@ -375,9 +366,9 @@ fun WalletsScreen(
                                             Box(
                                                 modifier = Modifier
                                                     .size(40.dp)
-                                                    .clip(CircleShape)
-                                                    .background(colors.inputSurface, CircleShape)
-                                                    .border(0.5.dp, colors.divider, CircleShape),
+                                                    .clip(ShiftlyShapes.IconBadge)
+                                                    .background(colors.inputSurface, ShiftlyShapes.IconBadge)
+                                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Icon(
@@ -585,9 +576,9 @@ fun WalletsScreen(
                                                 Box(
                                                     modifier = Modifier
                                                         .size(36.dp)
-                                                        .clip(CircleShape)
-                                                        .background(colors.inputSurface, CircleShape)
-                                                        .border(0.5.dp, colors.divider, CircleShape),
+                                                        .clip(ShiftlyShapes.IconBadgeCompact)
+                                                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                                                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact),
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     Icon(

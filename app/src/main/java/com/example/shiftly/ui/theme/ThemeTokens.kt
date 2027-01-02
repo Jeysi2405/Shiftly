@@ -12,6 +12,10 @@ object ShiftlyShapes {
     val Dialog = RoundedCornerShape(28.dp)
     val Sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     val Button = CircleShape
+    val IconBadgeSmall = RoundedCornerShape(8.dp)
+    val IconBadgeCompact = RoundedCornerShape(10.dp)
+    val IconBadge = RoundedCornerShape(12.dp)
+    val IconBadgeLarge = RoundedCornerShape(14.dp)
 }
 
 object ShiftlySpacing {

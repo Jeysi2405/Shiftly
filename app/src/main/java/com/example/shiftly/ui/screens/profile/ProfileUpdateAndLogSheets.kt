@@ -543,9 +543,9 @@ fun ViewLogBottomSheet(
                                     Box(
                                         modifier = Modifier
                                             .size(44.dp)
-                                            .clip(CircleShape)
-                                            .background(colors.inputSurface, CircleShape)
-                                            .border(0.5.dp, colors.divider, CircleShape),
+                                            .clip(ShiftlyShapes.IconBadgeLarge)
+                                            .background(colors.inputSurface, ShiftlyShapes.IconBadgeLarge)
+                                            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(

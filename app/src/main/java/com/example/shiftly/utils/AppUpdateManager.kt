@@ -127,8 +127,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.48.4",
+            versionName = "4.49.1",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Removed hint text and placeholder clutter across inputs, cards, settings, tools, and empty states for cleaner typography",
+                "Changed icon badge and icon button outlines across the app from circles to rounded squares",
+                "Added clean labels above bill, split, IOU, and category text fields in place of inline hints"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.48.4",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Replaced all app icons with Material Symbols and Material Icons across every screen",
                 "Removed colored icon badges and colored icons app-wide in favor of a clean monochrome icon style",

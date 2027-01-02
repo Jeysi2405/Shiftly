@@ -134,6 +134,7 @@ import com.example.shiftly.ui.screens.toHomeActiveLoanItems
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -836,8 +837,9 @@ private fun QuickAddShiftTemplateListContent(
                         Box(
                             modifier = Modifier
                                 .size(52.dp)
-                                .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape),
+                                .clip(ShiftlyShapes.IconBadgeLarge)
+                                .background(colors.inputSurface, ShiftlyShapes.IconBadgeLarge)
+                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -855,15 +857,6 @@ private fun QuickAddShiftTemplateListContent(
                                 fontSize = 15.5.sp
                             ),
                             color = colors.textPrimary,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = "Tap Custom time below to log your first shift.",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textMuted,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -930,9 +923,9 @@ private fun QuickAddShiftTemplateListContent(
                                             Box(
                                                 modifier = Modifier
                                                     .size(30.dp)
-                                                    .clip(CircleShape)
-                                                    .background(colors.card, CircleShape)
-                                                    .border(0.5.dp, colors.divider, CircleShape),
+                                                    .clip(ShiftlyShapes.IconBadgeSmall)
+                                                    .background(colors.card, ShiftlyShapes.IconBadgeSmall)
+                                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeSmall),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Icon(
@@ -1080,9 +1073,9 @@ private fun QuickAddShiftTemplateListContent(
                             modifier = Modifier
                                 .align(Alignment.CenterStart)
                                 .size(34.dp)
-                                .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape)
-                                .border(0.5.dp, colors.divider, CircleShape)
+                                .clip(ShiftlyShapes.IconBadgeCompact)
+                                .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
                                     selectedShift = null
@@ -1839,16 +1832,6 @@ internal fun QuickExpenseFormContent(
                                     modifier = Modifier.fillMaxWidth(),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    if (description.isEmpty()) {
-                                        Text(
-                                            text = "Add note",
-                                            style = noteStyle.copy(
-                                                fontWeight = FontWeight.Normal,
-                                                color = colors.textMuted
-                                            ),
-                                            maxLines = 1
-                                        )
-                                    }
                                     inner()
                                 }
                             },
@@ -1882,9 +1865,9 @@ internal fun QuickExpenseFormContent(
                         Box(
                             modifier = Modifier
                                 .size(30.dp)
-                                .clip(CircleShape)
-                                .background(colors.card, CircleShape)
-                                .border(0.5.dp, colors.divider, CircleShape),
+                                .clip(ShiftlyShapes.IconBadgeSmall)
+                                .background(colors.card, ShiftlyShapes.IconBadgeSmall)
+                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeSmall),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -1913,8 +1896,9 @@ internal fun QuickExpenseFormContent(
                             Box(
                                 modifier = Modifier
                                     .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.card, CircleShape),
+                                    .clip(ShiftlyShapes.IconBadgeSmall)
+                                    .background(colors.card, ShiftlyShapes.IconBadgeSmall)
+                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeSmall),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -2286,8 +2270,9 @@ private fun QuickLoanFormContent(
                 Box(
                     modifier = Modifier
                         .size(52.dp)
-                        .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape),
+                        .clip(ShiftlyShapes.IconBadgeLarge)
+                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeLarge)
+                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -2305,15 +2290,6 @@ private fun QuickLoanFormContent(
                         fontSize = 15.5.sp
                     ),
                     color = colors.textPrimary
-                )
-                Text(
-                    text = "Track installments and log monthly payments here.",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 13.sp
-                    ),
-                    color = colors.textMuted,
-                    textAlign = TextAlign.Center
                 )
             }
 
@@ -2580,9 +2556,9 @@ private fun QuickLoanFormContent(
                                 Box(
                                     modifier = Modifier
                                         .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.inputSurface, CircleShape)
-                                        .border(0.5.dp, colors.divider, CircleShape)
+                                        .clip(ShiftlyShapes.IconBadgeCompact)
+                                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeCompact)
+                                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeCompact)
                                         .shiftlyPressClickable(role = Role.Button) {
                                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             selectedLoanId = null
@@ -2714,8 +2690,9 @@ private fun QuickLoanFormContent(
                                         Box(
                                             modifier = Modifier
                                                 .size(30.dp)
-                                                .clip(CircleShape)
-                                                .background(colors.card, CircleShape),
+                                                .clip(ShiftlyShapes.IconBadgeSmall)
+                                                .background(colors.card, ShiftlyShapes.IconBadgeSmall)
+                                                .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeSmall),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
@@ -2738,8 +2715,9 @@ private fun QuickLoanFormContent(
                                     Box(
                                         modifier = Modifier
                                             .size(30.dp)
-                                            .clip(CircleShape)
-                                            .background(colors.card, CircleShape),
+                                            .clip(ShiftlyShapes.IconBadgeSmall)
+                                            .background(colors.card, ShiftlyShapes.IconBadgeSmall)
+                                            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeSmall),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(

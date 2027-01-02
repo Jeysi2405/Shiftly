@@ -64,6 +64,7 @@ import com.example.shiftly.ui.components.shiftlyScreenEntrance
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import java.util.Locale
@@ -305,9 +306,9 @@ fun LegalInfoBottomSheet(
                             Box(
                                 modifier = Modifier
                                     .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(topicBadgeFill, CircleShape)
-                                    .border(0.5.dp, colors.divider, CircleShape),
+                                    .clip(ShiftlyShapes.IconBadgeLarge)
+                                    .background(topicBadgeFill, ShiftlyShapes.IconBadgeLarge)
+                                    .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -387,9 +388,9 @@ fun LegalInfoBottomSheet(
                                 Box(
                                     modifier = Modifier
                                         .size(26.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.inputSurface, CircleShape)
-                                        .border(0.5.dp, colors.divider, CircleShape),
+                                        .clip(ShiftlyShapes.IconBadgeSmall)
+                                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
+                                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeSmall),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -682,9 +683,9 @@ fun AppInfoBottomSheet(
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.inputSurface, CircleShape)
-                                        .border(0.5.dp, colors.divider, CircleShape),
+                                        .clip(ShiftlyShapes.IconBadgeLarge)
+                                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeLarge)
+                                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -868,9 +869,9 @@ fun AppInfoBottomSheet(
                                     Box(
                                         modifier = Modifier
                                             .size(38.dp)
-                                            .clip(CircleShape)
-                                            .background(colors.inputSurface, CircleShape)
-                                            .border(0.5.dp, colors.divider, CircleShape),
+                                            .clip(ShiftlyShapes.IconBadge)
+                                            .background(colors.inputSurface, ShiftlyShapes.IconBadge)
+                                            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(

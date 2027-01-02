@@ -719,7 +719,7 @@ fun DutiesScreenContent(
                                 "$monthLoggedCount ${if (monthLoggedCount == 1) "day" else "days"} logged"
                             monthScheduledCount > 0 ->
                                 "$monthScheduledCount scheduled"
-                            else -> "Tap a date to log"
+                            else -> ""
                         }
                     }
 
@@ -746,15 +746,17 @@ fun DutiesScreenContent(
                                 color = colors.textSecondary,
                                 modifier = Modifier.semantics { heading() }
                             )
-                            Text(
-                                text = scheduleSummaryText,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 11.5.sp
-                                ).tabular(),
-                                color = colors.textMuted
-                            )
+                            if (scheduleSummaryText.isNotBlank()) {
+                                Text(
+                                    text = scheduleSummaryText,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 11.5.sp
+                                    ).tabular(),
+                                    color = colors.textMuted
+                                )
+                            }
                         }
                         ShiftCalendarCard(
                             displayedMonth = state.displayedMonth,
@@ -849,9 +851,9 @@ fun DutiesScreenContent(
                                 Box(
                                     modifier = Modifier
                                         .size(28.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.card, CircleShape)
-                                        .border(0.5.dp, colors.divider, CircleShape),
+                                        .clip(ShiftlyShapes.IconBadgeSmall)
+                                        .background(colors.card, ShiftlyShapes.IconBadgeSmall)
+                                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeSmall),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(

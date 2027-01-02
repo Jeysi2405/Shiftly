@@ -624,9 +624,9 @@ fun PayrollTrackerScreen(
                                     Box(
                                         modifier = Modifier
                                             .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(colors.inputSurface, CircleShape)
-                                            .border(0.5.dp, colors.divider, CircleShape),
+                                            .clip(ShiftlyShapes.IconBadge)
+                                            .background(colors.inputSurface, ShiftlyShapes.IconBadge)
+                                            .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadge),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -636,30 +636,16 @@ fun PayrollTrackerScreen(
                                             modifier = Modifier.size(19.dp)
                                         )
                                     }
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                                    ) {
-                                        Text(
-                                            text = if (isAutoMode) "Auto (PH) active" else "No deductions saved",
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontSize = 14.5.sp
-                                            ),
-                                            color = colors.textPrimary
-                                        )
-                                        Text(
-                                            text = "Tap to set SSS, PhilHealth, Pag-IBIG & tax",
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontSize = 12.sp
-                                            ),
-                                            color = colors.textMuted,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
+                                    Text(
+                                        text = if (isAutoMode) "Auto (PH) active" else "No deductions saved",
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 14.5.sp
+                                        ),
+                                        color = colors.textPrimary,
+                                        modifier = Modifier.weight(1f)
+                                    )
                                     Icon(
                                         imageVector = PhosphorIcons.ChevronRight,
                                         contentDescription = null,
@@ -876,8 +862,9 @@ fun PayrollTrackerScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.inputSurface, CircleShape),
+                                        .clip(ShiftlyShapes.IconBadgeLarge)
+                                        .background(colors.inputSurface, ShiftlyShapes.IconBadgeLarge)
+                                        .border(0.5.dp, colors.divider, ShiftlyShapes.IconBadgeLarge),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -895,14 +882,6 @@ fun PayrollTrackerScreen(
                                         fontSize = 15.sp
                                     ).tabular(),
                                     color = colors.textPrimary
-                                )
-                                Text(
-                                    text = "Log shifts to see your monthly 13th month accrual",
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontSize = 12.5.sp
-                                    ),
-                                    color = colors.textMuted
                                 )
                             }
                         } else {
@@ -1317,28 +1296,28 @@ private fun EditDeductionsBottomSheet(
             ) {
                 DeductionToggleRow(
                     title = "SSS",
-                    subtitle = "Social Security System",
+                    subtitle = "",
                     checked = includeSss,
                     onCheckedChange = { includeSss = it }
                 )
                 Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(colors.divider))
                 DeductionToggleRow(
                     title = "PhilHealth",
-                    subtitle = "Health insurance contribution",
+                    subtitle = "",
                     checked = includePhilHealth,
                     onCheckedChange = { includePhilHealth = it }
                 )
                 Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(colors.divider))
                 DeductionToggleRow(
                     title = "Pag-IBIG",
-                    subtitle = "HDMF housing fund",
+                    subtitle = "",
                     checked = includePagIbig,
                     onCheckedChange = { includePagIbig = it }
                 )
                 Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(colors.divider))
                 DeductionToggleRow(
                     title = "Minimum wage / Tax-exempt",
-                    subtitle = "Excludes BIR withholding tax",
+                    subtitle = "",
                     checked = isMinimumWageEarner,
                     onCheckedChange = { isMinimumWageEarner = it }
                 )

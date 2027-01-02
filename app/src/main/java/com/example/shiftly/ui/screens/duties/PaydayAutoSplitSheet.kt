@@ -645,13 +645,6 @@ private fun SplitValueInputField(
             modifier = Modifier.weight(1f),
             contentAlignment = Alignment.CenterStart
         ) {
-            if (value.isEmpty()) {
-                Text(
-                    text = "0",
-                    style = textStyle,
-                    color = colors.textMuted
-                )
-            }
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,

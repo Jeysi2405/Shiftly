@@ -314,17 +314,6 @@ internal fun LoanPaymentEditorBottomSheet(
                                 modifier = Modifier.fillMaxWidth(),
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (amountText.isEmpty()) {
-                                    Text(
-                                        text = "0",
-                                        style = heroStyle.copy(
-                                            fontSize = 44.sp,
-                                            lineHeight = 50.sp,
-                                            color = colors.textMuted.copy(alpha = 0.42f)
-                                        ),
-                                        maxLines = 1
-                                    )
-                                }
                                 inner()
                             }
                         },
@@ -339,8 +328,8 @@ internal fun LoanPaymentEditorBottomSheet(
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
                             .size(28.dp)
-                            .clip(CircleShape)
-                            .background(colors.inputSurface, CircleShape)
+                            .clip(ShiftlyShapes.IconBadgeSmall)
+                            .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
                             .clickable(role = Role.Button) {
                                 haptics.lightTick()
                                 amountText = ""

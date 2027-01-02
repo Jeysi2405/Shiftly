@@ -695,17 +695,6 @@ private fun ExpenseSearchPill(
             modifier = Modifier.size(17.dp)
         )
         Box(modifier = Modifier.weight(1f)) {
-            if (query.isEmpty()) {
-                Text(
-                    text = "Search expenses, categories, wallets...",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 14.sp
-                    ),
-                    color = colors.textMuted,
-                    maxLines = 1
-                )
-            }
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
@@ -725,8 +714,8 @@ private fun ExpenseSearchPill(
             Box(
                 modifier = Modifier
                     .size(28.dp)
-                    .clip(CircleShape)
-                    .background(colors.inputSurface, CircleShape)
+                    .clip(ShiftlyShapes.IconBadgeSmall)
+                    .background(colors.inputSurface, ShiftlyShapes.IconBadgeSmall)
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
                         onQueryChange("")
