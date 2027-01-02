@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -98,27 +99,42 @@ import java.util.Locale
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
+private val SettingsCardShape = RoundedCornerShape(22.dp)
+
 @Composable
 internal fun SettingsIconBadge(
     icon: ImageVector,
-    highlighted: Boolean = false
+    highlighted: Boolean = false,
+    tint: Color? = null,
+    containerColor: Color? = null
 ) {
     val colors = ShiftlyColors.current
-    val badgeShape = RoundedCornerShape(10.dp)
+    val resolvedFill = containerColor ?: if (highlighted) {
+        colors.azureAccent.copy(alpha = 0.12f)
+    } else {
+        colors.inputSurface
+    }
+    val resolvedTint = tint ?: if (highlighted) colors.azureAccent else colors.textSecondary
+    val needsHairline = containerColor == null && !highlighted
+
     Box(
         modifier = Modifier
-            .size(34.dp)
-            .clip(badgeShape)
-            .background(
-                if (highlighted) colors.azureContainer else colors.controlTrack,
-                badgeShape
+            .size(38.dp)
+            .clip(CircleShape)
+            .background(resolvedFill, CircleShape)
+            .then(
+                if (needsHairline) {
+                    Modifier.border(0.5.dp, colors.divider, CircleShape)
+                } else {
+                    Modifier
+                }
             ),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (highlighted) colors.azureAccent else colors.iconNeutral,
+            tint = resolvedTint,
             modifier = Modifier.size(18.dp)
         )
     }
@@ -130,8 +146,8 @@ fun SettingsGroupDivider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .height(1.dp)
+            .padding(start = 66.dp, end = 16.dp)
+            .height(0.5.dp)
             .background(colors.divider)
     )
 }
@@ -143,7 +159,6 @@ fun SettingsAppearanceCard(
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
     val themeRevealController = LocalShiftlyThemeRevealController.current
 
     Column(
@@ -157,19 +172,38 @@ fun SettingsAppearanceCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SettingsIconBadge(icon = PhosphorIcons.Palette)
-            Text(
-                text = "Appearance",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 15.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+            SettingsIconBadge(
+                icon = PhosphorIcons.Palette,
+                tint = colors.azureAccent,
+                containerColor = colors.azureAccent.copy(alpha = 0.12f)
             )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp)
+            ) {
+                Text(
+                    text = "Appearance",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.5.sp
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${selectedMode.label} theme",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp
+                    ),
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
 
         // Direct 1-tap theme selector with sliding active pill
@@ -192,7 +226,7 @@ fun SettingsAppearanceCard(
                     onSelectMode(mode)
                 }
             },
-            height = 42.dp,
+            height = 40.dp,
             withOutline = false,
             fontSize = 12.sp,
             modifier = Modifier.fillMaxWidth()
@@ -206,21 +240,32 @@ fun SettingsOutlinedGroupBox(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    if (!label.isNullOrBlank()) {
-        ShiftlyFolderSectionCard(
-            label = label,
-            modifier = modifier.fillMaxWidth(),
-            content = content
-        )
-    } else {
-        val colors = ShiftlyColors.current
-        val boxShape = ShiftlyShapes.Card
+    val colors = ShiftlyColors.current
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (!label.isNullOrBlank()) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
+                ),
+                color = colors.textSecondary,
+                modifier = Modifier
+                    .padding(horizontal = 6.dp)
+                    .semantics { heading() }
+            )
+        }
         Column(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxWidth()
-                .shiftlyLightCardElevation(shape = boxShape)
-                .clip(boxShape)
-                .background(colors.card, boxShape),
+                .shiftlyLightCardElevation(shape = SettingsCardShape)
+                .clip(SettingsCardShape)
+                .background(colors.card, SettingsCardShape)
+                .border(0.5.dp, colors.divider, SettingsCardShape),
             content = content
         )
     }
@@ -231,35 +276,58 @@ fun ProfilePitchBlackRow(
     icon: ImageVector,
     title: String,
     subtitle: String? = null,
+    iconTint: Color? = null,
+    iconFill: Color? = null,
     onClick: () -> Unit
 ) {
     val colors = ShiftlyColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = 58.dp)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SettingsIconBadge(icon = icon)
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 15.sp
-            ),
-            color = colors.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+        SettingsIconBadge(
+            icon = icon,
+            tint = iconTint,
+            containerColor = iconFill
         )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.5.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         Icon(
             imageVector = PhosphorIcons.ChevronRight,
             contentDescription = null,
-            tint = colors.textMuted,
+            tint = colors.textMuted.copy(alpha = 0.8f),
             modifier = Modifier.size(15.dp)
         )
     }
@@ -271,7 +339,9 @@ fun ProfilePitchBlackSwitchRow(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    subtitle: String = if (checked) "On" else "Off",
+    subtitle: String? = null,
+    iconTint: Color? = null,
+    iconFill: Color? = null,
     onRowClick: () -> Unit = { onCheckedChange(!checked) }
 ) {
     val colors = ShiftlyColors.current
@@ -284,23 +354,45 @@ fun ProfilePitchBlackSwitchRow(
                 haptics.lightTick()
                 onRowClick()
             }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SettingsIconBadge(icon = icon, highlighted = false)
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 15.sp
-            ),
-            color = colors.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+        SettingsIconBadge(
+            icon = icon,
+            highlighted = false,
+            tint = iconTint,
+            containerColor = iconFill
         )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.5.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp
+                    ),
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         ShiftlyIosSwitch(
             checked = checked,
             onCheckedChange = { next ->
@@ -326,13 +418,13 @@ fun SettingsInlineUpdateSection(
     val haptics = rememberShiftlyHaptics()
     val hasUpdate = state is UpdateState.Available || state is UpdateState.ReadyToInstall
     val statusSubtitle = when (state) {
-        UpdateState.Checking -> "Checking..."
-        is UpdateState.UpToDate -> "Up to date · v$installedVersion"
+        UpdateState.Checking -> "Checking for updates..."
+        is UpdateState.UpToDate -> "Up to date"
         is UpdateState.Available -> "v${state.latestVersion} available"
         is UpdateState.Downloading -> "Downloading ${state.percent}%"
         is UpdateState.ReadyToInstall -> "Ready to install"
         is UpdateState.Error -> state.message.ifBlank { "Could not check" }
-        UpdateState.Idle -> "v$installedVersion"
+        UpdateState.Idle -> "Tap to check"
     }
 
     Column(
@@ -358,54 +450,65 @@ fun SettingsInlineUpdateSection(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SettingsIconBadge(icon = PhosphorIcons.Refresh, highlighted = hasUpdate)
-            val showActiveStatus = state is UpdateState.Checking ||
-                state is UpdateState.Available ||
-                state is UpdateState.Downloading ||
-                state is UpdateState.ReadyToInstall ||
-                state is UpdateState.Error
+            SettingsIconBadge(
+                icon = PhosphorIcons.Refresh,
+                highlighted = hasUpdate
+            )
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     Text(
                         text = "App updates",
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 15.sp
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.5.sp
                         ),
                         color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = "v$installedVersion",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ).tabular(),
-                        color = colors.textMuted,
-                        maxLines = 1
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(colors.inputSurface, CircleShape)
+                            .border(0.5.dp, colors.divider, CircleShape)
+                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "v$installedVersion",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.5.sp
+                            ).tabular(),
+                            color = colors.textSecondary,
+                            maxLines = 1
+                        )
+                    }
                 }
-                if (showActiveStatus) {
-                    Text(
-                        text = statusSubtitle,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.sp
-                        ).tabular(),
-                        color = if (hasUpdate) colors.azureAccent else colors.textMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Text(
+                    text = statusSubtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = when {
+                        hasUpdate -> colors.azureAccent
+                        state is UpdateState.UpToDate -> colors.mintTextOnSurface
+                        state is UpdateState.Error -> colors.coralTextOnSurface
+                        else -> colors.textMuted
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
             when (state) {
@@ -419,13 +522,14 @@ fun SettingsInlineUpdateSection(
                 UpdateState.Idle, is UpdateState.UpToDate, is UpdateState.Error -> {
                     Box(
                         modifier = Modifier
-                            .clip(ShiftlyShapes.Chip)
-                            .background(colors.inputSurface, ShiftlyShapes.Chip)
+                            .clip(CircleShape)
+                            .background(colors.inputSurface, CircleShape)
+                            .border(0.5.dp, colors.divider, CircleShape)
                             .shiftlyPressClickable(role = Role.Button) {
                                 haptics.lightTick()
                                 onCheckUpdates()
                             }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                            .padding(horizontal = 13.dp, vertical = 7.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -435,20 +539,20 @@ fun SettingsInlineUpdateSection(
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp
                             ),
-                            color = colors.azureAccent
+                            color = colors.textPrimary
                         )
                     }
                 }
                 is UpdateState.Available -> {
                     Box(
                         modifier = Modifier
-                            .clip(ShiftlyShapes.Chip)
-                            .background(colors.azurePrimary, ShiftlyShapes.Chip)
+                            .clip(CircleShape)
+                            .background(colors.azurePrimary, CircleShape)
                             .shiftlyPressClickable(role = Role.Button) {
                                 haptics.lightTick()
                                 onDownload()
                             }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                            .padding(horizontal = 13.dp, vertical = 7.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -463,30 +567,35 @@ fun SettingsInlineUpdateSection(
                     }
                 }
                 is UpdateState.Downloading -> {
-                    Text(
-                        text = "Cancel",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.coralTextOnSurface,
+                    Box(
                         modifier = Modifier
-                            .clip(ShiftlyShapes.Chip)
+                            .clip(CircleShape)
+                            .background(colors.coralContainer.copy(alpha = 0.65f), CircleShape)
                             .shiftlyPressClickable(role = Role.Button, onClick = onCancelDownload)
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
-                    )
+                            .padding(horizontal = 11.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Cancel",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp
+                            ),
+                            color = colors.coralTextOnSurface
+                        )
+                    }
                 }
                 is UpdateState.ReadyToInstall -> {
                     Box(
                         modifier = Modifier
-                            .clip(ShiftlyShapes.Chip)
-                            .background(colors.azurePrimary, ShiftlyShapes.Chip)
+                            .clip(CircleShape)
+                            .background(colors.azurePrimary, CircleShape)
                             .shiftlyPressClickable(role = Role.Button) {
                                 haptics.lightTick()
                                 onInstall(state.apkFile)
                             }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                            .padding(horizontal = 13.dp, vertical = 7.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -507,7 +616,7 @@ fun SettingsInlineUpdateSection(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 32.dp),
+                    .padding(start = 50.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 state.changelogBullets.forEach { bullet ->
@@ -521,7 +630,7 @@ fun SettingsInlineUpdateSection(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 32.dp),
+                    .padding(start = 50.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Box(
@@ -529,7 +638,8 @@ fun SettingsInlineUpdateSection(
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(CircleShape)
-                        .background(colors.cardElevated)
+                        .background(colors.inputSurface)
+                        .border(0.5.dp, colors.divider, CircleShape)
                 ) {
                     Box(
                         modifier = Modifier

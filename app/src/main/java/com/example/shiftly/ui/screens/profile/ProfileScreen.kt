@@ -724,10 +724,10 @@ private fun SettingsScreenContent(
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
-                    top = statusBarTop + topBarHeight + 10.dp,
+                    top = statusBarTop + topBarHeight + 12.dp,
                     bottom = navBarBottomPadding + 108.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                     // Grouped Preferences (Appearance + Hide balances + Notifications + Currency)
                     item(key = "settings_preferences_group", contentType = "grouped_rows") {
@@ -740,6 +740,7 @@ private fun SettingsScreenContent(
                             ProfilePitchBlackSwitchRow(
                                 icon = if (state.balancesHidden) PhosphorIcons.EyeOff else PhosphorIcons.Eye,
                                 title = "Hide balances",
+                                subtitle = if (state.balancesHidden) "Amounts masked across screens" else "Show full amounts",
                                 checked = state.balancesHidden,
                                 onCheckedChange = onToggleBalancesHidden,
                                 onRowClick = { onToggleBalancesHidden(!state.balancesHidden) }
@@ -748,6 +749,7 @@ private fun SettingsScreenContent(
                             ProfilePitchBlackSwitchRow(
                                 icon = PhosphorIcons.Notifications,
                                 title = "Notifications",
+                                subtitle = if (state.notificationsEnabled) "Shift, bill, and due alerts on" else "All reminders paused",
                                 checked = state.notificationsEnabled,
                                 onCheckedChange = onToggleAllNotifications,
                                 onRowClick = { onToggleAllNotifications(!state.notificationsEnabled) }
@@ -795,6 +797,8 @@ private fun SettingsScreenContent(
                                 icon = PhosphorIcons.Payments,
                                 title = "Hourly rate",
                                 subtitle = hourlyRateSubtitle,
+                                iconTint = colors.mintTextOnSurface,
+                                iconFill = colors.mintContainer.copy(alpha = 0.72f),
                                 onClick = { onOpenSheet(ActiveSettingsSheet.HOURLY_RATE) }
                             )
                             SettingsGroupDivider()
@@ -820,9 +824,9 @@ private fun SettingsScreenContent(
                                 icon = PhosphorIcons.Schedule,
                                 title = "Shift templates",
                                 subtitle = when (val count = state.shiftTimePresets.size) {
-                                    0 -> "None"
-                                    1 -> "1 saved"
-                                    else -> "$count saved"
+                                    0 -> "None saved"
+                                    1 -> "1 template saved"
+                                    else -> "$count templates saved"
                                 },
                                 onClick = { onOpenSheet(ActiveSettingsSheet.SHIFT_TEMPLATES) }
                             )
@@ -848,7 +852,10 @@ private fun SettingsScreenContent(
                             ProfilePitchBlackSwitchRow(
                                 icon = PhosphorIcons.Fingerprint,
                                 title = "App lock",
+                                subtitle = if (state.appLockEnabled) "PIN & biometrics active" else "Lock app on launch",
                                 checked = state.appLockEnabled,
+                                iconTint = if (state.appLockEnabled) colors.mintTextOnSurface else null,
+                                iconFill = if (state.appLockEnabled) colors.mintContainer.copy(alpha = 0.72f) else null,
                                 onCheckedChange = onToggleAppLock,
                                 onRowClick = { onToggleAppLock(!state.appLockEnabled) }
                             )
@@ -865,7 +872,7 @@ private fun SettingsScreenContent(
                     }
 
                     item(key = "settings_backup_group", contentType = "grouped_rows") {
-                        SettingsOutlinedGroupBox(label = "Backup") {
+                        SettingsOutlinedGroupBox(label = "Backup & data") {
                             val backupFreshness = remember(state.lastBackupMillis, state.totalRecordsCount) {
                                 BackupFreshnessHelper.evaluate(
                                     lastBackupMillis = state.lastBackupMillis,
@@ -876,25 +883,29 @@ private fun SettingsScreenContent(
                                 icon = PhosphorIcons.CloudUpload,
                                 title = "Export backup",
                                 subtitle = backupFreshness.subtitle,
+                                iconTint = colors.azureAccent,
+                                iconFill = colors.azureAccent.copy(alpha = 0.12f),
                                 onClick = onExportBackup
                             )
                             SettingsGroupDivider()
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.TableChart,
                                 title = "Export CSV",
+                                subtitle = "Shifts and expenses spreadsheets",
                                 onClick = onExportCsv
                             )
                             SettingsGroupDivider()
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.Download,
                                 title = "Restore backup",
+                                subtitle = "Import a Shifty ZIP backup",
                                 onClick = onRestoreBackup
                             )
                         }
                     }
 
                     item(key = "settings_updates_group", contentType = "grouped_rows") {
-                        SettingsOutlinedGroupBox(label = "Updates") {
+                        SettingsOutlinedGroupBox(label = "Updates & about") {
                             SettingsInlineUpdateSection(
                                 installedVersion = installedVersion,
                                 state = updateState,
@@ -908,6 +919,7 @@ private fun SettingsScreenContent(
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.History,
                                 title = "View changelog",
+                                subtitle = "See recent changes and releases",
                                 onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
                             )
                             SettingsGroupDivider()
@@ -953,17 +965,17 @@ private fun SettingsScreenContent(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 8.dp, bottom = 8.dp),
+                                .padding(top = 6.dp, bottom = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Text(
-                                text = "Shifty by Jeysi",
+                                text = "Shifty · v$installedVersion ($installedBuildNumber)",
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
+                                    fontSize = 12.5.sp
+                                ).tabular(),
                                 color = colors.textMuted,
                                 textAlign = TextAlign.Center
                             )
@@ -974,7 +986,7 @@ private fun SettingsScreenContent(
                                     fontWeight = FontWeight.Normal,
                                     fontSize = 11.sp
                                 ),
-                                color = colors.textMuted.copy(alpha = 0.60f),
+                                color = colors.textMuted.copy(alpha = 0.65f),
                                 textAlign = TextAlign.Center
                             )
                         }

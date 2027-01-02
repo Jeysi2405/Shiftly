@@ -82,7 +82,6 @@ import com.example.shiftly.ui.components.ShiftlyFrostedFloatingAddBar
 import com.example.shiftly.ui.components.ShiftlyFrostedFloatingBarBottomClearance
 import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
-import com.example.shiftly.ui.components.ShiftlyMonthYearPickerSheet
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
@@ -599,15 +598,11 @@ fun DutiesScreenContent(
     val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
     var isHistoryExpanded by rememberSaveable { mutableStateOf(false) }
-    var showTopBarMonthPicker by remember { mutableStateOf(false) }
     val historyChevronRotation by animateFloatAsState(
         targetValue = if (isHistoryExpanded) 180f else 0f,
         animationSpec = ShiftlyMotion.snappyControlSpring(),
         label = "historyChevronRotation"
     )
-    val topBarMonthLabel = remember(state.displayedMonth, locale) {
-        state.displayedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
-    }
 
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -899,43 +894,12 @@ fun DutiesScreenContent(
             }
         }
 
-        // Frosted glass top bar with capsule Month-Year picker pill
+        // Frosted glass top bar overlapping scrolling content
         ShiftlyFrostedSubScreenTopBar(
             title = "Work shift",
             backdropState = backdropState,
             isScrolled = isScrolled,
             onBack = onBack,
-            trailing = {
-                Row(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(colors.card, CircleShape)
-                        .border(0.5.dp, colors.divider, CircleShape)
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            showTopBarMonthPicker = true
-                        }
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Text(
-                        text = topBarMonthLabel,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.5.sp
-                        ).tabular(),
-                        color = colors.textPrimary
-                    )
-                    Icon(
-                        imageVector = PhosphorIcons.ArrowDown,
-                        contentDescription = "Choose month and year",
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(13.dp)
-                    )
-                }
-            },
             modifier = Modifier.align(Alignment.TopCenter)
         )
 
@@ -948,22 +912,6 @@ fun DutiesScreenContent(
             secondaryIcon = PhosphorIcons.Repeat,
             onSecondaryClick = onOpenRepeatShifts,
             modifier = Modifier.align(Alignment.BottomEnd)
-        )
-    }
-
-    if (showTopBarMonthPicker) {
-        ShiftlyMonthYearPickerSheet(
-            selectedMonth = state.displayedMonth,
-            availableYears = (state.availableYears + state.displayedMonth.year).distinct().sortedDescending(),
-            onSelectMonthYear = { year, month ->
-                if (onSelectMonthYear != null) {
-                    onSelectMonthYear(year, month)
-                } else {
-                    onSelectYear(year)
-                    onSelectMonth(month)
-                }
-            },
-            onDismiss = { showTopBarMonthPicker = false }
         )
     }
 }

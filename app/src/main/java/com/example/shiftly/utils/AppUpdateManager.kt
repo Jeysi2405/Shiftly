@@ -127,8 +127,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.45.3",
+            versionName = "4.46.1",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Removed the duplicate month and year selector pill from the Work Shift top bar",
+                "Redesigned the Settings screen with clean hairline cards and editorial section headers",
+                "Upgraded Settings rows with circular tinted icon badges, visible live value subtitles, and subtle inset dividers",
+                "Refined the Appearance selector, inline App Updates status pills, and version footer"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.45.3",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Redesigned the Work Shift screen with clean hairline cards, editorial section headers, and a capsule month picker in the top bar",
                 "Upgraded the Monthly Pay hero card with a calm monochrome Gross and Net switcher, tappable hourly rate pill, and tonal hours breakdown strip",
