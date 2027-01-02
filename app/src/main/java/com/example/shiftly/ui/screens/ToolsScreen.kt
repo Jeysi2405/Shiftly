@@ -86,13 +86,18 @@ private data class ToolTileSpec(
     val key: String,
     val title: String,
     val icon: ImageVector,
+    val iconTint: Color,
+    val iconContainerColor: Color,
     val isActive: Boolean,
     val priority: Int,
     val primaryText: String,
+    val maskedPrimaryText: String = primaryText,
     val secondaryText: String,
+    val maskedSecondaryText: String = secondaryText,
     val primaryColor: Color,
     val secondaryColor: Color,
     val emptyHint: String,
+    val needsAttention: Boolean = false,
     val onClick: () -> Unit
 )
 
@@ -119,7 +124,7 @@ fun ToolsScreenContent(
     }
     val currency = state.currencySymbol
     val isHidden = state.balancesHidden
-    val maskedAmount = "$currency ××××"
+    val maskedAmount = "${currency.trim()} ••••"
 
     val hasExpenses = state.currentMonthExpensesTotal > 0.004 || state.currentMonthExpensesCount > 0
     val hasPendingSplit = state.pendingSplitAmount > 0.004 || state.pendingSplitBillCount > 0
@@ -142,70 +147,88 @@ fun ToolsScreenContent(
             key = "expenses",
             title = "Expenses",
             icon = PhosphorIcons.ReceiptLong,
+            iconTint = colors.coralTextOnSurface,
+            iconContainerColor = colors.coralContainer,
             isActive = hasExpenses,
             priority = 30,
-            primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.currentMonthExpensesTotal),
+            primaryText = formatHomeCurrency(currency, state.currentMonthExpensesTotal),
+            maskedPrimaryText = maskedAmount,
             secondaryText = "$monthShort · ${state.currentMonthExpensesCount} ${if (state.currentMonthExpensesCount == 1) "entry" else "entries"}",
             primaryColor = colors.coralTextOnSurface,
-            secondaryColor = colors.textSecondaryStrong,
-            emptyHint = "Add spend",
+            secondaryColor = colors.textSecondary,
+            emptyHint = "Track daily spend",
             onClick = if (hasExpenses) onOpenExpense else onQuickAddExpense
         ),
         ToolTileSpec(
             key = "loans",
             title = "Loans",
             icon = PhosphorIcons.CreditCard,
+            iconTint = if (state.overdueLoansCount > 0) colors.coralTextOnSurface else colors.nightDiffPurple,
+            iconContainerColor = if (state.overdueLoansCount > 0) colors.coralContainer else colors.nightDiffPurple.copy(alpha = 0.13f),
             isActive = hasActiveLoans,
             priority = if (loanNeedsAttention) 5 else 25,
-            primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.activeLoansTotalRemaining),
+            primaryText = formatHomeCurrency(currency, state.activeLoansTotalRemaining),
+            maskedPrimaryText = maskedAmount,
             secondaryText = state.nextLoanDueLabel.ifBlank { "${state.activeLoansCount} active" },
             primaryColor = colors.textPrimary,
-            secondaryColor = if (state.overdueLoansCount > 0) colors.coralTextOnSurface else colors.textSecondaryStrong,
-            emptyHint = "Add loan",
+            secondaryColor = if (state.overdueLoansCount > 0) colors.coralTextOnSurface else colors.textSecondary,
+            emptyHint = "Installments & payoff",
+            needsAttention = state.overdueLoansCount > 0,
             onClick = onOpenInstallmentLoans
         ),
         ToolTileSpec(
             key = "recurring",
             title = "Recurring bills",
             icon = PhosphorIcons.EventRepeat,
+            iconTint = if (state.overdueBillsCount > 0) colors.coralTextOnSurface else colors.iosOrange,
+            iconContainerColor = if (state.overdueBillsCount > 0) colors.coralContainer else colors.iosOrange.copy(alpha = 0.13f),
             isActive = hasRecurring,
             priority = if (billNeedsAttention) 4 else if (state.recurringBillsUnpaidCount > 0) 15 else 40,
-            primaryText = when {
-                state.recurringBillsUnpaidCount > 0 -> if (isHidden) maskedAmount else formatHomeCurrency(currency, state.recurringBillsUnpaidTotal)
-                else -> "All paid"
+            primaryText = if (state.recurringBillsUnpaidCount > 0) {
+                formatHomeCurrency(currency, state.recurringBillsUnpaidTotal)
+            } else {
+                "All paid"
             },
+            maskedPrimaryText = if (state.recurringBillsUnpaidCount > 0) maskedAmount else "All paid",
             secondaryText = when {
                 state.nextBillDueLabel.isNotBlank() -> state.nextBillDueLabel
                 else -> "${state.recurringBillsCount} monthly ${if (state.recurringBillsCount == 1) "bill" else "bills"}"
             },
             primaryColor = if (state.recurringBillsUnpaidCount > 0) colors.coralTextOnSurface else colors.mintTextOnSurface,
-            secondaryColor = if (state.overdueBillsCount > 0) colors.coralTextOnSurface else colors.textSecondaryStrong,
-            emptyHint = "Add bill",
+            secondaryColor = if (state.overdueBillsCount > 0) colors.coralTextOnSurface else colors.textSecondary,
+            emptyHint = "Monthly bills & due dates",
+            needsAttention = state.overdueBillsCount > 0,
             onClick = onOpenRecurringBills
         ),
         ToolTileSpec(
             key = "split",
             title = "Split bill",
             icon = PhosphorIcons.CallSplit,
+            iconTint = colors.mintTextOnSurface,
+            iconContainerColor = colors.mintContainer,
             isActive = hasPendingSplit,
             priority = if (hasPendingSplit) 20 else 60,
-            primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.pendingSplitAmount),
+            primaryText = formatHomeCurrency(currency, state.pendingSplitAmount),
+            maskedPrimaryText = maskedAmount,
             secondaryText = "${state.pendingSplitBillCount} pending ${if (state.pendingSplitBillCount == 1) "split" else "splits"}",
             primaryColor = colors.mintTextOnSurface,
-            secondaryColor = colors.textSecondaryStrong,
-            emptyHint = "Split a bill",
+            secondaryColor = colors.textSecondary,
+            emptyHint = "Divide group expenses",
             onClick = onOpenSplitBill
         ),
         ToolTileSpec(
             key = "utang",
             title = "IOU tracker",
             icon = PhosphorIcons.Payments,
+            iconTint = colors.iosOrange,
+            iconContainerColor = colors.iosOrange.copy(alpha = 0.13f),
             isActive = hasUnpaidUtang,
             priority = if (hasUnpaidUtang) 22 else 65,
             primaryText = "${state.unpaidUtangCount} open",
-            secondaryText = if (isHidden) "$currency ×××× left" else "${formatHomeCurrency(currency, state.unpaidUtangTotal)} left",
+            secondaryText = "${formatHomeCurrency(currency, state.unpaidUtangTotal)} left",
+            maskedSecondaryText = "$maskedAmount left",
             primaryColor = colors.textPrimary,
-            secondaryColor = colors.textSecondaryStrong,
+            secondaryColor = colors.textSecondary,
             emptyHint = "Lent & borrowed",
             onClick = onOpenUtangTracker
         ),
@@ -213,12 +236,15 @@ fun ToolsScreenContent(
             key = "work_shift",
             title = "Work shift",
             icon = PhosphorIcons.Schedule,
+            iconTint = colors.azureAccent,
+            iconContainerColor = colors.azureAccent.copy(alpha = 0.12f),
             isActive = hasCutoffShifts,
             priority = 32,
-            primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.currentCutoffPay),
-            secondaryText = "${state.currentCutoffDays}d × $shortCutoffHours this cutoff",
+            primaryText = formatHomeCurrency(currency, state.currentCutoffPay),
+            maskedPrimaryText = maskedAmount,
+            secondaryText = "${state.currentCutoffDays}d · $shortCutoffHours this cutoff",
             primaryColor = colors.azureAccent,
-            secondaryColor = colors.textSecondaryStrong,
+            secondaryColor = colors.textSecondary,
             emptyHint = "Log shifts & cutoff pay",
             onClick = onOpenDuties
         ),
@@ -226,12 +252,15 @@ fun ToolsScreenContent(
             key = "thirteenth",
             title = "13th month",
             icon = PhosphorIcons.CalendarMonth,
+            iconTint = colors.mintTextOnSurface,
+            iconContainerColor = colors.mintContainer,
             isActive = hasThirteenth,
             priority = 35,
-            primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.ytdThirteenthAccrued),
-            secondaryText = "Pay & deductions",
+            primaryText = formatHomeCurrency(currency, state.ytdThirteenthAccrued),
+            maskedPrimaryText = maskedAmount,
+            secondaryText = "Accrued YTD · Deductions",
             primaryColor = colors.mintTextOnSurface,
-            secondaryColor = colors.textSecondaryStrong,
+            secondaryColor = colors.textSecondary,
             emptyHint = "Pay & deductions",
             onClick = onOpenPayrollTracker
         ),
@@ -239,13 +268,16 @@ fun ToolsScreenContent(
             key = "wallets",
             title = "Wallets",
             icon = PhosphorIcons.AccountBalanceWallet,
+            iconTint = colors.azureAccent,
+            iconContainerColor = colors.azureAccent.copy(alpha = 0.12f),
             isActive = hasWallets,
             priority = 38,
-            primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.totalWalletBalance),
+            primaryText = formatHomeCurrency(currency, state.totalWalletBalance),
+            maskedPrimaryText = maskedAmount,
             secondaryText = "${state.walletsCount} ${if (state.walletsCount == 1) "account" else "accounts"}",
             primaryColor = if (state.totalWalletBalance > 0.004) colors.textPrimary else colors.textMuted,
-            secondaryColor = colors.textSecondaryStrong,
-            emptyHint = "Add wallet",
+            secondaryColor = colors.textSecondary,
+            emptyHint = "Accounts & transfers",
             onClick = onOpenWallets
         )
     )
@@ -291,11 +323,11 @@ fun ToolsScreenContent(
                     .background(colors.background),
                 contentPadding = PaddingValues(
                     start = ShiftlySpacing.ScreenHorizontal,
-                    top = statusBarTop + ShiftlyFrostedTabTopBarHeight + 10.dp,
+                    top = statusBarTop + ShiftlyFrostedTabTopBarHeight + 12.dp,
                     end = ShiftlySpacing.ScreenHorizontal,
                     bottom = navBarBottomPadding + 108.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(ShiftlySpacing.SectionGap)
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 toolGroups.forEach { (groupLabel, groupItems) ->
                     item(key = "group_$groupLabel", contentType = "tool_group") {
@@ -304,12 +336,18 @@ fun ToolsScreenContent(
                                 ToolGroupRow(
                                     title = spec.title,
                                     icon = spec.icon,
+                                    iconTint = spec.iconTint,
+                                    iconContainerColor = spec.iconContainerColor,
                                     isActive = spec.isActive,
                                     primaryText = spec.primaryText,
+                                    maskedPrimaryText = spec.maskedPrimaryText,
                                     secondaryText = spec.secondaryText,
+                                    maskedSecondaryText = spec.maskedSecondaryText,
                                     emptyHint = spec.emptyHint,
                                     primaryColor = spec.primaryColor,
                                     secondaryColor = spec.secondaryColor,
+                                    isHidden = isHidden,
+                                    needsAttention = spec.needsAttention,
                                     onClick = spec.onClick,
                                     onClickWithBounds = { bounds ->
                                         onToolFocusBounds(bounds)

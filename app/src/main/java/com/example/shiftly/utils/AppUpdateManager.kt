@@ -127,8 +127,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.46.1",
+            versionName = "4.47.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned the Tools screen with clean hairline cards, editorial section headers, circular tinted icon badges, live subtitles, and inset dividers",
+                "Redesigned the Home screen with editorial section headers, hairline cards, a circular notification button with unread indicator, and bullet privacy masks",
+                "Upgraded the Home Cash Flow card with a Gain vs Loss ratio bar, tonal breakdown pill, and hero decimal typography",
+                "Upgraded the Home Work Shifts calendar card with a cutoff earnings footer, refreshed Loans and IOU summary tiles, and circular reminder badges",
+                "Polished the Home card wallet with a modern empty card prompt, animated pager indicator dots, and subtle card edge highlights"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.46.1",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Removed the duplicate month and year selector pill from the Work Shift top bar",
                 "Redesigned the Settings screen with clean hairline cards and editorial section headers",

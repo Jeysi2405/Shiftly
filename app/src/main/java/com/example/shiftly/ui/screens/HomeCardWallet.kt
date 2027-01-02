@@ -112,9 +112,11 @@ import com.example.shiftly.ui.components.ShiftlyFrostedGlassSurface
 import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlyPrivacyContent
 import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
+import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
@@ -155,10 +157,10 @@ enum class BankCardTheme(
     }
 }
 
-private val BankCardShape = ShiftlyShapes.Card
-private val CompactCardHeight = 154.dp
+private val BankCardShape = RoundedCornerShape(22.dp)
+private val CompactCardHeight = 158.dp
 private val StackPeekOffset = 10.dp
-private const val MASKED_BALANCE = "×××××"
+private const val MASKED_BALANCE = "••••"
 
 private tailrec fun Context.findComponentActivity(): ComponentActivity? = when (this) {
     is ComponentActivity -> this
@@ -402,48 +404,81 @@ fun HomeStackedCardWallet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 84.dp)
-                    .homeFlatSurface(
-                        shape = BankCardShape,
-                        backgroundColor = colors.card
-                    )
+                    .heightIn(min = 82.dp)
+                    .shiftlyLightCardElevation(shape = BankCardShape)
+                    .clip(BankCardShape)
+                    .background(colors.card, BankCardShape)
+                    .border(0.5.dp, colors.divider, BankCardShape)
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
                         editingCard = null
                         showAddEditSheet = true
                     }
-                    .padding(horizontal = 18.dp, vertical = 20.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.CreditCard,
+                            contentDescription = null,
+                            tint = colors.azureAccent,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Add bank or wallet card",
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 15.sp,
+                                lineHeight = 19.sp
+                            ),
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Keep balances and encrypted details handy",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontSize = 12.5.sp,
+                                lineHeight = 16.sp
+                            ),
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .padding(start = 10.dp)
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = PhosphorIcons.CreditCard,
+                        imageVector = PhosphorIcons.Add,
                         contentDescription = null,
                         tint = colors.textSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = "Add bank or wallet card",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp
-                        ),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        modifier = Modifier.size(15.dp)
                     )
                 }
-                Icon(
-                    imageVector = PhosphorIcons.ChevronRight,
-                    contentDescription = null,
-                    tint = colors.textMuted,
-                    modifier = Modifier.size(16.dp)
-                )
             }
         } else {
             val density = LocalDensity.current
@@ -625,6 +660,40 @@ fun HomeStackedCardWallet(
                     }
                 }
             }
+
+            if (cards.size > 1) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    cards.indices.forEach { idx ->
+                        val isCurrent = idx == safeActiveIndex
+                        val pillWidth by animateDpAsState(
+                            targetValue = if (isCurrent) 18.dp else 5.dp,
+                            animationSpec = ShiftlyMotion.silkySpatialSpring(),
+                            label = "cardPagerDotWidth"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .height(5.dp)
+                                .width(pillWidth)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isCurrent) colors.textPrimary else colors.textMuted.copy(alpha = 0.35f),
+                                    CircleShape
+                                )
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    role = Role.Button
+                                ) { switchToCard(idx) }
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -755,6 +824,12 @@ private fun FlippableBankCard(
     )
     val showBack = rotation > 90f
 
+    val cardBorderColor = if (style.useDarkText()) {
+        Color.Black.copy(alpha = 0.08f)
+    } else {
+        Color.White.copy(alpha = 0.16f)
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -765,6 +840,7 @@ private fun FlippableBankCard(
             }
             .clip(BankCardShape)
             .background(brush = style.resolvedBrush())
+            .border(0.75.dp, cardBorderColor, BankCardShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -778,7 +854,7 @@ private fun FlippableBankCard(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = 18.dp, top = 4.dp, end = 6.dp, bottom = 16.dp),
+                    .padding(start = 18.dp, top = 6.dp, end = 6.dp, bottom = 18.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
@@ -804,8 +880,8 @@ private fun FlippableBankCard(
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp,
-                                lineHeight = 18.sp
+                                fontSize = 15.5.sp,
+                                lineHeight = 19.sp
                             ),
                             color = contentColor,
                             maxLines = 1,
@@ -816,12 +892,20 @@ private fun FlippableBankCard(
                         onClick = onEditClick,
                         modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(
-                            imageVector = PhosphorIcons.Edit,
-                            contentDescription = "Edit ${card.bankName}",
-                            tint = secondaryColor,
-                            modifier = Modifier.size(16.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(pillFill, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Edit,
+                                contentDescription = "Edit ${card.bankName}",
+                                tint = contentColor,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                     }
                 }
 
@@ -832,31 +916,48 @@ private fun FlippableBankCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    Text(
-                        text = if (balancesHidden) {
-                            "$currencySymbol $MASKED_BALANCE"
-                        } else {
-                            formatHomeCurrency(currencySymbol, displayBalance)
-                        },
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 24.sp,
-                            lineHeight = 28.sp,
-                            letterSpacing = (-0.3).sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = contentColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                    val balanceStyle = MaterialTheme.typography.headlineSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 26.sp,
+                        lineHeight = 30.sp,
+                        letterSpacing = (-0.4).sp,
+                        fontFeatureSettings = "tnum"
                     )
+                    ShiftlyPrivacyContent(
+                        hidden = balancesHidden,
+                        modifier = Modifier.weight(1f)
+                    ) { hidden ->
+                        if (hidden) {
+                            Text(
+                                text = "${currencySymbol.trim()} $MASKED_BALANCE",
+                                style = balanceStyle,
+                                color = contentColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        } else {
+                            val formattedBalance = formatHomeCurrency(currencySymbol, displayBalance)
+                            Text(
+                                text = buildHeroCurrencyAnnotatedString(
+                                    formattedAmount = formattedBalance,
+                                    style = balanceStyle,
+                                    decimalColor = secondaryColor
+                                ),
+                                style = balanceStyle,
+                                color = contentColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                     Text(
-                        text = "×××× ${card.last4.ifBlank { "****" }}",
+                        text = "•••• ${card.last4.ifBlank { "****" }}",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp,
+                            letterSpacing = 0.4.sp,
                             fontFeatureSettings = "tnum"
                         ),
                         color = secondaryColor

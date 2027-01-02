@@ -250,7 +250,7 @@ fun HomeScreenContent(
                     HomeAttentionItem(
                         id = "pending_splits",
                         title = if (state.balancesHidden) {
-                            "${currency}×××× owed to you"
+                            "${currency.trim()} •••• owed to you"
                         } else {
                             "${formatHomeCurrency(currency, state.pendingSplitsOwed)} owed to you"
                         },
@@ -303,10 +303,10 @@ fun HomeScreenContent(
                     .fillMaxSize()
                     .background(colors.background),
                 contentPadding = PaddingValues(
-                    top = statusBarTop + ShiftlyFrostedTabTopBarHeight + 10.dp,
+                    top = statusBarTop + ShiftlyFrostedTabTopBarHeight + 12.dp,
                     bottom = navBarBottomPadding + 108.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 item(key = "stacked_card_wallet", contentType = "stacked_card_wallet") {
                     HomeStackedCardWallet(

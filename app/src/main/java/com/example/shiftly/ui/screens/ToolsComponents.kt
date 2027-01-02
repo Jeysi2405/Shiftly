@@ -1,24 +1,24 @@
 package com.example.shiftly.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,36 +27,58 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
+import com.example.shiftly.ui.components.ShiftlyPrivacyContent
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.tabular
+
+private val ToolsCardShape = RoundedCornerShape(22.dp)
 
 @Composable
 internal fun ToolGroupCard(
     label: String? = null,
     modifier: Modifier = Modifier,
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+    content: @Composable ColumnScope.() -> Unit
 ) {
-    if (!label.isNullOrBlank()) {
-        ShiftlyFolderSectionCard(
-            label = label,
-            modifier = modifier.fillMaxWidth(),
-            content = content
-        )
-    } else {
+    val colors = ShiftlyColors.current
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (!label.isNullOrBlank()) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.5.sp,
+                    lineHeight = 16.sp,
+                    letterSpacing = 0.2.sp
+                ),
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(start = 6.dp, bottom = 1.dp)
+                    .semantics { heading() }
+            )
+        }
         Column(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxWidth()
-                .shiftlyCard(shape = ShiftlyShapes.Card, withOutline = false),
+                .shiftlyLightCardElevation(shape = ToolsCardShape)
+                .clip(ToolsCardShape)
+                .background(colors.card, ToolsCardShape)
+                .border(0.5.dp, colors.divider, ToolsCardShape),
             content = content
         )
     }
@@ -65,13 +87,12 @@ internal fun ToolGroupCard(
 @Composable
 internal fun ToolGroupDivider() {
     val colors = ShiftlyColors.current
-    val dividerColor = colors.divider
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .height(1.dp)
-            .background(dividerColor)
+            .padding(start = 68.dp, end = 16.dp)
+            .height(0.5.dp)
+            .background(colors.divider)
     )
 }
 
@@ -87,17 +108,28 @@ internal fun ToolGroupRow(
     secondaryColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    iconTint: Color? = null,
+    iconContainerColor: Color? = null,
+    isHidden: Boolean = false,
+    maskedPrimaryText: String = primaryText,
+    maskedSecondaryText: String = secondaryText,
+    needsAttention: Boolean = false,
     onClickWithBounds: ((Rect) -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
     val rowBoundsRef = remember { arrayOfNulls<Rect>(1) }
-    val iconShape = RoundedCornerShape(11.dp)
+    val resolvedIconFill = iconContainerColor ?: colors.inputSurface
+    val resolvedIconTint = iconTint ?: colors.textSecondary
+    val subtitleText = if (isActive) secondaryText else emptyHint
+    val maskedSubtitle = if (isActive) maskedSecondaryText else emptyHint
+    val subtitleColor = if (isActive) secondaryColor else colors.textMuted
+
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 58.dp)
+            .defaultMinSize(minHeight = 66.dp)
             .onGloballyPositioned { rowBoundsRef[0] = it.boundsInRoot() }
-            .shiftlyPressClickable {
+            .shiftlyPressClickable(role = Role.Button) {
                 val b = rowBoundsRef[0]
                 if (b != null && onClickWithBounds != null) {
                     onClickWithBounds(b)
@@ -105,7 +137,7 @@ internal fun ToolGroupRow(
                     onClick()
                 }
             }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 13.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -118,49 +150,92 @@ internal fun ToolGroupRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(iconShape)
-                    .background(colors.controlTrack, iconShape),
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(resolvedIconFill, CircleShape)
+                    .then(
+                        if (iconContainerColor == null) {
+                            Modifier.border(0.5.dp, colors.divider, CircleShape)
+                        } else {
+                            Modifier
+                        }
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = colors.iconNeutral,
-                    modifier = Modifier.size(18.dp)
+                    tint = resolvedIconTint,
+                    modifier = Modifier.size(19.dp)
                 )
             }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
-                    lineHeight = 19.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            lineHeight = 19.sp
+                        ),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (needsAttention) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(colors.coralBright, CircleShape)
+                        )
+                    }
+                }
+                if (subtitleText.isNotBlank()) {
+                    ShiftlyPrivacyContent(hidden = isHidden && maskedSubtitle != subtitleText) { hidden ->
+                        Text(
+                            text = if (hidden) maskedSubtitle else subtitleText,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = if (needsAttention) FontWeight.Medium else FontWeight.Normal,
+                                fontSize = 12.5.sp,
+                                lineHeight = 16.sp
+                            ).tabular(),
+                            color = subtitleColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
         }
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            if (isActive) {
-                Text(
-                    text = primaryText,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        lineHeight = 18.sp
-                    ).tabular(),
-                    color = primaryColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            if (isActive && primaryText.isNotBlank()) {
+                ShiftlyPrivacyContent(hidden = isHidden && maskedPrimaryText != primaryText) { hidden ->
+                    Text(
+                        text = if (hidden) maskedPrimaryText else primaryText,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.5.sp,
+                            lineHeight = 18.sp
+                        ).tabular(),
+                        color = primaryColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             Icon(
                 imageVector = PhosphorIcons.ChevronRight,

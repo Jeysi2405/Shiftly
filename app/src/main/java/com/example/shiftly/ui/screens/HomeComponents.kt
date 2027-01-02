@@ -124,6 +124,7 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlyPrivacyContent
+import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
@@ -157,7 +158,7 @@ import kotlinx.coroutines.delay
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
-private val HomeFlatCardShape = ShiftlyShapes.Card
+private val HomeFlatCardShape = RoundedCornerShape(22.dp)
 private val CashFlowHeroShape = HomeFlatCardShape
 private val CompactGlassCardShape = HomeFlatCardShape
 private val GlassSubMetricShape = ShiftlyShapes.Control
@@ -165,6 +166,51 @@ internal val HomeInputBoxShape = ShiftlyShapes.Control
 internal val HeadsUpBannerShape = HomeFlatCardShape
 internal val SmokedSheetTopShape = ShiftlyShapes.Sheet
 internal const val HEADS_UP_AUTO_DISMISS_MS = 4_200L
+
+@Composable
+private fun HomeEditorialSectionHeader(
+    title: String,
+    trailingText: String? = null,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.5.sp,
+                lineHeight = 16.sp,
+                letterSpacing = 0.2.sp
+            ),
+            color = colors.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() }
+        )
+        if (!trailingText.isNullOrBlank()) {
+            Text(
+                text = trailingText,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp
+                ).tabular(),
+                color = colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
 
 /**
  * Clean, flat borderless Home card surface with light-mode drop shadow.
@@ -408,6 +454,7 @@ fun HomeAppBarHeader(
             }
 
             val bellInteraction = remember { MutableInteractionSource() }
+            val hasUnread = unreadCount > 0 && !isInboxOpen
             Box(
                 modifier = Modifier
                     .size(48.dp)
@@ -423,14 +470,46 @@ fun HomeAppBarHeader(
                     .semantics { contentDescription = notificationDescription },
                 contentAlignment = Alignment.Center
             ) {
-                ShiftlyAnimatedIcon(
-                    imageVector = if (unreadCount > 0 && !isInboxOpen) PhosphorIcons.NotificationsActive else PhosphorIcons.Notifications,
-                    contentDescription = null,
-                    tint = if (unreadCount > 0 && !isInboxOpen) colors.azureAccent else colors.iconNeutral,
-                    triggerKey = isInboxOpen,
-                    animateOnMount = true,
-                    modifier = Modifier.size(21.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (hasUnread || isInboxOpen) {
+                                colors.azureAccent.copy(alpha = 0.12f)
+                            } else {
+                                colors.card
+                            },
+                            CircleShape
+                        )
+                        .then(
+                            if (hasUnread || isInboxOpen) {
+                                Modifier.border(0.5.dp, colors.azureAccent.copy(alpha = 0.25f), CircleShape)
+                            } else {
+                                Modifier.border(0.5.dp, colors.divider, CircleShape)
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ShiftlyAnimatedIcon(
+                        imageVector = if (hasUnread) PhosphorIcons.NotificationsActive else PhosphorIcons.Notifications,
+                        contentDescription = null,
+                        tint = if (hasUnread || isInboxOpen) colors.azureAccent else colors.iconNeutral,
+                        triggerKey = isInboxOpen,
+                        animateOnMount = true,
+                        modifier = Modifier.size(19.dp)
+                    )
+                    if (hasUnread) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 8.dp, end = 8.dp)
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(colors.azurePrimary, CircleShape)
+                        )
+                    }
+                }
             }
         }
     }
@@ -465,14 +544,15 @@ private fun HomeTopBarUpdatePill(
     }
     Row(
         modifier = Modifier
-            .padding(end = 2.dp)
+            .padding(end = 4.dp)
             .clip(CircleShape)
             .background(badge.bg, CircleShape)
+            .border(0.5.dp, badge.fg.copy(alpha = 0.22f), CircleShape)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()
             }
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
@@ -568,6 +648,7 @@ fun HomeCashFlowHeroCard(
 ) {
     val colors = ShiftlyColors.current
     val currency = state.currencySymbol
+    val maskedAmount = "${currency.trim()} ••••"
     val isHidden = state.balancesHidden
     val animatedNetCashFlow = rememberAnimatedCurrencyAmount(state.netCashFlow)
     val animatedGain = rememberAnimatedCurrencyAmount(state.totalGain.coerceAtLeast(0.0))
@@ -575,7 +656,8 @@ fun HomeCashFlowHeroCard(
     val hasGain = state.totalGain > 0.004
     val hasLoss = state.totalLoss > 0.004
     val hasAnyMovement = hasGain || hasLoss
-    val dividerColor = colors.divider
+    val totalFlow = (state.totalGain.coerceAtLeast(0.0) + state.totalLoss.coerceAtLeast(0.0))
+    val gainRatio = if (totalFlow > 0.004) (state.totalGain.coerceAtLeast(0.0) / totalFlow).toFloat().coerceIn(0f, 1f) else 0f
 
     Column(
         modifier = modifier
@@ -583,70 +665,109 @@ fun HomeCashFlowHeroCard(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        HomeEditorialSectionHeader(
+            title = "Cash flow",
+            trailingText = state.cashFlowMonthLabel
+        )
+
         val cashFlowBoundsRef = remember { arrayOfNulls<Rect>(1) }
-        ShiftlyFolderSectionCard(
-            label = "Cash flow",
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .onGloballyPositioned { cashFlowBoundsRef[0] = it.boundsInRoot() }
-                .animateContentSize(ShiftlyMotion.sizeSpring(rememberReduceMotionEnabled())),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            onClick = if (onCardClickWithBounds != null) {
-                { cashFlowBoundsRef[0]?.let(onCardClickWithBounds) }
-            } else {
-                null
-            }
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    if (!hasAnyMovement) {
-                        ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
-                            Text(
-                                text = if (hidden) "$currency ×××××" else "${currency}0",
-                                style = MaterialTheme.typography.displayMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 34.sp,
-                                    lineHeight = 40.sp,
-                                    letterSpacing = (-0.6).sp,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = colors.textMuted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                .shiftlyLightCardElevation(shape = CashFlowHeroShape)
+                .clip(CashFlowHeroShape)
+                .background(colors.card, CashFlowHeroShape)
+                .border(0.5.dp, colors.divider, CashFlowHeroShape)
+                .then(
+                    if (onCardClickWithBounds != null) {
+                        Modifier.shiftlyPressClickable(role = Role.Button) {
+                            cashFlowBoundsRef[0]?.let(onCardClickWithBounds)
                         }
                     } else {
-                        ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
-                            Text(
-                                text = if (hidden) "$currency ×××××" else formatHomeCurrency(currency, animatedNetCashFlow),
-                                style = MaterialTheme.typography.displayMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 36.sp,
-                                    lineHeight = 42.sp,
-                                    letterSpacing = (-0.8).sp,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Modifier
+                    }
+                )
+                .animateContentSize(ShiftlyMotion.sizeSpring(rememberReduceMotionEnabled()))
+                .padding(horizontal = 18.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Net balance",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.5.sp,
+                            lineHeight = 16.sp
+                        ),
+                        color = colors.textSecondary
+                    )
+                    Icon(
+                        imageVector = PhosphorIcons.ChevronRight,
+                        contentDescription = null,
+                        tint = colors.textMuted,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
+
+                val heroStyle = MaterialTheme.typography.displayMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
+                    letterSpacing = (-0.8).sp,
+                    fontFeatureSettings = "tnum"
+                )
+                ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
+                    if (hidden) {
+                        Text(
+                            text = maskedAmount,
+                            style = heroStyle,
+                            color = if (hasAnyMovement) colors.textPrimary else colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    } else if (!hasAnyMovement) {
+                        Text(
+                            text = "${currency.trim()}0",
+                            style = heroStyle,
+                            color = colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    } else {
+                        val formattedNet = formatHomeCurrency(currency, animatedNetCashFlow)
+                        Text(
+                            text = buildHeroCurrencyAnnotatedString(
+                                formattedAmount = formattedNet,
+                                style = heroStyle,
+                                decimalColor = colors.textMuted
+                            ),
+                            style = heroStyle,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
+
                 if (!hasAnyMovement) {
                     Text(
-                        text = "No activity this month",
+                        text = "No activity logged this month",
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Normal,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp
+                            fontSize = 12.5.sp,
+                            lineHeight = 17.sp
                         ),
-                        color = colors.textSecondary,
+                        color = colors.textMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -654,38 +775,78 @@ fun HomeCashFlowHeroCard(
             }
 
             if (hasAnyMovement) {
-                Box(
+                // Slim Gain vs Loss ratio bar
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(1.dp)
-                        .background(dividerColor)
-                )
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(colors.progressTrack),
+                    horizontalArrangement = Arrangement.spacedBy(if (hasGain && hasLoss) 3.dp else 0.dp)
+                ) {
+                    if (hasGain) {
+                        Box(
+                            modifier = Modifier
+                                .weight(gainRatio.coerceAtLeast(0.05f))
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .background(colors.mintInk)
+                        )
+                    }
+                    if (hasLoss) {
+                        Box(
+                            modifier = Modifier
+                                .weight((1f - gainRatio).coerceAtLeast(0.05f))
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .background(colors.coralBright)
+                        )
+                    }
+                }
 
+                // Tonal Gain / Loss breakdown pill
+                val breakdownShape = RoundedCornerShape(16.dp)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                        .clip(breakdownShape)
+                        .background(colors.inputSurface, breakdownShape)
+                        .border(0.5.dp, colors.divider, breakdownShape)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        Text(
-                            text = "Gain",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp
-                            ),
-                            color = colors.textSecondary,
-                            maxLines = 1
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.mintInk, CircleShape)
+                            )
+                            Text(
+                                text = "Gain",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp
+                                ),
+                                color = colors.textSecondary,
+                                maxLines = 1
+                            )
+                        }
                         ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
                             Text(
                                 text = when {
                                     !hasGain -> "—"
-                                    hidden -> "$currency ××××"
+                                    hidden -> maskedAmount
                                     else -> formatHomeCurrency(
                                         symbol = currency,
                                         amount = animatedGain,
@@ -695,7 +856,7 @@ fun HomeCashFlowHeroCard(
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 16.sp,
+                                    fontSize = 15.5.sp,
                                     lineHeight = 20.sp,
                                     fontFeatureSettings = "tnum"
                                 ),
@@ -706,26 +867,45 @@ fun HomeCashFlowHeroCard(
                         }
                     }
 
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 14.dp)
+                            .width(0.5.dp)
+                            .fillMaxHeight()
+                            .background(colors.divider)
+                    )
+
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        Text(
-                            text = "Loss",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp
-                            ),
-                            color = colors.textSecondary,
-                            maxLines = 1
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.coralBright, CircleShape)
+                            )
+                            Text(
+                                text = "Loss",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp
+                                ),
+                                color = colors.textSecondary,
+                                maxLines = 1
+                            )
+                        }
                         ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
                             Text(
                                 text = when {
                                     !hasLoss -> "—"
-                                    hidden -> "$currency ××××"
+                                    hidden -> maskedAmount
                                     else -> formatHomeCurrency(
                                         symbol = currency,
                                         amount = animatedLoss,
@@ -735,7 +915,7 @@ fun HomeCashFlowHeroCard(
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 16.sp,
+                                    fontSize = 15.5.sp,
                                     lineHeight = 20.sp,
                                     fontFeatureSettings = "tnum"
                                 ),
@@ -783,8 +963,17 @@ fun HomePayAndLoansRow(
     val haptics = rememberShiftlyHaptics()
     val reduceMotion = rememberReduceMotionEnabled()
     val locale = LocalConfiguration.current.locales[0]
+    val maskedAmount = "${currencySymbol.trim()} ••••"
     val monthYearLabel = remember(currentMonth, locale) {
         currentMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
+    }
+    val displayedMonthDaysCount = remember(currentMonth, loggedShiftEpochDays, currentMonthShiftDays) {
+        if (loggedShiftEpochDays.isNotEmpty()) {
+            val daysInMonth = currentMonth.lengthOfMonth()
+            (1..daysInMonth).count { d -> currentMonth.atDay(d).toEpochDay() in loggedShiftEpochDays }
+        } else {
+            currentMonthShiftDays.size
+        }
     }
     val topLoan = activeLoans.firstOrNull()
     val hasOpenIous = openIouCount > 0 || owedToMeTotal > 0.004 || iOweTotal > 0.004
@@ -798,32 +987,121 @@ fun HomePayAndLoansRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Shift card with mini current-month shift calendar
-        ShiftlyFolderSectionCard(
-            label = "Log shifts",
-            modifier = Modifier
-                .fillMaxWidth()
-                .onGloballyPositioned { payCardBoundsRef[0] = it.boundsInRoot() },
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            onClick = {
-                val b = payCardBoundsRef[0]
-                if (b != null && onPayClickWithBounds != null) {
-                    onPayClickWithBounds(b)
+        // Shift calendar card with editorial header and cutoff summary footer
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            HomeEditorialSectionHeader(
+                title = "Work shifts",
+                trailingText = if (displayedMonthDaysCount > 0) {
+                    "$displayedMonthDaysCount ${if (displayedMonthDaysCount == 1) "shift" else "shifts"}"
                 } else {
-                    onPayClick()
+                    "Schedule"
                 }
-            }
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { payCardBoundsRef[0] = it.boundsInRoot() }
+                    .shiftlyLightCardElevation(shape = HomeFlatCardShape)
+                    .clip(HomeFlatCardShape)
+                    .background(colors.card, HomeFlatCardShape)
+                    .border(0.5.dp, colors.divider, HomeFlatCardShape)
+                    .shiftlyPressClickable(role = Role.Button) {
+                        val b = payCardBoundsRef[0]
+                        if (b != null && onPayClickWithBounds != null) {
+                            onPayClickWithBounds(b)
+                        } else {
+                            onPayClick()
+                        }
+                    }
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AnimatedContent(
+                        targetState = monthYearLabel,
+                        transitionSpec = {
+                            if (reduceMotion) {
+                                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                            } else {
+                                fadeIn(tween(180, easing = ShiftlyMotion.FluidEasing)) togetherWith
+                                    fadeOut(tween(120, easing = ShiftlyMotion.EmphasizedAccelerate))
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        label = "homeMiniCalendarMonthLabelFade"
+                    ) { labelText ->
+                        Text(
+                            text = labelText,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.5.sp,
+                                lineHeight = 21.sp
+                            ),
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    if (onPreviousMonth != null && onNextMonth != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.inputSurface, CircleShape)
+                                    .border(0.5.dp, colors.divider, CircleShape)
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        onPreviousMonth()
+                                    }
+                                    .semantics { contentDescription = "Previous month" },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.ChevronLeft,
+                                    contentDescription = null,
+                                    tint = colors.iconNeutral,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.inputSurface, CircleShape)
+                                    .border(0.5.dp, colors.divider, CircleShape)
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        onNextMonth()
+                                    }
+                                    .semantics { contentDescription = "Next month" },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.ChevronRight,
+                                    contentDescription = null,
+                                    tint = colors.iconNeutral,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
                 AnimatedContent(
-                    targetState = monthYearLabel,
+                    targetState = currentMonth,
                     transitionSpec = {
                         if (reduceMotion) {
                             fadeIn(tween(0)) togetherWith fadeOut(tween(0))
@@ -832,107 +1110,113 @@ fun HomePayAndLoansRow(
                                 fadeOut(tween(120, easing = ShiftlyMotion.EmphasizedAccelerate))
                         }
                     },
-                    modifier = Modifier.weight(1f),
-                    label = "homeMiniCalendarMonthLabelFade"
-                ) { labelText ->
-                    Text(
-                        text = labelText,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp,
-                            lineHeight = 22.sp
-                        ),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateContentSize(ShiftlyMotion.sizeSpring(reduceMotion)),
+                    label = "homeMiniCalendarMonthGridFade"
+                ) { month ->
+                    val monthDays = remember(month, loggedShiftEpochDays, currentMonth, currentMonthShiftDays) {
+                        if (loggedShiftEpochDays.isNotEmpty()) {
+                            val daysInMonth = month.lengthOfMonth()
+                            buildSet {
+                                for (d in 1..daysInMonth) {
+                                    if (month.atDay(d).toEpochDay() in loggedShiftEpochDays) add(d)
+                                }
+                            }
+                        } else if (month == currentMonth) {
+                            currentMonthShiftDays
+                        } else {
+                            emptySet()
+                        }
+                    }
+                    HomeMiniShiftCalendar(
+                        month = month,
+                        loggedDays = monthDays
                     )
                 }
 
-                if (onPreviousMonth != null && onNextMonth != null) {
+                val hasCutoffActivity = cutoffSummary.shiftDaysCount > 0 || cutoffSummary.totalEarnings > 0.004
+                val cleanCutoffLabel = remember(cutoffSummary.window.label) {
+                    cutoffSummary.window.label.replace("×", "·").ifBlank { "Current cutoff" }
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(0.5.dp)
+                        .background(colors.divider)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
+                                .size(6.dp)
                                 .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    onPreviousMonth()
-                                }
-                                .semantics { contentDescription = "Previous month" },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.ChevronLeft,
-                                contentDescription = null,
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    onNextMonth()
-                                }
-                                .semantics { contentDescription = "Next month" },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.ChevronRight,
-                                contentDescription = null,
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
+                                .background(
+                                    if (hasCutoffActivity) colors.azurePrimary else colors.textMuted,
+                                    CircleShape
+                                )
+                        )
+                        Text(
+                            text = cleanCutoffLabel,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp
+                            ),
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
-                }
-            }
-
-            AnimatedContent(
-                targetState = currentMonth,
-                transitionSpec = {
-                    if (reduceMotion) {
-                        fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                    } else {
-                        fadeIn(tween(180, easing = ShiftlyMotion.FluidEasing)) togetherWith
-                            fadeOut(tween(120, easing = ShiftlyMotion.EmphasizedAccelerate))
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .animateContentSize(ShiftlyMotion.sizeSpring(reduceMotion)),
-                label = "homeMiniCalendarMonthGridFade"
-            ) { month ->
-                val monthDays = remember(month, loggedShiftEpochDays, currentMonth, currentMonthShiftDays) {
-                    if (loggedShiftEpochDays.isNotEmpty()) {
-                        val daysInMonth = month.lengthOfMonth()
-                        buildSet {
-                            for (d in 1..daysInMonth) {
-                                if (month.atDay(d).toEpochDay() in loggedShiftEpochDays) add(d)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (hasCutoffActivity) {
+                            ShiftlyPrivacyContent(hidden = balancesHidden) { hidden ->
+                                Text(
+                                    text = if (hidden) maskedAmount else formatHomeCurrency(currencySymbol, cutoffSummary.totalEarnings),
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp
+                                    ).tabular(),
+                                    color = colors.azureAccent,
+                                    maxLines = 1
+                                )
                             }
+                        } else {
+                            Text(
+                                text = "Log shift",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ),
+                                color = colors.azureAccent,
+                                maxLines = 1
+                            )
                         }
-                    } else if (month == currentMonth) {
-                        currentMonthShiftDays
-                    } else {
-                        emptySet()
+                        Icon(
+                            imageVector = PhosphorIcons.ChevronRight,
+                            contentDescription = null,
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(14.dp)
+                        )
                     }
                 }
-                HomeMiniShiftCalendar(
-                    month = month,
-                    loggedDays = monthDays
-                )
             }
         }
 
-        // Two-column Active loans + IOU cards
+        // Two-column Active loans + IOU / Splits hairline cards
         if (topLoan != null || showIouCard) {
             Row(
                 modifier = Modifier
@@ -954,93 +1238,132 @@ fun HomePayAndLoansRow(
                         "${topLoan.monthsLeft} months left"
                     }
 
-                    ShiftlyFolderSectionCard(
-                        label = "Loans",
-                        fillHeight = true,
+                    Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .onGloballyPositioned { loansCardBoundsRef[0] = it.boundsInRoot() },
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
-                        verticalArrangement = Arrangement.SpaceBetween,
-                        onClick = {
-                            val b = loansCardBoundsRef[0]
-                            if (b != null && onLoansClickWithBounds != null) {
-                                onLoansClickWithBounds(b)
-                            } else {
-                                onLoansClick()
+                            .onGloballyPositioned { loansCardBoundsRef[0] = it.boundsInRoot() }
+                            .shiftlyLightCardElevation(shape = HomeFlatCardShape)
+                            .clip(HomeFlatCardShape)
+                            .background(colors.card, HomeFlatCardShape)
+                            .border(0.5.dp, colors.divider, HomeFlatCardShape)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                val b = loansCardBoundsRef[0]
+                                if (b != null && onLoansClickWithBounds != null) {
+                                    onLoansClickWithBounds(b)
+                                } else {
+                                    onLoansClick()
+                                }
                             }
-                        }
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = topLoan.name,
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
-                                        lineHeight = 20.sp
-                                    ),
-                                    color = colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f).padding(end = 6.dp)
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (isOverdue) colors.coralContainer else colors.nightDiffPurple.copy(alpha = 0.13f),
+                                                CircleShape
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = PhosphorIcons.CreditCard,
+                                            contentDescription = null,
+                                            tint = if (isOverdue) colors.coralTextOnSurface else colors.nightDiffPurple,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = "Loans",
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.5.sp
+                                        ),
+                                        color = colors.textSecondary,
+                                        maxLines = 1
+                                    )
+                                }
                                 Icon(
                                     imageVector = PhosphorIcons.ChevronRight,
                                     contentDescription = null,
                                     tint = colors.textMuted,
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
                             }
-                            Text(
-                                text = if (balancesHidden) {
-                                    "$currencySymbol ×××/mo"
-                                } else {
-                                    "${formatHomeCurrency(currencySymbol, monthly)}/mo"
-                                },
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp,
-                                    lineHeight = 18.sp,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = if (isOverdue) colors.coralTextOnSurface else colors.textSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = monthsLeftLabel,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp,
-                                    lineHeight = 16.sp,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = colors.textMuted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = topLoan.name,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 15.sp,
+                                        lineHeight = 19.sp
+                                    ),
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                ShiftlyPrivacyContent(hidden = balancesHidden) { hidden ->
+                                    Text(
+                                        text = if (hidden) {
+                                            "${currencySymbol.trim()} •••/mo"
+                                        } else {
+                                            "${formatHomeCurrency(currencySymbol, monthly)}/mo"
+                                        },
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                            lineHeight = 18.sp,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        color = if (isOverdue) colors.coralTextOnSurface else colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Text(
+                                    text = if (isOverdue) topLoan.nextDueDateLabel else monthsLeftLabel,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = if (isOverdue) colors.coralTextOnSurface else colors.textMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Spacer(modifier = Modifier.height(12.dp))
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(3.dp)
+                                .height(4.dp)
                                 .clip(CircleShape)
                                 .background(colors.progressTrack)
                         ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth(fraction = topLoan.progressFraction.coerceIn(0f, 1f))
-                                    .height(3.dp)
+                                    .height(4.dp)
                                     .clip(CircleShape)
                                     .background(if (isOverdue) colors.coralBright else colors.azurePrimary)
                             )
@@ -1053,86 +1376,145 @@ fun HomePayAndLoansRow(
                     val displayedIOwe = if (usePendingSplitsInIouCard) 0.0 else iOweTotal
                     val hasOwedToMe = displayedOwedToMe > 0.004
                     val hasIOwe = displayedIOwe > 0.004
-                    ShiftlyFolderSectionCard(
-                        label = "IOU",
-                        fillHeight = true,
+
+                    Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .onGloballyPositioned { iouCardBoundsRef[0] = it.boundsInRoot() },
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        onClick = {
-                            val b = iouCardBoundsRef[0]
-                            if (usePendingSplitsInIouCard) {
-                                if (b != null && onPendingSplitsClickWithBounds != null) {
-                                    onPendingSplitsClickWithBounds(b)
+                            .onGloballyPositioned { iouCardBoundsRef[0] = it.boundsInRoot() }
+                            .shiftlyLightCardElevation(shape = HomeFlatCardShape)
+                            .clip(HomeFlatCardShape)
+                            .background(colors.card, HomeFlatCardShape)
+                            .border(0.5.dp, colors.divider, HomeFlatCardShape)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                val b = iouCardBoundsRef[0]
+                                if (usePendingSplitsInIouCard) {
+                                    if (b != null && onPendingSplitsClickWithBounds != null) {
+                                        onPendingSplitsClickWithBounds(b)
+                                    } else {
+                                        onPendingSplitsClick()
+                                    }
                                 } else {
-                                    onPendingSplitsClick()
-                                }
-                            } else {
-                                if (b != null && onIouClickWithBounds != null) {
-                                    onIouClickWithBounds(b)
-                                } else {
-                                    onIouClick()
+                                    if (b != null && onIouClickWithBounds != null) {
+                                        onIouClickWithBounds(b)
+                                    } else {
+                                        onIouClick()
+                                    }
                                 }
                             }
-                        }
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Top
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(
-                                modifier = Modifier.weight(1f).padding(end = 6.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                if (hasOwedToMe) {
-                                    Text(
-                                        text = if (balancesHidden) {
-                                            "+$currencySymbol ××××"
-                                        } else {
-                                            formatHomeCurrency(currencySymbol, displayedOwedToMe, showPlus = true)
-                                        },
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 15.sp,
-                                            lineHeight = 20.sp,
-                                            fontFeatureSettings = "tnum"
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (usePendingSplitsInIouCard) colors.mintContainer else colors.iosOrange.copy(alpha = 0.13f),
+                                            CircleShape
                                         ),
-                                        color = colors.mintTextOnSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (usePendingSplitsInIouCard) PhosphorIcons.CallSplit else PhosphorIcons.Payments,
+                                        contentDescription = null,
+                                        tint = if (usePendingSplitsInIouCard) colors.mintTextOnSurface else colors.iosOrange,
+                                        modifier = Modifier.size(15.dp)
                                     )
                                 }
-                                if (hasIOwe) {
-                                    Text(
-                                        text = if (balancesHidden) {
-                                            "-$currencySymbol ××××"
-                                        } else {
-                                            formatHomeCurrency(currencySymbol, displayedIOwe, showMinus = true)
-                                        },
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 15.sp,
-                                            lineHeight = 20.sp,
-                                            fontFeatureSettings = "tnum"
-                                        ),
-                                        color = colors.coralTextOnSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
+                                Text(
+                                    text = if (usePendingSplitsInIouCard) "Splits" else "IOU",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.5.sp
+                                    ),
+                                    color = colors.textSecondary,
+                                    maxLines = 1
+                                )
                             }
                             Icon(
                                 imageVector = PhosphorIcons.ChevronRight,
                                 contentDescription = null,
                                 tint = colors.textMuted,
-                                modifier = Modifier.padding(top = 2.dp).size(15.dp)
+                                modifier = Modifier.size(14.dp)
                             )
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (hasOwedToMe) {
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(
+                                        text = "Owed to you",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontSize = 11.5.sp
+                                        ),
+                                        color = colors.textMuted,
+                                        maxLines = 1
+                                    )
+                                    ShiftlyPrivacyContent(hidden = balancesHidden) { hidden ->
+                                        Text(
+                                            text = if (hidden) {
+                                                "+$maskedAmount"
+                                            } else {
+                                                formatHomeCurrency(currencySymbol, displayedOwedToMe, showPlus = true)
+                                            },
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 15.sp,
+                                                lineHeight = 19.sp,
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            color = colors.mintTextOnSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                            if (hasIOwe) {
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(
+                                        text = "You owe",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontSize = 11.5.sp
+                                        ),
+                                        color = colors.textMuted,
+                                        maxLines = 1
+                                    )
+                                    ShiftlyPrivacyContent(hidden = balancesHidden) { hidden ->
+                                        Text(
+                                            text = if (hidden) {
+                                                "-$maskedAmount"
+                                            } else {
+                                                formatHomeCurrency(currencySymbol, displayedIOwe, showMinus = true)
+                                            },
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 15.sp,
+                                                lineHeight = 19.sp,
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            color = colors.coralTextOnSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -1211,7 +1593,9 @@ private fun HomeMiniShiftCalendar(
                                         .then(
                                             when {
                                                 isLogged -> Modifier.background(colors.azurePrimary, CircleShape)
-                                                isToday -> Modifier.background(colors.azureAccent.copy(alpha = 0.16f), CircleShape)
+                                                isToday -> Modifier
+                                                    .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
+                                                    .border(0.75.dp, colors.azureAccent.copy(alpha = 0.35f), CircleShape)
                                                 else -> Modifier
                                             }
                                         ),
@@ -1231,6 +1615,16 @@ private fun HomeMiniShiftCalendar(
                                         },
                                         maxLines = 1
                                     )
+                                    if (isToday && isLogged) {
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomCenter)
+                                                .padding(bottom = 3.dp)
+                                                .size(3.dp)
+                                                .clip(CircleShape)
+                                                .background(colors.onAccent, CircleShape)
+                                        )
+                                    }
                                 }
                             }
                         } else {
@@ -1264,6 +1658,7 @@ fun HomeRemindersCard(
     if (dueSoonBill == null && attentionItems.isEmpty()) return
     val colors = ShiftlyColors.current
     val dividerColor = colors.divider
+    val maskedAmount = "${currencySymbol.trim()} ••••"
     val cardBoundsRef = remember { arrayOfNulls<Rect>(1) }
 
     Column(
@@ -1272,77 +1667,103 @@ fun HomeRemindersCard(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        ShiftlyFolderSectionCard(
-            label = "Reminders",
+        HomeEditorialSectionHeader(title = "Reminders")
+
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .onGloballyPositioned { cardBoundsRef[0] = it.boundsInRoot() }
+                .shiftlyLightCardElevation(shape = HomeFlatCardShape)
+                .clip(HomeFlatCardShape)
+                .background(colors.card, HomeFlatCardShape)
+                .border(0.5.dp, colors.divider, HomeFlatCardShape)
         ) {
             if (dueSoonBill != null) {
                 val amountColor = if (dueSoonBill.isOverdue) colors.coralTextOnSurface else colors.textPrimary
+                val badgeFill = if (dueSoonBill.isOverdue) colors.coralContainer else colors.iosOrange.copy(alpha = 0.13f)
+                val badgeTint = if (dueSoonBill.isOverdue) colors.coralTextOnSurface else colors.iosOrange
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 56.dp)
+                        .heightIn(min = 64.dp)
                         .shiftlyPressClickable(role = Role.Button) {
                             cardBoundsRef[0]?.let { onCardBoundsClick?.invoke(it) }
                             onBillClick()
                         }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 13.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                            .padding(end = 10.dp)
                     ) {
-                        Text(
-                            text = dueSoonBill.title,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
-                                lineHeight = 18.sp
-                            ),
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = dueSoonBill.dueLabel,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp
-                            ),
-                            color = if (dueSoonBill.isOverdue) colors.coralTextOnSurface else colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(badgeFill, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.EventRepeat,
+                                contentDescription = null,
+                                tint = badgeTint,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = dueSoonBill.title,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.5.sp,
+                                    lineHeight = 19.sp
+                                ),
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = dueSoonBill.dueLabel,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = if (dueSoonBill.isOverdue) FontWeight.Medium else FontWeight.Normal,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp
+                                ),
+                                color = if (dueSoonBill.isOverdue) colors.coralTextOnSurface else colors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(
-                            text = if (balancesHidden) {
-                                "$currencySymbol ×××"
-                            } else {
-                                formatHomeCurrency(currencySymbol, dueSoonBill.amount)
-                            },
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
-                                lineHeight = 18.sp,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = amountColor,
-                            maxLines = 1
-                        )
+                        ShiftlyPrivacyContent(hidden = balancesHidden) { hidden ->
+                            Text(
+                                text = if (hidden) {
+                                    maskedAmount
+                                } else {
+                                    formatHomeCurrency(currencySymbol, dueSoonBill.amount)
+                                },
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                    lineHeight = 18.sp,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = amountColor,
+                                maxLines = 1
+                            )
+                        }
                         Icon(
                             imageVector = PhosphorIcons.ChevronRight,
                             contentDescription = null,
@@ -1358,54 +1779,74 @@ fun HomeRemindersCard(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .height(1.dp)
+                            .padding(start = 66.dp, end = 16.dp)
+                            .height(0.5.dp)
                             .background(dividerColor)
                     )
                 }
+                val isSplitItem = item.id == "pending_splits"
+                val badgeFill = if (isSplitItem) colors.mintContainer else colors.azureAccent.copy(alpha = 0.12f)
+                val badgeTint = if (isSplitItem) colors.mintTextOnSurface else colors.azureAccent
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 56.dp)
+                        .heightIn(min = 64.dp)
                         .shiftlyPressClickable(role = Role.Button) {
                             cardBoundsRef[0]?.let { onCardBoundsClick?.invoke(it) }
                             item.onClick()
                         }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 13.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                            .padding(end = 10.dp)
                     ) {
-                        Text(
-                            text = item.title,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
-                                lineHeight = 18.sp
-                            ).tabular(),
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (item.subtitle.isNotBlank()) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(badgeFill, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = item.icon,
+                                contentDescription = null,
+                                tint = badgeTint,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = item.subtitle,
-                                style = MaterialTheme.typography.bodySmall.copy(
+                                text = item.title,
+                                style = MaterialTheme.typography.titleSmall.copy(
                                     fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 12.sp,
-                                    lineHeight = 16.sp
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.5.sp,
+                                    lineHeight = 19.sp
                                 ).tabular(),
-                                color = colors.textSecondary,
+                                color = colors.textPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            if (item.subtitle.isNotBlank()) {
+                                Text(
+                                    text = item.subtitle,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Normal,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp
+                                    ).tabular(),
+                                    color = colors.textSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                     Icon(
