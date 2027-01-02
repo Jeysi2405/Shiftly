@@ -126,8 +126,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.33.5",
+            versionName = "4.34.1",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added the Quick add title label back to the Quick Add bottom sheet",
+                "Redesigned the Date picker with a live selected date subtitle, clean framed calendar, circular month arrows, and Today and Yesterday pills",
+                "Redesigned the Time picker and Shift time range picker with a modern snapping wheel picker, open-canvas digital time readout, and clean keyboard mode"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.33.5",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Redesigned Quick Add with an open-canvas hero amount, floating note pill, and a calm monochrome tab switcher",
                 "Replaced scrolling expense pills with balanced Category and Pay from tiles plus quick Date, Time, and Details pills",

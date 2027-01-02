@@ -363,7 +363,7 @@ internal fun UnifiedQuickActionBottomSheet(
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                     .padding(top = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Minimal drag pill
                 Box(
@@ -381,7 +381,12 @@ internal fun UnifiedQuickActionBottomSheet(
                     )
                 }
 
-                // Calm monochrome pill switcher acts as the header (keeps primary accent exclusively on CTA)
+                ShiftlySheetHeader(
+                    title = "Quick add",
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+
+                // Calm monochrome pill switcher (keeps primary accent exclusively on CTA)
                 QuickActionSegmentedSwitcher(
                     selectedTab = selectedTab,
                     pageOffsetProvider = {
