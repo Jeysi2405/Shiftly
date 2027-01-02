@@ -1,9 +1,15 @@
 package com.example.shiftly.ui.screens.duties
 
 import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,12 +82,14 @@ import com.example.shiftly.ui.components.ShiftlyFrostedFloatingAddBar
 import com.example.shiftly.ui.components.ShiftlyFrostedFloatingBarBottomClearance
 import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
+import com.example.shiftly.ui.components.ShiftlyMonthYearPickerSheet
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
+import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
@@ -94,8 +103,10 @@ import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
+import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
+import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WalletBalanceCalculator
 import java.time.Instant
 import java.time.LocalDate
@@ -585,12 +596,18 @@ fun DutiesScreenContent(
     todayOverride: LocalDate? = null
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val locale = LocalConfiguration.current.locales[0]
     var isHistoryExpanded by rememberSaveable { mutableStateOf(false) }
+    var showTopBarMonthPicker by remember { mutableStateOf(false) }
     val historyChevronRotation by animateFloatAsState(
         targetValue = if (isHistoryExpanded) 180f else 0f,
-        animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.snappyControlSpring(),
+        animationSpec = ShiftlyMotion.snappyControlSpring(),
         label = "historyChevronRotation"
     )
+    val topBarMonthLabel = remember(state.displayedMonth, locale) {
+        state.displayedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
+    }
 
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -612,107 +629,313 @@ fun DutiesScreenContent(
                     .fillMaxSize()
                     .background(colors.background),
                 contentPadding = PaddingValues(
-                    top = topBarTotalHeight + 8.dp,
+                    top = topBarTotalHeight + 10.dp,
                     bottom = navBarBottomPadding + ShiftlyFrostedFloatingBarBottomClearance
                 ),
-                verticalArrangement = Arrangement.Top
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-            // 1. Monthly Pay & Hours Summary Card
-            item(key = "time_breakdown", contentType = "summary") {
-                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
-                    TimeBreakdownCard(
-                        monthlyTotalEarnings = state.monthlyTotalEarnings,
-                        timeBreakdown = state.monthlyTimeBreakdown,
-                        currencySymbol = state.currencySymbol,
-                        displayedMonth = state.displayedMonth,
-                        defaultHourlyRate = state.defaultHourlyRate,
-                        monthlyWorkdayCost = state.monthlyWorkdayCost,
-                        governmentDeductionsTotal = state.governmentDeductionsTotal,
-                        showNetAfterDeductions = state.showNetAfterDeductions,
-                        balancesHidden = state.balancesHidden,
-                        onToggleNetDeductions = onToggleNetDeductions,
-                        onEditHourlyRate = onEditHourlyRate
-                    )
+                // 1. Monthly Pay & Hours Hero Card
+                item(key = "time_breakdown", contentType = "summary") {
+                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        TimeBreakdownCard(
+                            monthlyTotalEarnings = state.monthlyTotalEarnings,
+                            timeBreakdown = state.monthlyTimeBreakdown,
+                            currencySymbol = state.currencySymbol,
+                            displayedMonth = state.displayedMonth,
+                            defaultHourlyRate = state.defaultHourlyRate,
+                            monthlyWorkdayCost = state.monthlyWorkdayCost,
+                            governmentDeductionsTotal = state.governmentDeductionsTotal,
+                            showNetAfterDeductions = state.showNetAfterDeductions,
+                            balancesHidden = state.balancesHidden,
+                            onToggleNetDeductions = onToggleNetDeductions,
+                            onEditHourlyRate = onEditHourlyRate
+                        )
+                    }
                 }
-            }
 
-            // 2. 1st & 2nd Cutoff Pay Card
-            item(key = "cutoff_summary", contentType = "cutoff_summary") {
-                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
-                    CutoffSalaryIncomeCard(
-                        firstCutoff = state.firstCutoffIncome,
-                        secondCutoff = state.secondCutoffIncome,
-                        currencySymbol = state.currencySymbol,
-                        displayedMonth = state.displayedMonth,
-                        governmentDeductionsTotal = state.governmentDeductionsTotal,
-                        showNetAfterDeductions = state.showNetAfterDeductions,
-                        balancesHidden = state.balancesHidden,
-                        onDepositCutoff = onDepositCutoff,
-                        onUndoDepositCutoff = onUndoDepositCutoff
-                    )
-                }
-            }
-
-            // 3. Monthly Shift Calendar
-            item(key = "shift_calendar", contentType = "calendar") {
-                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
-                    ShiftCalendarCard(
-                        displayedMonth = state.displayedMonth,
-                        loggedEpochDays = state.loggedEpochDays,
-                        scheduledEpochDays = state.scheduledEpochDays,
-                        availableYears = state.availableYears,
-                        onSelectMonth = onSelectMonth,
-                        onSelectYear = onSelectYear,
-                        onSelectMonthYear = onSelectMonthYear,
-                        onSelectDate = onSelectCalendarDate,
-                        todayOverride = todayOverride
-                    )
-                }
-            }
-
-            // 4. Folder-style Monthly Shift History (Month & Year in top-left folder tab, history below)
-            item(key = "shift_history_folder", contentType = "shift_history_folder") {
-                val historyLocale = LocalConfiguration.current.locales[0]
-                val historyMonthYear = remember(state.displayedMonth, historyLocale) {
-                    state.displayedMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", historyLocale))
-                }
-                com.example.shiftly.ui.components.ShiftlyCollapsibleFolderSectionCard(
-                    label = historyMonthYear,
-                    countLabel = "${state.displayedShifts.size}",
-                    expanded = isHistoryExpanded,
-                    onToggle = { isHistoryExpanded = !isHistoryExpanded },
-                    contentPadding = PaddingValues(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                ) {
-                    if (state.displayedShifts.isEmpty()) {
-                        ShiftHistoryEmptyCard()
-                    } else {
-                        state.displayedShifts.forEach { shift ->
-                            ShiftHistoryItemCard(
-                                shift = shift,
-                                currencySymbol = state.currencySymbol,
-                                onEditNote = { onEditShift(shift) },
-                                onDelete = { onDeleteShift(shift) },
-                                balancesHidden = state.balancesHidden,
-                                containerColor = colors.inputSurface,
-                                shape = ShiftlyShapes.Control
+                // 2. Cutoffs Section
+                item(key = "cutoff_summary", contentType = "cutoff_summary") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Cutoffs",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textSecondary,
+                                modifier = Modifier.semantics { heading() }
                             )
+                            Text(
+                                text = if (state.showNetAfterDeductions) "Net estimate" else "Gross pay",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 11.5.sp
+                                ),
+                                color = colors.textMuted
+                            )
+                        }
+                        CutoffSalaryIncomeCard(
+                            firstCutoff = state.firstCutoffIncome,
+                            secondCutoff = state.secondCutoffIncome,
+                            currencySymbol = state.currencySymbol,
+                            displayedMonth = state.displayedMonth,
+                            governmentDeductionsTotal = state.governmentDeductionsTotal,
+                            showNetAfterDeductions = state.showNetAfterDeductions,
+                            balancesHidden = state.balancesHidden,
+                            onDepositCutoff = onDepositCutoff,
+                            onUndoDepositCutoff = onUndoDepositCutoff
+                        )
+                    }
+                }
+
+                // 3. Monthly Shift Calendar
+                item(key = "shift_calendar", contentType = "calendar") {
+                    val monthStartEpoch = remember(state.displayedMonth) {
+                        state.displayedMonth.atDay(1).toEpochDay()
+                    }
+                    val monthEndEpoch = remember(state.displayedMonth) {
+                        state.displayedMonth.atEndOfMonth().toEpochDay()
+                    }
+                    val monthLoggedCount = remember(state.loggedEpochDays, monthStartEpoch, monthEndEpoch) {
+                        state.loggedEpochDays.count { it in monthStartEpoch..monthEndEpoch }
+                    }
+                    val monthScheduledCount = remember(state.scheduledEpochDays, state.loggedEpochDays, monthStartEpoch, monthEndEpoch) {
+                        state.scheduledEpochDays.count { it in monthStartEpoch..monthEndEpoch && it !in state.loggedEpochDays }
+                    }
+                    val scheduleSummaryText = remember(monthLoggedCount, monthScheduledCount) {
+                        when {
+                            monthLoggedCount > 0 && monthScheduledCount > 0 ->
+                                "$monthLoggedCount logged · $monthScheduledCount scheduled"
+                            monthLoggedCount > 0 ->
+                                "$monthLoggedCount ${if (monthLoggedCount == 1) "day" else "days"} logged"
+                            monthScheduledCount > 0 ->
+                                "$monthScheduledCount scheduled"
+                            else -> "Tap a date to log"
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Schedule",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textSecondary,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                            Text(
+                                text = scheduleSummaryText,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 11.5.sp
+                                ).tabular(),
+                                color = colors.textMuted
+                            )
+                        }
+                        ShiftCalendarCard(
+                            displayedMonth = state.displayedMonth,
+                            loggedEpochDays = state.loggedEpochDays,
+                            scheduledEpochDays = state.scheduledEpochDays,
+                            availableYears = state.availableYears,
+                            onSelectMonth = onSelectMonth,
+                            onSelectYear = onSelectYear,
+                            onSelectMonthYear = onSelectMonthYear,
+                            onSelectDate = onSelectCalendarDate,
+                            todayOverride = todayOverride
+                        )
+                    }
+                }
+
+                // 4. Clean Editorial Collapsible Monthly Shift History
+                item(key = "shift_history_section", contentType = "shift_history") {
+                    val historyMonthYear = remember(state.displayedMonth, locale) {
+                        state.displayedMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
+                    }
+                    val totalHistoryHours = remember(state.monthlyTimeBreakdown) {
+                        state.monthlyTimeBreakdown.regularHours + state.monthlyTimeBreakdown.overtimeHours
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    isHistoryExpanded = !isHistoryExpanded
+                                }
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "$historyMonthYear shifts",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = colors.textSecondary,
+                                    modifier = Modifier.semantics { heading() }
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(colors.inputSurface, CircleShape)
+                                        .border(0.5.dp, colors.divider, CircleShape)
+                                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "${state.displayedShifts.size}",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp
+                                        ).tabular(),
+                                        color = colors.textSecondary
+                                    )
+                                }
+                            }
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (totalHistoryHours > 0.0) {
+                                    Text(
+                                        text = ShiftlyFormatters.formatHours(totalHistoryHours, compact = true),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 11.5.sp
+                                        ).tabular(),
+                                        color = colors.textMuted
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.card, CircleShape)
+                                        .border(0.5.dp, colors.divider, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.ArrowDown,
+                                        contentDescription = if (isHistoryExpanded) "Collapse shift history" else "Expand shift history",
+                                        tint = colors.textSecondary,
+                                        modifier = Modifier
+                                            .size(14.dp)
+                                            .rotate(historyChevronRotation)
+                                    )
+                                }
+                            }
+                        }
+
+                        AnimatedVisibility(
+                            visible = isHistoryExpanded,
+                            enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+                            exit = shrinkVertically(tween(180)) + fadeOut(tween(140))
+                        ) {
+                            if (state.displayedShifts.isEmpty()) {
+                                ShiftHistoryEmptyCard(onLogShift = onOpenNewShift)
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    state.displayedShifts.forEach { shift ->
+                                        ShiftHistoryItemCard(
+                                            shift = shift,
+                                            currencySymbol = state.currencySymbol,
+                                            onEditNote = { onEditShift(shift) },
+                                            onDelete = { onDeleteShift(shift) },
+                                            balancesHidden = state.balancesHidden,
+                                            containerColor = colors.card,
+                                            shape = RoundedCornerShape(18.dp)
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
-        }
 
-        // Frosted glass top bar overlapping scrolling content
+        // Frosted glass top bar with capsule Month-Year picker pill
         ShiftlyFrostedSubScreenTopBar(
             title = "Work shift",
             backdropState = backdropState,
             isScrolled = isScrolled,
             onBack = onBack,
+            trailing = {
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(colors.card, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape)
+                        .shiftlyPressClickable(role = Role.Button) {
+                            haptics.lightTick()
+                            showTopBarMonthPicker = true
+                        }
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        text = topBarMonthLabel,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.5.sp
+                        ).tabular(),
+                        color = colors.textPrimary
+                    )
+                    Icon(
+                        imageVector = PhosphorIcons.ArrowDown,
+                        contentDescription = "Choose month and year",
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
+            },
             modifier = Modifier.align(Alignment.TopCenter)
         )
 
@@ -725,6 +948,22 @@ fun DutiesScreenContent(
             secondaryIcon = PhosphorIcons.Repeat,
             onSecondaryClick = onOpenRepeatShifts,
             modifier = Modifier.align(Alignment.BottomEnd)
+        )
+    }
+
+    if (showTopBarMonthPicker) {
+        ShiftlyMonthYearPickerSheet(
+            selectedMonth = state.displayedMonth,
+            availableYears = (state.availableYears + state.displayedMonth.year).distinct().sortedDescending(),
+            onSelectMonthYear = { year, month ->
+                if (onSelectMonthYear != null) {
+                    onSelectMonthYear(year, month)
+                } else {
+                    onSelectYear(year)
+                    onSelectMonth(month)
+                }
+            },
+            onDismiss = { showTopBarMonthPicker = false }
         )
     }
 }

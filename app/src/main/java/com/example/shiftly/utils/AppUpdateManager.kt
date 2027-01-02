@@ -127,8 +127,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.44.2",
+            versionName = "4.45.3",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned the Work Shift screen with clean hairline cards, editorial section headers, and a capsule month picker in the top bar",
+                "Upgraded the Monthly Pay hero card with a calm monochrome Gross and Net switcher, tappable hourly rate pill, and tonal hours breakdown strip",
+                "Redesigned the Cutoffs section into dual hairline cards with tinted Deposit and Undo action pills",
+                "Upgraded the Schedule calendar with a Today jump pill, logged dot indicator on today, and compact cutoff legend",
+                "Redesigned the collapsible monthly shift list with circular cutoff-tinted date badges, micro status badges, modern empty state, and bullet privacy masks"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.44.2",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Revised the repository README to cover all current Shifty features, privacy guarantees, and tech stack",
                 "Removed the Feedback feature and replaced it with a new App Info screen under Settings",
