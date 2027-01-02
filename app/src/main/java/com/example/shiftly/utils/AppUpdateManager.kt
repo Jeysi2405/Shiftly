@@ -126,8 +126,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.37.2",
+            versionName = "4.39.0",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned the Wallets screen with a total balance hero card, wallets vs cards breakdown, clean transfer pill, circular tinted account badges, and upgraded transfer rows",
+                "Redesigned the Expenses screen with a spend summary hero card, category breakdown bar, pill search bar, calm monochrome category filters, unified month filter pill, and two-line expense rows",
+                "Redesigned the Recurring Bills screen with a monthly bills progress hero card, remaining due vs paid summary, circular category badges, compact pay and paid pills, and clean editorial sections",
+                "Replaced heavy folder tabs with clean collapsible section headers, subtle hairline cards, and bullet privacy masks across all three screens"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.37.2",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Redesigned all bottom sheets across the app with a subtle top edge highlight, refined drag handles, and unified headers",
                 "Upgraded sheet inputs, selector boxes, and grouped cards with crisp hairline borders and focus-reactive accents",

@@ -1,13 +1,18 @@
 package com.example.shiftly.ui.screens.expense
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +29,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -41,10 +47,12 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -83,11 +91,15 @@ import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.QuickAddExpenseBottomSheet
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
+import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
+import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
+import com.example.shiftly.ui.theme.tabular
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -299,6 +311,17 @@ fun ExpenseScreenContent(
     }
 
     val dividerColor = colors.divider
+    val isSearching = searchQuery.isNotBlank()
+    val displayedTotal = remember(displayedGroups, state.monthlyTotal, isSearching) {
+        if (isSearching) {
+            displayedGroups.sumOf { grp -> grp.items.sumOf { it.amount } }
+        } else {
+            state.monthlyTotal
+        }
+    }
+    val displayedCount = remember(displayedGroups, state.filteredExpenses, isSearching) {
+        if (isSearching) displayedGroups.sumOf { it.items.size } else state.filteredExpenses.size
+    }
 
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -323,12 +346,37 @@ fun ExpenseScreenContent(
                     .fillMaxSize()
                     .background(colors.background),
                 contentPadding = PaddingValues(
-                    top = statusBarTop + ShiftlyFrostedSubTopBarHeight + 10.dp,
+                    top = statusBarTop + ShiftlyFrostedSubTopBarHeight + 12.dp,
                     bottom = navBarBottomPadding + ShiftlyFrostedFloatingBarBottomClearance
                 ),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // 1. Search bar + category filter chips (matching Activity screen)
+                // 1. Clean Spend Summary Hero Card
+                item(key = "expense_summary", contentType = "expense_summary") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                    ) {
+                        ExpenseSummaryCard(
+                            monthlyTotal = displayedTotal,
+                            expenseCount = displayedCount,
+                            totalReceiptCount = if (isSearching) {
+                                displayedGroups.sumOf { grp -> grp.items.count { !it.receiptImagePath.isNullOrBlank() } }
+                            } else {
+                                state.totalReceiptCount
+                            },
+                            categoryBreakdown = state.categoryBreakdown,
+                            currencySymbol = state.currencySymbol,
+                            selectedMonth = state.selectedMonth,
+                            selectedCategory = state.selectedCategory,
+                            balancesHidden = balancesHidden,
+                            onSelectCategory = onSelectCategory
+                        )
+                    }
+                }
+
+                // 2. Full-pill search bar + calm monochrome category filter pills
                 item(key = "search_and_filters", contentType = "search_and_filters") {
                     Column(
                         modifier = Modifier
@@ -336,89 +384,49 @@ fun ExpenseScreenContent(
                             .padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 46.dp)
-                                .shiftlyLightCardElevation(ShiftlyShapes.Control)
-                                .clip(ShiftlyShapes.Control)
-                                .background(colors.card, ShiftlyShapes.Control)
-                                .padding(start = 14.dp, end = if (searchQuery.isNotEmpty()) 4.dp else 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Search,
-                                contentDescription = null,
-                                tint = colors.textMuted,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Box(modifier = Modifier.weight(1f)) {
-                                if (searchQuery.isEmpty()) {
-                                    Text(
-                                        text = "Search expenses...",
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontSize = 14.sp
-                                        ),
-                                        color = colors.textMuted,
-                                        maxLines = 1
-                                    )
-                                }
-                                BasicTextField(
-                                    value = searchQuery,
-                                    onValueChange = onSearchQueryChange,
-                                    singleLine = true,
-                                    cursorBrush = SolidColor(colors.azureAccent),
-                                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontSize = 14.sp,
-                                        color = colors.textPrimary
-                                    ),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(
-                                    onClick = {
-                                        haptics.lightTick()
-                                        onSearchQueryChange("")
-                                    },
-                                    modifier = Modifier.size(40.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = PhosphorIcons.Close,
-                                        contentDescription = "Clear search",
-                                        tint = colors.iconNeutral,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                }
-                            }
-                        }
+                        ExpenseSearchPill(
+                            query = searchQuery,
+                            onQueryChange = onSearchQueryChange
+                        )
 
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            val reduceMotion = rememberReduceMotionEnabled()
                             state.filterCategories.forEach { category ->
                                 val isSelected = state.selectedCategory.equals(category, ignoreCase = true)
+                                val pillBg by animateColorAsState(
+                                    targetValue = if (isSelected) colors.textPrimary else colors.card,
+                                    animationSpec = ShiftlyMotion.colorTween(reduceMotion),
+                                    label = "expenseCatPillBg"
+                                )
+                                val pillText by animateColorAsState(
+                                    targetValue = if (isSelected) colors.background else colors.textSecondary,
+                                    animationSpec = ShiftlyMotion.colorTween(reduceMotion),
+                                    label = "expenseCatPillText"
+                                )
                                 Box(
                                     modifier = Modifier
-                                        .heightIn(min = 38.dp)
-                                        .clip(ShiftlyShapes.Chip)
-                                        .background(
-                                            color = if (isSelected) colors.azurePrimary else colors.card,
-                                            shape = ShiftlyShapes.Chip
+                                        .height(36.dp)
+                                        .clip(CircleShape)
+                                        .background(color = pillBg, shape = CircleShape)
+                                        .then(
+                                            if (!isSelected) {
+                                                Modifier.border(0.5.dp, colors.divider, CircleShape)
+                                            } else {
+                                                Modifier
+                                            }
                                         )
                                         .shiftlyPressClickable(role = Role.Tab) {
                                             haptics.lightTick()
                                             onSelectCategory(category)
                                         }
                                         .semantics(mergeDescendants = true) { selected = isSelected }
-                                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                                        .padding(horizontal = 14.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -426,9 +434,9 @@ fun ExpenseScreenContent(
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                            fontSize = 13.sp
+                                            fontSize = 12.5.sp
                                         ),
-                                        color = if (isSelected) colors.onAccent else colors.textSecondary,
+                                        color = pillText,
                                         maxLines = 1
                                     )
                                 }
@@ -442,9 +450,9 @@ fun ExpenseScreenContent(
                         Box(
                             modifier = Modifier
                                 .animateItem(
-                                    fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
-                                    placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
-                                    fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+                                    fadeInSpec = ShiftlyMotion.listFadeInSpec(),
+                                    placementSpec = ShiftlyMotion.listPlacementSpec(),
+                                    fadeOutSpec = ShiftlyMotion.listFadeOutSpec()
                                 )
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -467,12 +475,18 @@ fun ExpenseScreenContent(
                         val monthYearHeader = remember(group.monthKey, locale) {
                             group.monthKey.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
                         }
-                        var isMonthExpanded by androidx.compose.runtime.saveable.rememberSaveable(group.monthKey.toString()) {
+                        val monthTotal = remember(group.items) {
+                            group.items.sumOf { it.amount }
+                        }
+                        var isMonthExpanded by rememberSaveable(group.monthKey.toString()) {
                             mutableStateOf(true)
                         }
-                        com.example.shiftly.ui.components.ShiftlyCollapsibleFolderSectionCard(
-                            label = monthYearHeader,
-                            countLabel = "${group.items.size}",
+                        ExpenseMonthSection(
+                            monthLabel = monthYearHeader,
+                            itemCount = group.items.size,
+                            monthTotal = monthTotal,
+                            currencySymbol = state.currencySymbol,
+                            balancesHidden = balancesHidden,
                             expanded = isMonthExpanded,
                             onToggle = { isMonthExpanded = !isMonthExpanded },
                             modifier = Modifier
@@ -481,7 +495,7 @@ fun ExpenseScreenContent(
                         ) {
                             group.items.forEachIndexed { idx, expense ->
                                 ShiftlySwipeActionRow(
-                                    shape = ShiftlyShapes.Control,
+                                    shape = RoundedCornerShape(0.dp),
                                     endToStartAction = ShiftlySwipeAction(
                                         imageVector = PhosphorIcons.Delete,
                                         label = "Delete",
@@ -501,8 +515,8 @@ fun ExpenseScreenContent(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 16.dp)
-                                            .height(1.dp)
+                                            .padding(start = 68.dp, end = 16.dp)
+                                            .height(0.5.dp)
                                             .background(dividerColor)
                                     )
                                 }
@@ -513,96 +527,18 @@ fun ExpenseScreenContent(
             }
         }
 
-        // Frosted glass top bar matching Activity screen
+        // Frosted glass top bar with unified Month Filter Pill
         ShiftlyFrostedSubScreenTopBar(
             title = "Expenses",
             backdropState = backdropState,
             isScrolled = isScrolled,
             onBack = onBack,
             trailing = {
-                val selectedMonth = state.selectedMonth
-                if (selectedMonth == null) {
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            showMonthYearPicker = true
-                        },
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.CalendarToday,
-                            contentDescription = "Filter by month",
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                } else {
-                    val monthChipLabel = remember(selectedMonth, locale) {
-                        selectedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .heightIn(min = 36.dp)
-                                .clip(CircleShape)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    showMonthYearPicker = true
-                                }
-                                .padding(horizontal = 8.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.CalendarToday,
-                                contentDescription = "Select month",
-                                tint = colors.azureAccent,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            AnimatedContent(
-                                targetState = monthChipLabel,
-                                transitionSpec = {
-                                    fadeIn(tween(180)) togetherWith fadeOut(tween(120))
-                                },
-                                label = "expensesMonthFade"
-                            ) { labelText ->
-                                Text(
-                                    text = labelText,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    color = colors.azureAccent,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(colors.card, CircleShape)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    onClearMonthFilter()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Close,
-                                contentDescription = "Clear month filter",
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                }
+                ExpenseMonthFilterPill(
+                    selectedMonth = state.selectedMonth,
+                    onOpenPicker = { showMonthYearPicker = true },
+                    onClear = onClearMonthFilter
+                )
             },
             modifier = Modifier.align(Alignment.TopCenter)
         )
@@ -631,6 +567,299 @@ fun ExpenseScreenContent(
             },
             onDismiss = { showMonthYearPicker = false }
         )
+    }
+}
+
+@Composable
+private fun ExpenseMonthFilterPill(
+    selectedMonth: YearMonth?,
+    onOpenPicker: () -> Unit,
+    onClear: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val locale = LocalConfiguration.current.locales[0]
+    val label = remember(selectedMonth, locale) {
+        selectedMonth?.format(DateTimeFormatter.ofPattern("MMM yyyy", locale)) ?: "All months"
+    }
+    val isActive = selectedMonth != null
+
+    Row(
+        modifier = Modifier
+            .height(34.dp)
+            .clip(CircleShape)
+            .background(
+                color = if (isActive) colors.azureContainer else colors.card,
+                shape = CircleShape
+            )
+            .border(
+                width = 0.5.dp,
+                color = if (isActive) colors.azureAccent.copy(alpha = 0.35f) else colors.divider,
+                shape = CircleShape
+            ),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier
+                .clip(CircleShape)
+                .shiftlyPressClickable(role = Role.Button) {
+                    haptics.lightTick()
+                    onOpenPicker()
+                }
+                .padding(start = 11.dp, end = if (isActive) 8.dp else 12.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Icon(
+                imageVector = PhosphorIcons.CalendarToday,
+                contentDescription = "Filter by month",
+                tint = if (isActive) colors.azureAccent else colors.textSecondary,
+                modifier = Modifier.size(13.5.dp)
+            )
+            AnimatedContent(
+                targetState = label,
+                transitionSpec = {
+                    fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                },
+                label = "expensesMonthFade"
+            ) { text ->
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = if (isActive) colors.azureAccent else colors.textPrimary,
+                    maxLines = 1
+                )
+            }
+        }
+        if (isActive) {
+            Box(
+                modifier = Modifier
+                    .width(0.5.dp)
+                    .height(14.dp)
+                    .background(colors.azureAccent.copy(alpha = 0.25f))
+            )
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .shiftlyPressClickable(role = Role.Button) {
+                        haptics.lightTick()
+                        onClear()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = PhosphorIcons.Close,
+                    contentDescription = "Clear month filter",
+                    tint = colors.azureAccent,
+                    modifier = Modifier.size(12.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpenseSearchPill(
+    query: String,
+    onQueryChange: (String) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    var isFocused by remember { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(46.dp)
+            .shiftlyLightCardElevation(CircleShape)
+            .clip(CircleShape)
+            .background(colors.card, CircleShape)
+            .border(
+                width = if (isFocused) 1.dp else 0.5.dp,
+                color = if (isFocused) colors.azureAccent.copy(alpha = 0.65f) else colors.divider,
+                shape = CircleShape
+            )
+            .padding(start = 15.dp, end = if (query.isNotEmpty()) 6.dp else 15.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(
+            imageVector = PhosphorIcons.Search,
+            contentDescription = null,
+            tint = if (isFocused) colors.azureAccent else colors.textMuted,
+            modifier = Modifier.size(17.dp)
+        )
+        Box(modifier = Modifier.weight(1f)) {
+            if (query.isEmpty()) {
+                Text(
+                    text = "Search expenses, categories, wallets...",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontSize = 14.sp
+                    ),
+                    color = colors.textMuted,
+                    maxLines = 1
+                )
+            }
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                cursorBrush = SolidColor(colors.azureAccent),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontSize = 14.sp,
+                    color = colors.textPrimary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { isFocused = it.isFocused }
+            )
+        }
+        if (query.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(colors.inputSurface, CircleShape)
+                    .shiftlyPressClickable(role = Role.Button) {
+                        haptics.lightTick()
+                        onQueryChange("")
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = PhosphorIcons.Close,
+                    contentDescription = "Clear search",
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(13.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpenseMonthSection(
+    monthLabel: String,
+    itemCount: Int,
+    monthTotal: Double,
+    currencySymbol: String,
+    balancesHidden: Boolean,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val reduceMotion = rememberReduceMotionEnabled()
+    val cardShape = RoundedCornerShape(22.dp)
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = if (reduceMotion) tween(0) else ShiftlyMotion.snappyControlSpring(),
+        label = "expenseMonthChevron"
+    )
+    val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Button
+                ) {
+                    haptics.lightTick()
+                    onToggle()
+                }
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Text(
+                    text = monthLabel,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    ),
+                    color = colors.textPrimary,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape)
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "$itemCount",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp
+                        ).tabular(),
+                        color = colors.textSecondary
+                    )
+                }
+                Icon(
+                    imageVector = PhosphorIcons.ArrowDown,
+                    contentDescription = if (expanded) "Collapse $monthLabel" else "Expand $monthLabel",
+                    tint = colors.textMuted,
+                    modifier = Modifier
+                        .size(15.dp)
+                        .graphicsLayer { rotationZ = chevronRotation }
+                )
+            }
+
+            Text(
+                text = if (balancesHidden) {
+                    "$cleanSymbol ••••"
+                } else {
+                    formatHomeCurrency(cleanSymbol, monthTotal, showMinus = monthTotal > 0.004)
+                },
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
+                ).tabular(),
+                color = if (balancesHidden) colors.textMuted else colors.coralTextOnSurface
+            )
+        }
+
+        AnimatedVisibility(
+            visible = expanded,
+            enter = ShiftlyMotion.expandEnter(reduceMotion),
+            exit = ShiftlyMotion.shrinkExit(reduceMotion)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shiftlyLightCardElevation(shape = cardShape)
+                    .clip(cardShape)
+                    .background(colors.card, cardShape)
+                    .border(0.5.dp, colors.divider, cardShape)
+            ) {
+                content()
+            }
+        }
     }
 }
 

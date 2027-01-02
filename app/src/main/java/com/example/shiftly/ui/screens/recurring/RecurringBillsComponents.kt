@@ -62,8 +62,12 @@ import com.example.shiftly.data.local.RecurringBillEntity
 import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlyPrivacyContent
+import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
+import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.PhosphorIcons
+import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyPressClickable
@@ -90,6 +94,17 @@ private fun formatBillEditableAmount(value: Double): String {
     return if (stripped.scale() <= 0) stripped.toBigInteger().toString() else stripped.toPlainString()
 }
 
+private fun billCategoryAccent(category: String, colors: ShiftlyColors): Color {
+    return when (category.trim().lowercase()) {
+        "rent" -> colors.azureAccent
+        "utilities", "internet" -> colors.iosOrange
+        "subscriptions", "bills" -> colors.nightDiffPurple
+        "food" -> colors.iosOrange
+        "transport" -> colors.azureAccent
+        else -> colors.azureAccent
+    }
+}
+
 @Composable
 fun RecurringBillsSummaryCard(
     state: RecurringBillsUiState,
@@ -97,90 +112,198 @@ fun RecurringBillsSummaryCard(
 ) {
     val colors = ShiftlyColors.current
     val cleanSymbol = state.currencySymbol.trim().ifEmpty { "₱" }
-    val maskedText = "$cleanSymbol ××××"
-    val dividerColor = colors.divider
+    val maskedText = "$cleanSymbol ••••"
+    val cardShape = RoundedCornerShape(22.dp)
+    val totalCount = state.paidCount + state.unpaidCount
+    val paidTotal = (state.monthlyTotal - state.unpaidTotal).coerceAtLeast(0.0)
+    val allPaid = totalCount > 0 && state.unpaidCount == 0
+    val paidProgress = if (state.monthlyTotal > 0.004) {
+        (paidTotal / state.monthlyTotal).toFloat().coerceIn(0f, 1f)
+    } else if (totalCount > 0) {
+        state.paidCount.toFloat() / totalCount.toFloat()
+    } else {
+        0f
+    }
+    val animatedMonthlyTotal = rememberAnimatedCurrencyAmount(state.monthlyTotal)
+    val heroStyle = MaterialTheme.typography.displaySmall.copy(
+        fontFamily = GoogleSansFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.8).sp
+    ).tabular()
 
-    ShiftlyFolderSectionCard(
-        label = "Monthly bills",
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .shiftlyLightCardElevation(cardShape)
+            .clip(cardShape)
+            .background(colors.card, cardShape)
+            .border(0.5.dp, colors.divider, cardShape)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                text = if (state.balancesHidden) {
-                    maskedText
-                } else {
-                    formatHomeCurrency(cleanSymbol, state.monthlyTotal)
-                },
-                style = MaterialTheme.typography.displaySmall.copy(
+                text = state.currentMonthLabel.ifBlank { "Monthly bills" },
+                style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 32.sp
-                ).tabular(),
-                color = colors.textPrimary,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.5.sp
+                ),
+                color = colors.textSecondary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(
+                        color = if (allPaid) colors.mintContainer else colors.inputSurface,
+                        shape = CircleShape
+                    )
+                    .border(
+                        width = 0.5.dp,
+                        color = if (allPaid) colors.mintTextOnSurface.copy(alpha = 0.25f) else colors.divider,
+                        shape = CircleShape
+                    )
+                    .padding(horizontal = 9.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = when {
+                        totalCount == 0 -> "No bills"
+                        allPaid -> "All paid"
+                        else -> "${state.paidCount} of $totalCount paid"
+                    },
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp
+                    ).tabular(),
+                    color = if (allPaid) colors.mintTextOnSurface else colors.textSecondary,
+                    maxLines = 1
+                )
+            }
+        }
+
+        ShiftlyPrivacyContent(hidden = state.balancesHidden) { hidden ->
+            if (hidden) {
+                Text(
+                    text = maskedText,
+                    style = heroStyle,
+                    color = colors.textMuted
+                )
+            } else {
+                Text(
+                    text = buildHeroCurrencyAnnotatedString(
+                        formattedAmount = formatHomeCurrency(cleanSymbol, animatedMonthlyTotal),
+                        style = heroStyle,
+                        decimalColor = colors.textMuted
+                    ),
+                    style = heroStyle,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        if (totalCount > 0) {
+            ShiftlyProgressBar(
+                progress = paidProgress,
+                color = if (allPaid) colors.mintBright else colors.azurePrimary,
+                height = 6.dp
             )
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.dp)
-                    .background(dividerColor)
+                    .height(0.5.dp)
+                    .background(colors.divider)
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "Remaining unpaid",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textMuted
-                    )
-                    Text(
-                        text = if (state.balancesHidden) {
-                            maskedText
-                        } else {
-                            formatHomeCurrency(cleanSymbol, state.unpaidTotal)
-                        },
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        ).tabular(),
-                        color = if (state.unpaidTotal > 0.004) colors.coralTextOnSurface else colors.textMuted
-                    )
-                }
-
                 Column(
-                    horizontalAlignment = Alignment.End,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = "Status",
+                        text = "Remaining due",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.sp
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 11.5.sp
                         ),
                         color = colors.textMuted
                     )
                     Text(
-                        text = "${state.paidCount} paid · ${state.unpaidCount} due",
+                        text = if (state.balancesHidden) maskedText else formatHomeCurrency(cleanSymbol, state.unpaidTotal),
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.5.sp
                         ).tabular(),
-                        color = colors.textPrimary
+                        color = when {
+                            state.balancesHidden -> colors.textMuted
+                            state.unpaidTotal > 0.004 -> colors.coralTextOnSurface
+                            else -> colors.textSecondary
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .width(0.5.dp)
+                        .height(30.dp)
+                        .background(colors.divider)
+                )
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "Paid so far",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 11.5.sp
+                        ),
+                        color = colors.textMuted
+                    )
+                    Text(
+                        text = if (state.balancesHidden) maskedText else formatHomeCurrency(cleanSymbol, paidTotal),
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.5.sp
+                        ).tabular(),
+                        color = when {
+                            state.balancesHidden -> colors.textMuted
+                            paidTotal > 0.004 -> colors.mintTextOnSurface
+                            else -> colors.textSecondary
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
+        }
     }
 }
 
@@ -196,18 +319,25 @@ fun RecurringBillRowItem(
     val haptics = rememberShiftlyHaptics()
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
     val bill = item.entity
-    val meta = remember(bill.category, item.dueDayLabel, item.nextDueDateLabel, item.isPaidThisMonth) {
+    val iconAccent = if (item.isPaidThisMonth) {
+        colors.mintBright
+    } else if (item.isDueSoonOrOverdue) {
+        colors.coralBright
+    } else {
+        billCategoryAccent(bill.category, colors)
+    }
+    val meta = remember(bill.category, item.nextDueDateLabel, item.isPaidThisMonth) {
         if (item.isPaidThisMonth) {
-            "${bill.category} · ${item.dueDayLabel} · Next ${item.nextDueDateLabel}"
+            "${categoryDisplayLabel(bill.category)} · Next ${item.nextDueDateLabel}"
         } else {
-            "${bill.category} · ${item.dueDayLabel} · Due ${item.nextDueDateLabel}"
+            "${categoryDisplayLabel(bill.category)} · Due ${item.nextDueDateLabel}"
         }
     }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = 66.dp)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()
@@ -216,83 +346,110 @@ fun RecurringBillRowItem(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .weight(1f)
                 .padding(end = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = bill.title,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = meta,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontSize = 12.sp
-                ).tabular(),
-                color = if (item.isDueSoonOrOverdue) colors.coralTextOnSurface else colors.textMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (bill.note.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(iconAccent.copy(alpha = 0.14f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (item.isPaidThisMonth) PhosphorIcons.CheckCircle else categoryMaterialIcon(bill.category),
+                    contentDescription = bill.category,
+                    tint = iconAccent,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(
-                    text = bill.note,
-                    style = MaterialTheme.typography.bodySmall.copy(
+                    text = bill.title,
+                    style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
                     ),
-                    color = colors.textMuted,
+                    color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Text(
+                    text = meta,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = if (item.isDueSoonOrOverdue) FontWeight.Medium else FontWeight.Normal,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = if (item.isDueSoonOrOverdue) colors.coralTextOnSurface else colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (bill.note.isNotBlank()) {
+                    Text(
+                        text = bill.note,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontSize = 11.5.sp
+                        ),
+                        color = colors.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
         Column(
             horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Text(
                 text = if (balancesHidden) {
-                    "$cleanSymbol ××××"
+                    "$cleanSymbol ••••"
                 } else {
                     formatHomeCurrency(cleanSymbol, bill.amount)
                 },
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
+                    fontSize = 14.5.sp
                 ).tabular(),
-                color = colors.textPrimary,
+                color = if (balancesHidden) colors.textMuted else colors.textPrimary,
                 maxLines = 1
             )
 
             if (item.isPaidThisMonth) {
                 Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(colors.mintContainer, CircleShape)
+                        .border(0.5.dp, colors.mintTextOnSurface.copy(alpha = 0.25f), CircleShape)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        imageVector = PhosphorIcons.CheckCircle,
+                        imageVector = PhosphorIcons.Check,
                         contentDescription = null,
                         tint = colors.mintTextOnSurface,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(11.dp)
                     )
                     Text(
                         text = "Paid",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp
+                            fontSize = 11.sp
                         ),
                         color = colors.mintTextOnSurface
                     )
@@ -300,18 +457,19 @@ fun RecurringBillRowItem(
             } else {
                 Box(
                     modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .height(30.dp)
                         .clip(CircleShape)
-                        .background(colors.navActivePillFill)
+                        .background(colors.azureContainer, CircleShape)
+                        .border(0.5.dp, colors.azureAccent.copy(alpha = 0.3f), CircleShape)
                         .shiftlyPressClickable(role = Role.Button) {
                             haptics.lightTick()
                             onMarkPaid()
                         }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Mark paid",
+                        text = "Pay",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,

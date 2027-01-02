@@ -177,7 +177,7 @@ fun ExpenseSummaryCard(
     totalReceiptCount: Int,
     categoryBreakdown: List<CategorySpendSummary>,
     currencySymbol: String,
-    selectedMonth: YearMonth = YearMonth.now(),
+    selectedMonth: YearMonth? = null,
     selectedCategory: String = "All",
     balancesHidden: Boolean = false,
     onSelectCategory: (String) -> Unit = {}
@@ -185,137 +185,189 @@ fun ExpenseSummaryCard(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
-    val periodLabel = remember(selectedMonth, locale) {
-        selectedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
+    val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
+    val cardShape = RoundedCornerShape(22.dp)
+    val periodCaption = remember(selectedMonth, selectedCategory, locale) {
+        val period = selectedMonth?.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
+        when {
+            !selectedCategory.equals("All", ignoreCase = true) && period != null ->
+                "${categoryDisplayLabel(selectedCategory)} · $period"
+            !selectedCategory.equals("All", ignoreCase = true) ->
+                "${categoryDisplayLabel(selectedCategory)} spend"
+            period != null ->
+                "Spent in $period"
+            else ->
+                "Total spent"
+        }
     }
     val hasSpend = monthlyTotal > 0.004
     val amountColor = if (hasSpend) colors.coralTextOnSurface else colors.textPrimary
     val decimalColor = if (hasSpend) colors.coralTextOnSurface.copy(alpha = 0.62f) else colors.textMuted
     val countLabel = remember(expenseCount, totalReceiptCount) {
-        val base = if (expenseCount == 1) "1 expense" else "$expenseCount expenses"
+        val base = if (expenseCount == 1) "1 item" else "$expenseCount items"
         if (totalReceiptCount > 0) "$base · $totalReceiptCount receipt${if (totalReceiptCount == 1) "" else "s"}" else base
     }
+    val reduceMotion = rememberReduceMotionEnabled()
+    val animatedMonthlyTotal = rememberAnimatedCurrencyAmount(monthlyTotal)
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .shiftlyLightCardElevation(cardShape)
+            .clip(cardShape)
+            .background(colors.card, cardShape)
+            .border(0.5.dp, colors.divider, cardShape)
+            .animateContentSize(com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(reduceMotion))
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Surface(
-            shape = ShiftlyShapes.Card,
-            color = colors.card,
-            shadowElevation = 0.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlyLightCardElevation(ShiftlyShapes.Card)
-                .clip(ShiftlyShapes.Card)
-                .shiftlyCardDepthOutline(ShiftlyShapes.Card)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            val reduceMotion = rememberReduceMotionEnabled()
-            val animatedMonthlyTotal = rememberAnimatedCurrencyAmount(monthlyTotal)
-            Column(
+            Text(
+                text = periodCaption,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.5.sp
+                ),
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(colors.inputSurface, CircleShape)
+                    .border(0.5.dp, colors.divider, CircleShape)
+                    .padding(horizontal = 9.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = countLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp
+                    ).tabular(),
+                    color = colors.textSecondary,
+                    maxLines = 1
+                )
+            }
+        }
+
+        val heroStyle = MaterialTheme.typography.displaySmall.copy(
+            fontFamily = GoogleSansFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 34.sp,
+            lineHeight = 40.sp,
+            letterSpacing = (-0.8).sp
+        ).tabular()
+        ShiftlyPrivacyContent(hidden = balancesHidden) { hidden ->
+            if (hidden) {
+                Text(
+                    text = "$cleanSymbol ••••",
+                    style = heroStyle,
+                    color = colors.textMuted
+                )
+            } else {
+                Text(
+                    text = buildHeroCurrencyAnnotatedString(
+                        formattedAmount = formatHomeCurrency(cleanSymbol, animatedMonthlyTotal),
+                        style = heroStyle,
+                        decimalColor = decimalColor
+                    ),
+                    style = heroStyle,
+                    color = amountColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        if (categoryBreakdown.isNotEmpty()) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .animateContentSize(com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(reduceMotion))
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .height(6.dp)
+                    .clip(ExpensePillShape)
+                    .background(colors.progressTrack),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                val heroStyle = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 32.sp
-                ).tabular()
-                ShiftlyPrivacyContent(hidden = balancesHidden) { hidden ->
-                    if (hidden) {
-                        Text(
-                            text = "×××××",
-                            style = heroStyle,
-                            color = amountColor
-                        )
-                    } else {
-                        Text(
-                            text = buildHeroCurrencyAnnotatedString(
-                                formattedAmount = formatHomeCurrency(currencySymbol, animatedMonthlyTotal),
-                                style = heroStyle,
-                                decimalColor = decimalColor
-                            ),
-                            style = heroStyle,
-                            color = amountColor
-                        )
-                    }
-                }
-
-            if (categoryBreakdown.isNotEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(5.dp)
-                        .clip(ExpensePillShape)
-                        .background(colors.progressTrack),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    categoryBreakdown.forEach { item ->
-                        if (item.fraction > 0f) {
-                            val animatedWeight by animateFloatAsState(
-                                targetValue = item.fraction.coerceAtLeast(0.05f),
-                                animationSpec = if (reduceMotion) tween(0) else com.example.shiftly.ui.theme.ShiftlyMotion.gentleFloatSpring(),
-                                label = "expenseCategoryBarWeight"
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .weight(animatedWeight.coerceAtLeast(0.01f))
-                                    .fillMaxHeight()
-                                    .clip(ExpensePillShape)
-                                    .background(categoryAccentColor(item.category, colors))
-                            )
-                        }
-                    }
-                }
-
-                // Clickable category legend pills that filter on tap
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    categoryBreakdown.forEach { item ->
-                        val pct = (item.fraction * 100f).roundToInt().coerceIn(0, 100)
-                        val accentColor = categoryAccentColor(item.category, colors)
-                        val isActive = selectedCategory.equals(item.category, ignoreCase = true)
-                        val amountText = if (balancesHidden) "××××" else formatHomeCurrency(currencySymbol, item.totalAmount)
-                        val pillBg by animateColorAsState(
-                            targetValue = if (isActive) accentColor.copy(alpha = 0.16f) else colors.inputSurface,
-                            animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
-                            label = "expenseLegendBg"
-                        )
-                        val pillText by animateColorAsState(
-                            targetValue = if (isActive) accentColor else colors.textSecondary,
-                            animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
-                            label = "expenseLegendText"
+                categoryBreakdown.forEach { item ->
+                    if (item.fraction > 0f) {
+                        val animatedWeight by animateFloatAsState(
+                            targetValue = item.fraction.coerceAtLeast(0.05f),
+                            animationSpec = if (reduceMotion) tween(0) else com.example.shiftly.ui.theme.ShiftlyMotion.gentleFloatSpring(),
+                            label = "expenseCategoryBarWeight"
                         )
                         Box(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(color = pillBg, shape = CircleShape)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    if (isActive) onSelectCategory("All") else onSelectCategory(item.category)
-                                }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "${categoryDisplayLabel(item.category)} · $amountText ($pct%)",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                                    fontSize = 12.sp
-                                ).tabular(),
-                                color = pillText,
-                                maxLines = 1
+                                .weight(animatedWeight.coerceAtLeast(0.01f))
+                                .fillMaxHeight()
+                                .clip(ExpensePillShape)
+                                .background(categoryAccentColor(item.category, colors))
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                categoryBreakdown.forEach { item ->
+                    val pct = (item.fraction * 100f).roundToInt().coerceIn(0, 100)
+                    val accentColor = categoryAccentColor(item.category, colors)
+                    val isActive = selectedCategory.equals(item.category, ignoreCase = true)
+                    val amountText = if (balancesHidden) "$cleanSymbol ••••" else formatHomeCurrency(cleanSymbol, item.totalAmount)
+                    val pillBg by animateColorAsState(
+                        targetValue = if (isActive) accentColor.copy(alpha = 0.16f) else colors.inputSurface,
+                        animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
+                        label = "expenseLegendBg"
+                    )
+                    val pillText by animateColorAsState(
+                        targetValue = if (isActive) accentColor else colors.textSecondary,
+                        animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
+                        label = "expenseLegendText"
+                    )
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(color = pillBg, shape = CircleShape)
+                            .border(
+                                width = 0.5.dp,
+                                color = if (isActive) accentColor.copy(alpha = 0.35f) else colors.divider,
+                                shape = CircleShape
                             )
-                        }
-                        }
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                if (isActive) onSelectCategory("All") else onSelectCategory(item.category)
+                            }
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(accentColor, CircleShape)
+                        )
+                        Text(
+                            text = "${categoryDisplayLabel(item.category)} · $amountText ($pct%)",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
+                                fontSize = 11.5.sp
+                            ).tabular(),
+                            color = pillText,
+                            maxLines = 1
+                        )
                     }
                 }
             }
@@ -332,27 +384,37 @@ fun ExpenseEmptyCard(
     onAddExpense: () -> Unit = {}
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val cardShape = RoundedCornerShape(22.dp)
     val emptyTitle = if (isCompletelyEmpty) {
         "No expenses yet"
     } else {
         "No matching expenses"
     }
+    val emptySubtitle = if (isCompletelyEmpty) {
+        "Log your daily spending to see category breakdowns and monthly trends"
+    } else {
+        "Try clearing your search or switching category and month filters"
+    }
 
-    Surface(
-        shape = ShiftlyShapes.Card,
-        color = colors.card,
-        shadowElevation = 0.dp,
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shiftlyLightCardElevation(ShiftlyShapes.Card)
-            .clip(ShiftlyShapes.Card)
+            .shiftlyLightCardElevation(cardShape)
+            .clip(cardShape)
+            .background(colors.card, cardShape)
+            .border(0.5.dp, colors.divider, cardShape)
+            .padding(horizontal = 24.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .size(54.dp)
+                .clip(CircleShape)
+                .background(colors.inputSurface, CircleShape)
+                .border(0.5.dp, colors.divider, CircleShape),
+            contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = PhosphorIcons.ReceiptLong,
@@ -360,19 +422,73 @@ fun ExpenseEmptyCard(
                 tint = colors.textMuted,
                 modifier = Modifier.size(24.dp)
             )
-            Text(
-                text = emptyTitle,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = colors.textPrimary,
-                textAlign = TextAlign.Center
-            )
-            if (!isCompletelyEmpty && onClearFilters != null) {
-                com.example.shiftly.ui.components.ShiftlySecondaryTextButton(
+        }
+        Text(
+            text = emptyTitle,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp
+            ),
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = emptySubtitle,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontSize = 13.sp,
+                lineHeight = 18.sp
+            ),
+            color = colors.textMuted,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        if (isCompletelyEmpty) {
+            Box(
+                modifier = Modifier
+                    .height(40.dp)
+                    .clip(CircleShape)
+                    .background(brush = colors.accentBrush(), shape = CircleShape)
+                    .shiftlyPressClickable(role = Role.Button) {
+                        haptics.lightTick()
+                        onAddExpense()
+                    }
+                    .padding(horizontal = 18.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Add expense",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    ),
+                    color = colors.onAccent
+                )
+            }
+        } else if (onClearFilters != null) {
+            Box(
+                modifier = Modifier
+                    .height(38.dp)
+                    .clip(CircleShape)
+                    .background(colors.azureContainer, CircleShape)
+                    .border(0.5.dp, colors.azureAccent.copy(alpha = 0.25f), CircleShape)
+                    .shiftlyPressClickable(role = Role.Button) {
+                        haptics.lightTick()
+                        onClearFilters()
+                    }
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
                     text = "Clear filters",
-                    onClick = onClearFilters
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    ),
+                    color = colors.azureAccent
                 )
             }
         }
@@ -403,7 +519,14 @@ fun ExpenseDayGroupRow(
             !path.isNullOrBlank() && File(path).exists()
         }
     }
-    val iconShape = RoundedCornerShape(11.dp)
+    val accent = categoryAccentColor(expense.category, colors)
+    val walletLabel = remember(expense.walletName) {
+        com.example.shiftly.utils.WalletBalanceCalculator.displayWalletLabel(expense.walletName)
+    }
+    val metaText = remember(expense.category, walletLabel) {
+        "${categoryDisplayLabel(expense.category)} · $walletLabel"
+    }
+    val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
 
     Row(
         modifier = Modifier
@@ -413,107 +536,115 @@ fun ExpenseDayGroupRow(
                 haptics.lightTick()
                 onClick()
             }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
             modifier = Modifier
                 .weight(1f)
-                .padding(end = 10.dp),
+                .padding(end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(iconShape)
-                    .background(colors.coralContainer, iconShape),
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.14f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = categoryMaterialIcon(expense.category),
                     contentDescription = expense.category,
-                    tint = colors.coralTextOnSurface,
-                    modifier = Modifier.size(18.dp)
+                    tint = accent,
+                    modifier = Modifier.size(19.dp)
                 )
             }
 
-            Row(
+            Column(
                 modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Text(
-                    text = expense.title,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                if (hasReceipt) {
-                    Box(
-                        modifier = Modifier
-                            .size(26.dp)
-                            .clip(CircleShape)
-                            .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape)
-                            .shiftlyPressClickable(onClickLabel = "View receipt for ${expense.title}") {
-                                haptics.lightTick()
-                                onViewReceipt(expense)
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.AttachFile,
-                            contentDescription = "View receipt",
-                            tint = colors.azureAccent,
-                            modifier = Modifier.size(13.dp)
-                        )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = expense.title,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.5.sp
+                        ),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (hasReceipt) {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(colors.azureContainer, CircleShape)
+                                .border(0.5.dp, colors.azureAccent.copy(alpha = 0.25f), CircleShape)
+                                .shiftlyPressClickable(onClickLabel = "View receipt for ${expense.title}") {
+                                    haptics.lightTick()
+                                    onViewReceipt(expense)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.AttachFile,
+                                contentDescription = "View receipt",
+                                tint = colors.azureAccent,
+                                modifier = Modifier.size(12.dp)
+                            )
+                        }
                     }
                 }
+                Text(
+                    text = metaText,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 12.sp
+                    ),
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
+            Text(
+                text = if (balancesHidden) {
+                    "$cleanSymbol ••••"
+                } else {
+                    formatHomeCurrency(cleanSymbol, expense.amount, showMinus = true)
+                },
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.5.sp
+                ).tabular(),
+                color = if (balancesHidden) colors.textMuted else colors.coralTextOnSurface,
+                maxLines = 1
+            )
             Text(
                 text = dateLabel,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp,
-                    fontFeatureSettings = "tnum"
-                ),
+                    fontSize = 11.5.sp
+                ).tabular(),
                 color = colors.textMuted,
                 maxLines = 1
-            )
-            Text(
-                text = if (balancesHidden) {
-                    "$currencySymbol ××××"
-                } else {
-                    formatHomeCurrency(currencySymbol, expense.amount, showMinus = true)
-                },
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    fontFeatureSettings = "tnum"
-                ),
-                color = if (balancesHidden) colors.textMuted else colors.coralTextOnSurface,
-                maxLines = 1
-            )
-            Icon(
-                imageVector = PhosphorIcons.ChevronRight,
-                contentDescription = null,
-                tint = colors.textMuted,
-                modifier = Modifier.size(14.dp)
             )
         }
     }
@@ -645,7 +776,7 @@ fun ExpenseItemCard(
             }
 
             Text(
-                text = if (balancesHidden) "××××" else formatHomeCurrency(currencySymbol, expense.amount, showMinus = true),
+                text = if (balancesHidden) "••••" else formatHomeCurrency(currencySymbol, expense.amount, showMinus = true),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold,

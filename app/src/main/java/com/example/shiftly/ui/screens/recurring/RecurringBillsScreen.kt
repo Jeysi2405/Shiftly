@@ -1,12 +1,18 @@
 package com.example.shiftly.ui.screens.recurring
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,9 +34,13 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -40,21 +52,23 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.data.local.RecurringBillEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
-import com.example.shiftly.ui.components.ShiftlyFolderSectionCard
 import com.example.shiftly.ui.components.ShiftlyFrostedFloatingAddBar
 import com.example.shiftly.ui.components.ShiftlyFrostedFloatingBarBottomClearance
 import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
-import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
+import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.navigation.QuickAddWalletPickerSheet
 import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.screens.formatHomeCurrency
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.utils.WalletBalanceCalculator
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.ShiftlyMotion
+import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
+import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
@@ -236,49 +250,101 @@ fun RecurringBillsScreenContent(
 
             if (state.unpaidBills.isEmpty() && state.paidBills.isEmpty()) {
                 item(key = "empty_state", contentType = "empty_state") {
+                    val haptics = rememberShiftlyHaptics()
+                    val cardShape = RoundedCornerShape(22.dp)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .shiftlyCard(ShiftlyShapes.Card)
-                            .padding(vertical = 28.dp, horizontal = 20.dp),
+                            .shiftlyLightCardElevation(cardShape)
+                            .clip(cardShape)
+                            .background(colors.card, cardShape)
+                            .border(0.5.dp, colors.divider, cardShape)
+                            .padding(vertical = 32.dp, horizontal = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            imageVector = PhosphorIcons.EventRepeat,
-                            contentDescription = null,
-                            tint = colors.textMuted,
-                            modifier = Modifier.size(24.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(54.dp)
+                                .clip(CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.EventRepeat,
+                                contentDescription = null,
+                                tint = colors.textMuted,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                         Text(
                             text = "No recurring bills yet",
-                            style = MaterialTheme.typography.titleSmall.copy(
+                            style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp
                             ),
                             color = colors.textPrimary,
                             textAlign = TextAlign.Center
                         )
+                        Text(
+                            text = "Track rent, utilities, and subscriptions so you never miss a due date",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp
+                            ),
+                            color = colors.textMuted,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Box(
+                            modifier = Modifier
+                                .height(40.dp)
+                                .clip(CircleShape)
+                                .background(brush = colors.accentBrush(), shape = CircleShape)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    onAddBillClick()
+                                }
+                                .padding(horizontal = 18.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Add bill",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.onAccent
+                            )
+                        }
                     }
                 }
             } else {
                 if (state.unpaidBills.isNotEmpty()) {
                     item(key = "unpaid_section", contentType = "bill_group") {
                         Box(
-    modifier = Modifier
-        .animateItem(
-            fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
-            placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
-            fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
-        )
-        .fillMaxWidth()
-) {
+                            modifier = Modifier
+                                .animateItem(
+                                    fadeInSpec = ShiftlyMotion.listFadeInSpec(),
+                                    placementSpec = ShiftlyMotion.listPlacementSpec(),
+                                    fadeOutSpec = ShiftlyMotion.listFadeOutSpec()
+                                )
+                                .fillMaxWidth()
+                        ) {
                             RecurringBillsGroupSection(
                                 header = "Due",
                                 items = state.unpaidBills,
+                                subtotal = state.unpaidTotal,
+                                subtotalColor = colors.coralTextOnSurface,
                                 currencySymbol = state.currencySymbol,
                                 balancesHidden = state.balancesHidden,
+                                collapsible = false,
+                                expanded = true,
+                                onToggle = {},
                                 onItemClick = { onEditBillClick(it.entity) },
                                 onMarkPaidClick = onMarkPaidClick
                             )
@@ -288,40 +354,32 @@ fun RecurringBillsScreenContent(
 
                 if (state.paidBills.isNotEmpty()) {
                     item(key = "paid_section", contentType = "bill_group") {
-                        var isPaidExpanded by androidx.compose.runtime.saveable.rememberSaveable {
-                            mutableStateOf(false)
+                        var isPaidExpanded by rememberSaveable { mutableStateOf(state.unpaidBills.isEmpty()) }
+                        val paidTotal = remember(state.paidBills) {
+                            state.paidBills.sumOf { it.entity.amount.coerceAtLeast(0.0) }
                         }
-                        val reduceMotionPaid = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
-                        Column(
+                        Box(
                             modifier = Modifier
                                 .animateItem(
-                                    fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
-                                    placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
-                                    fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+                                    fadeInSpec = ShiftlyMotion.listFadeInSpec(),
+                                    placementSpec = ShiftlyMotion.listPlacementSpec(),
+                                    fadeOutSpec = ShiftlyMotion.listFadeOutSpec()
                                 )
-                                .fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                .fillMaxWidth()
                         ) {
-                            com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
-                                title = "Paid this month",
-                                countLabel = "${state.paidBills.size}",
+                            RecurringBillsGroupSection(
+                                header = "Paid this month",
+                                items = state.paidBills,
+                                subtotal = paidTotal,
+                                subtotalColor = colors.mintTextOnSurface,
+                                currencySymbol = state.currencySymbol,
+                                balancesHidden = state.balancesHidden,
+                                collapsible = true,
                                 expanded = isPaidExpanded,
-                                onToggle = { isPaidExpanded = !isPaidExpanded }
+                                onToggle = { isPaidExpanded = !isPaidExpanded },
+                                onItemClick = { onEditBillClick(it.entity) },
+                                onMarkPaidClick = onMarkPaidClick
                             )
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = isPaidExpanded,
-                                enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionPaid),
-                                exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionPaid)
-                            ) {
-                                RecurringBillsGroupSection(
-                                    header = "",
-                                    items = state.paidBills,
-                                    currencySymbol = state.currencySymbol,
-                                    balancesHidden = state.balancesHidden,
-                                    onItemClick = { onEditBillClick(it.entity) },
-                                    onMarkPaidClick = onMarkPaidClick
-                                )
-                            }
                         }
                     }
                 }
@@ -352,59 +410,139 @@ fun RecurringBillsScreenContent(
 private fun RecurringBillsGroupSection(
     header: String,
     items: List<RecurringBillUiItem>,
+    subtotal: Double,
+    subtotalColor: androidx.compose.ui.graphics.Color,
     currencySymbol: String,
     balancesHidden: Boolean,
+    collapsible: Boolean,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     onItemClick: (RecurringBillUiItem) -> Unit,
     onMarkPaidClick: (RecurringBillUiItem) -> Unit
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val reduceMotion = rememberReduceMotionEnabled()
     val dividerColor = colors.divider
-    if (header.isNotBlank()) {
-        ShiftlyFolderSectionCard(
-            label = header,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            items.forEachIndexed { idx, item ->
-                RecurringBillRowItem(
-                    item = item,
-                    currencySymbol = currencySymbol,
-                    balancesHidden = balancesHidden,
-                    onClick = { onItemClick(item) },
-                    onMarkPaid = { onMarkPaidClick(item) }
+    val cardShape = RoundedCornerShape(22.dp)
+    val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = if (reduceMotion) tween(0) else ShiftlyMotion.snappyControlSpring(),
+        label = "billsGroupChevron"
+    )
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .then(
+                    if (collapsible) {
+                        Modifier.clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Button
+                        ) {
+                            haptics.lightTick()
+                            onToggle()
+                        }
+                    } else {
+                        Modifier
+                    }
                 )
-                if (idx < items.lastIndex) {
-                    Box(
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Text(
+                    text = header,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    ),
+                    color = colors.textPrimary,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape)
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "${items.size}",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp
+                        ).tabular(),
+                        color = colors.textSecondary
+                    )
+                }
+                if (collapsible) {
+                    Icon(
+                        imageVector = PhosphorIcons.ArrowDown,
+                        contentDescription = if (expanded) "Collapse $header" else "Expand $header",
+                        tint = colors.textMuted,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .height(1.dp)
-                            .background(dividerColor)
+                            .size(15.dp)
+                            .graphicsLayer { rotationZ = chevronRotation }
                     )
                 }
             }
+
+            Text(
+                text = if (balancesHidden) "$cleanSymbol ••••" else formatHomeCurrency(cleanSymbol, subtotal),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
+                ).tabular(),
+                color = if (balancesHidden) colors.textMuted else subtotalColor
+            )
         }
-    } else {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlyCard(ShiftlyShapes.Card)
+
+        AnimatedVisibility(
+            visible = expanded,
+            enter = ShiftlyMotion.expandEnter(reduceMotion),
+            exit = ShiftlyMotion.shrinkExit(reduceMotion)
         ) {
-            items.forEachIndexed { idx, item ->
-                RecurringBillRowItem(
-                    item = item,
-                    currencySymbol = currencySymbol,
-                    balancesHidden = balancesHidden,
-                    onClick = { onItemClick(item) },
-                    onMarkPaid = { onMarkPaidClick(item) }
-                )
-                if (idx < items.lastIndex) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .height(1.dp)
-                            .background(dividerColor)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shiftlyLightCardElevation(cardShape)
+                    .clip(cardShape)
+                    .background(colors.card, cardShape)
+                    .border(0.5.dp, colors.divider, cardShape)
+            ) {
+                items.forEachIndexed { idx, item ->
+                    RecurringBillRowItem(
+                        item = item,
+                        currencySymbol = currencySymbol,
+                        balancesHidden = balancesHidden,
+                        onClick = { onItemClick(item) },
+                        onMarkPaid = { onMarkPaidClick(item) }
                     )
+                    if (idx < items.lastIndex) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 68.dp, end = 16.dp)
+                                .height(0.5.dp)
+                                .background(dividerColor)
+                        )
+                    }
                 }
             }
         }
