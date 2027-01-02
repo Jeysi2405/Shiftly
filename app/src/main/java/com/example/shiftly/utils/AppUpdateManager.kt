@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
 import com.example.shiftly.BuildConfig
 import java.io.BufferedOutputStream
@@ -126,8 +127,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.43.5",
+            versionName = "4.44.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Revised the repository README to cover all current Shifty features, privacy guarantees, and tech stack",
+                "Removed the Feedback feature and replaced it with a new App Info screen under Settings",
+                "Added app version, build number, one-tap copy, full feature overview, and repository link inside App Info",
+                "Updated Terms and Privacy notes to match the removal of email feedback"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.43.5",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Redesigned the Add Loan and Edit Loan screens with clean hairline section cards, hero monthly installment input, quick term preset pills, circular schedule badges, and a live total payable preview",
                 "Redesigned the 13th Month and Deductions screen with an accrual progress hero card, capsule year picker, monthly circular badges, bullet privacy masks, and a live deduction preview in the editor sheet",
@@ -1437,6 +1448,14 @@ object AppUpdateManager {
             @Suppress("DEPRECATION")
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         }.getOrNull()?.takeIf { it.isNotBlank() } ?: BuildConfig.VERSION_NAME
+    }
+
+    fun getInstalledVersionCode(context: Context): Long {
+        return runCatching {
+            @Suppress("DEPRECATION")
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            PackageInfoCompat.getLongVersionCode(info)
+        }.getOrNull()?.takeIf { it > 0L } ?: BuildConfig.VERSION_CODE.toLong()
     }
 
     fun getDownloadedApkFile(context: Context): File {

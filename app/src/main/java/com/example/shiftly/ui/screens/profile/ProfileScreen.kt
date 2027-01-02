@@ -60,7 +60,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.data.backup.CsvExportKind
@@ -99,11 +98,10 @@ import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
-private const val DEVELOPER_FEEDBACK_EMAIL = "jameschristian.huelar24@gmail.com"
 private val BACKUP_PICKER_MIME_TYPES = arrayOf("application/zip", "application/json", "text/plain", "*/*")
 
 private enum class ActiveSettingsSheet {
-    FEEDBACK,
+    APP_INFO,
     LEGAL_TERMS,
     LEGAL_PRIVACY,
     LEGAL_DISCLAIMER,
@@ -162,6 +160,9 @@ fun ProfileScreen(
     val context = LocalContext.current
     val installedVersion = remember(context) {
         AppUpdateManager.getInstalledVersionName(context)
+    }
+    val installedBuildNumber = remember(context) {
+        AppUpdateManager.getInstalledVersionCode(context)
     }
     val scope = rememberCoroutineScope()
     var activeSheet by remember { mutableStateOf<ActiveSettingsSheet?>(null) }
@@ -323,6 +324,7 @@ fun ProfileScreen(
     SettingsScreenContent(
         state = state,
         installedVersion = installedVersion,
+        installedBuildNumber = installedBuildNumber,
         updateState = updateState,
         onBack = onBack,
         onOpenSheet = onOpenSheet,
@@ -489,24 +491,11 @@ fun ProfileScreen(
     }
 
     when (activeSheet) {
-        ActiveSettingsSheet.FEEDBACK -> {
-            FeedbackBottomSheet(
-                defaultName = "",
-                onDismiss = { activeSheet = null },
-                onSendFeedback = { feedbackType, subject, senderName, details, includeDeviceInfo ->
-                    val launched = launchFeedbackEmail(
-                        context = context,
-                        feedbackType = feedbackType,
-                        subject = subject,
-                        senderName = senderName,
-                        details = details,
-                        includeDeviceInfo = includeDeviceInfo
-                    )
-                    activeSheet = null
-                    if (!launched) {
-                        onShowMessage("No email app installed on this device")
-                    }
-                }
+        ActiveSettingsSheet.APP_INFO -> {
+            AppInfoBottomSheet(
+                versionName = installedVersion,
+                buildNumber = installedBuildNumber,
+                onDismiss = { activeSheet = null }
             )
         }
 
@@ -686,6 +675,7 @@ fun ProfileScreen(
 private fun SettingsScreenContent(
     state: ProfileUiState,
     installedVersion: String,
+    installedBuildNumber: Long = 1L,
     updateState: UpdateState,
     onOpenSheet: (ActiveSettingsSheet) -> Unit,
     onBack: (() -> Unit)? = null,
@@ -922,9 +912,10 @@ private fun SettingsScreenContent(
                             )
                             SettingsGroupDivider()
                             ProfilePitchBlackRow(
-                                icon = PhosphorIcons.ChatBubble,
-                                title = "Feedback",
-                                onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
+                                icon = PhosphorIcons.Smartphone,
+                                title = "App info",
+                                subtitle = "v$installedVersion · Build $installedBuildNumber",
+                                onClick = { onOpenSheet(ActiveSettingsSheet.APP_INFO) }
                             )
                         }
                     }
@@ -1009,53 +1000,6 @@ private fun SettingsScreenContent(
             )
         }
     }
-}
-
-private fun launchFeedbackEmail(
-    context: Context,
-    feedbackType: String,
-    subject: String,
-    senderName: String,
-    details: String,
-    includeDeviceInfo: Boolean
-): Boolean {
-    val cleanSubject = subject.trim().ifBlank { feedbackType }
-    val emailSubject = "[Shifty $feedbackType] $cleanSubject"
-    val emailBody = buildString {
-        append(details.trim())
-        if (senderName.isNotBlank()) {
-            append("\n\nFrom: ")
-            append(senderName.trim())
-        }
-        if (includeDeviceInfo) {
-            val appVersion = AppUpdateManager.getInstalledVersionName(context)
-            val deviceModel = listOf(Build.MANUFACTURER, Build.MODEL)
-                .filter { it.isNotBlank() }
-                .joinToString(" ")
-            append("\n\n---\n")
-            append("App Version: $appVersion\n")
-            append("Android OS: Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n")
-            append("Device: $deviceModel")
-        }
-    }
-
-    val mailtoIntent = Intent(Intent.ACTION_SENDTO, "mailto:$DEVELOPER_FEEDBACK_EMAIL".toUri()).apply {
-        putExtra(Intent.EXTRA_EMAIL, arrayOf(DEVELOPER_FEEDBACK_EMAIL))
-        putExtra(Intent.EXTRA_SUBJECT, emailSubject)
-        putExtra(Intent.EXTRA_TEXT, emailBody)
-    }
-
-    return runCatching {
-        context.startActivity(mailtoIntent)
-    }.recoverCatching {
-        val fallbackIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "message/rfc822"
-            putExtra(Intent.EXTRA_EMAIL, arrayOf(DEVELOPER_FEEDBACK_EMAIL))
-            putExtra(Intent.EXTRA_SUBJECT, emailSubject)
-            putExtra(Intent.EXTRA_TEXT, emailBody)
-        }
-        context.startActivity(Intent.createChooser(fallbackIntent, "Send Feedback"))
-    }.isSuccess
 }
 
 private fun shareExportFile(

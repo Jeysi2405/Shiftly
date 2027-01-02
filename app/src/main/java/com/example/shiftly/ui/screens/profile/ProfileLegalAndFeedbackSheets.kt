@@ -1,56 +1,31 @@
 package com.example.shiftly.ui.screens.profile
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import android.content.Intent
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -62,62 +37,37 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
-import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
-import com.example.shiftly.ui.components.ShiftlyIosSwitch
-import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
-import com.example.shiftly.ui.components.ShiftlyOutlineVariant
-import com.example.shiftly.ui.components.ShiftlySheetHeader
-import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
-import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
-import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
-import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
-import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyScreenEntrance
-import com.example.shiftly.ui.components.shiftlySheetEntrance
-import com.example.shiftly.ui.components.shiftlySheetScrimColor
-import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
-import com.example.shiftly.ui.screens.SmokedSheetTopShape
-import com.example.shiftly.ui.screens.smokedGlassSheet
-import com.example.shiftly.ui.theme.PureWhite
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.ShiftlyMotion
-import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
-import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.delay
-import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 enum class LegalTopic(
     val sheetTitle: String,
@@ -183,10 +133,6 @@ private fun termsClauses(): List<LegalClause> = listOf(
     LegalClause(
         heading = "Limitation of liability",
         body = "The author and contributors are not liable for financial losses, missed due dates, payroll discrepancies, or data loss resulting from reliance on app estimates, delayed device reminders, or unbacked-up device resets."
-    ),
-    LegalClause(
-        heading = "Feedback",
-        body = "Messages you send through Feedback open your own email app voluntarily. Suggestions and bug reports you choose to share may be used to improve Shifty without obligation."
     )
 )
 
@@ -209,7 +155,7 @@ private fun privacyClauses(): List<LegalClause> = listOf(
     ),
     LegalClause(
         heading = "Backups, exports, and minimal network access",
-        body = "ZIP backups and CSV exports are generated locally on your phone and shared only with apps you explicitly select. Shifty only uses the internet when you check for, view the changelog of, or download official signed updates from GitHub Releases, or when you open your email app to send feedback."
+        body = "ZIP backups and CSV exports are generated locally on your phone and shared only with apps you explicitly select. Shifty only uses the internet when you check for, view the changelog of, or download official signed updates from GitHub Releases."
     ),
     LegalClause(
         heading = "Full control of your data",
@@ -586,210 +532,552 @@ fun LegalInfoBottomSheet(
     }
 }
 
-private val FEEDBACK_TYPE_OPTIONS = listOf("Suggestion", "Bug", "Other")
+private const val SHIFTY_GITHUB_REPO_URL = "https://github.com/Jeysi2405/Shiftly"
 
-@OptIn(ExperimentalMaterial3Api::class)
+private data class AppInfoFeatureItem(
+    val icon: ImageVector,
+    val title: String,
+    val description: String,
+    val accentKind: AppInfoAccent
+)
+
+private enum class AppInfoAccent {
+    AZURE,
+    MINT,
+    ORANGE
+}
+
+private val APP_INFO_FEATURES = listOf(
+    AppInfoFeatureItem(
+        icon = PhosphorIcons.HomeActive,
+        title = "Home & Activity Overview",
+        description = "View cash flow, semi-monthly cutoff pay, active loan progress, and an in-app notification inbox, plus a unified Activity timeline with search, filters, and monthly net flow totals.",
+        accentKind = AppInfoAccent.AZURE
+    ),
+    AppInfoFeatureItem(
+        icon = PhosphorIcons.Add,
+        title = "Quick Add",
+        description = "Log expenses, work shifts, wallet transfers, and loan payments from one fast bottom sheet with saved presets, custom date and time pickers, and receipt photos.",
+        accentKind = AppInfoAccent.AZURE
+    ),
+    AppInfoFeatureItem(
+        icon = PhosphorIcons.Schedule,
+        title = "Work Shifts & Payroll",
+        description = "Log shifts with reusable templates and automatic Philippine DOLE wage math (Regular, Rest Day, Holidays, Overtime, Night Differential, and breaks), cutoff schedules, payday auto-splits, and 13th month & deductions tracking.",
+        accentKind = AppInfoAccent.MINT
+    ),
+    AppInfoFeatureItem(
+        icon = PhosphorIcons.AccountBalanceWallet,
+        title = "Wallets & Card Vault",
+        description = "Manage Cash on Hand, e-wallets, and bank accounts with transfers, plus an on-device Bank Card Vault encrypted via Android Keystore.",
+        accentKind = AppInfoAccent.AZURE
+    ),
+    AppInfoFeatureItem(
+        icon = PhosphorIcons.ReceiptLong,
+        title = "Expenses & Recurring Bills",
+        description = "Track daily spending with custom categories, receipt photo attachments, category breakdown charts, and recurring monthly bills with paid status and due alerts.",
+        accentKind = AppInfoAccent.ORANGE
+    ),
+    AppInfoFeatureItem(
+        icon = PhosphorIcons.Payments,
+        title = "Loans, IOUs & Split Bill",
+        description = "Monitor installment loans with payoff progress and due reminders, track IOUs (Owed to me / I owe) with net balances, and split group bills with per-person status.",
+        accentKind = AppInfoAccent.MINT
+    ),
+    AppInfoFeatureItem(
+        icon = PhosphorIcons.Lock,
+        title = "Privacy, Backups & Updates",
+        description = "100% offline local storage with zero accounts, ads, or trackers. Includes App Lock (PIN & biometrics), Hide Balances mode, home widgets, ZIP backups, CSV exports, and signed GitHub releases.",
+        accentKind = AppInfoAccent.MINT
+    )
+)
+
 @Composable
-fun FeedbackBottomSheet(
-    defaultName: String,
-    onDismiss: () -> Unit,
-    onSendFeedback: (
-        feedbackType: String,
-        subject: String,
-        senderName: String,
-        details: String,
-        includeDeviceInfo: Boolean
-    ) -> Unit
+fun AppInfoBottomSheet(
+    versionName: String,
+    buildNumber: Long,
+    onDismiss: () -> Unit
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val context = LocalContext.current
+    @Suppress("DEPRECATION")
+    val clipboardManager = LocalClipboardManager.current
+    val cardShape = RoundedCornerShape(22.dp)
+    val metricShape = RoundedCornerShape(16.dp)
+    var copiedVersionInfo by remember { mutableStateOf(false) }
 
-    var selectedType by remember { mutableStateOf(FEEDBACK_TYPE_OPTIONS.first()) }
-    var subjectInput by remember { mutableStateOf("") }
-    var nameInput by remember(defaultName) { mutableStateOf(defaultName.trim()) }
-    var detailsInput by remember { mutableStateOf("") }
-    var includeDeviceInfo by remember { mutableStateOf(true) }
+    LaunchedEffect(copiedVersionInfo) {
+        if (copiedVersionInfo) {
+            delay(1800)
+            copiedVersionInfo = false
+        }
+    }
 
-    val canSend = detailsInput.isNotBlank()
-
-    ShiftlyModalBottomSheet(
-        onDismiss = onDismiss,
-        sheetState = sheetState,
-        verticalSpacing = 14.dp
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
-        ShiftlySheetHeader(title = "Send feedback")
-
-        ShiftlySlidingSegmentedControl(
-            options = FEEDBACK_TYPE_OPTIONS,
-            selectedOption = selectedType,
-            labelProvider = { it },
-            onSelect = { selectedType = it },
-            height = 44.dp,
-            withOutline = false,
-            fontSize = 13.sp,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        FeedbackInsetTextField(
-            label = "Subject",
-            value = subjectInput,
-            onValueChange = { subjectInput = it },
-            placeholder = "Short summary (e.g., Feature idea or bug)",
-            singleLine = true,
-            capitalization = KeyboardCapitalization.Sentences
-        )
-
-        FeedbackInsetTextField(
-            label = "Name (optional)",
-            value = nameInput,
-            onValueChange = { nameInput = it },
-            placeholder = "e.g., Juan",
-            singleLine = true,
-            capitalization = KeyboardCapitalization.Words
-        )
-
-        FeedbackInsetTextField(
-            label = "Details",
-            value = detailsInput,
-            onValueChange = { detailsInput = it },
-            placeholder = "Describe your suggestion or the steps to reproduce the bug...",
-            singleLine = false,
-            minHeight = 110.dp,
-            capitalization = KeyboardCapitalization.Sentences
-        )
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 54.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(colors.inputSurface, RoundedCornerShape(16.dp))
-                .border(0.5.dp, colors.divider, RoundedCornerShape(16.dp))
-                .shiftlyPressClickable(role = Role.Switch) {
-                    haptics.lightTick()
-                    includeDeviceInfo = !includeDeviceInfo
-                }
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = "Include app & device info",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.5.sp
-                    ),
-                    color = colors.textPrimary
-                )
+        val view = LocalView.current
+        val isDark = colors.isDark
+        SideEffect {
+            val window = (view.parent as? DialogWindowProvider)?.window
+            if (window != null) {
+                window.setDimAmount(0f)
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !isDark
+                controller.isAppearanceLightNavigationBars = !isDark
             }
-            ShiftlyIosSwitch(
-                checked = includeDeviceInfo,
-                onCheckedChange = {
-                    haptics.lightTick()
-                    includeDeviceInfo = it
-                }
-            )
         }
 
-        ShiftlyBlueSaveButton(
-            text = "Send feedback",
-            enabled = canSend,
-            onClick = {
-                if (canSend) {
-                    haptics.lightTick()
-                    onSendFeedback(
-                        selectedType,
-                        subjectInput.trim(),
-                        nameInput.trim(),
-                        detailsInput.trim(),
-                        includeDeviceInfo
-                    )
+        val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val backdropState = rememberShiftlyFrostedBackdropState()
+        val scrollState = rememberScrollState()
+        val isScrolled by remember(scrollState) {
+            derivedStateOf { scrollState.value > 0 }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .shiftlyScreenEntrance()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .shiftlyFrostedBackdropSource(backdropState)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
+                        .padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = statusBarTop + ShiftlyFrostedSubTopBarHeight + 12.dp,
+                            bottom = navBarBottom + 32.dp
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    // App identity & build hero card
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 600.dp)
+                            .shiftlyLightCardElevation(cardShape)
+                            .clip(cardShape)
+                            .background(colors.card, cardShape)
+                            .border(0.5.dp, colors.divider, cardShape)
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.Smartphone,
+                                        contentDescription = null,
+                                        tint = colors.azureAccent,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = "Shifty",
+                                        style = MaterialTheme.typography.titleLarge.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 21.sp
+                                        ),
+                                        color = colors.textPrimary
+                                    )
+                                    Text(
+                                        text = "Personal finance & work shift tracker",
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontSize = 12.5.sp
+                                        ),
+                                        color = colors.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (copiedVersionInfo) colors.mintContainer.copy(alpha = 0.72f) else colors.inputSurface,
+                                        CircleShape
+                                    )
+                                    .border(0.5.dp, colors.divider, CircleShape)
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        clipboardManager.setText(
+                                            AnnotatedString(
+                                                "Shifty v$versionName (Build $buildNumber) · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+                                            )
+                                        )
+                                        copiedVersionInfo = true
+                                    }
+                                    .padding(horizontal = 11.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = if (copiedVersionInfo) PhosphorIcons.Check else PhosphorIcons.Copy,
+                                    contentDescription = null,
+                                    tint = if (copiedVersionInfo) colors.mintTextOnSurface else colors.textSecondary,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = if (copiedVersionInfo) "Copied" else "Copy",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.5.sp
+                                    ),
+                                    color = if (copiedVersionInfo) colors.mintTextOnSurface else colors.textSecondary
+                                )
+                            }
+                        }
+
+                        // Version and Build Number metrics strip
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(metricShape)
+                                    .background(colors.inputSurface, metricShape)
+                                    .border(0.5.dp, colors.divider, metricShape)
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = "Version",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 11.5.sp
+                                    ),
+                                    color = colors.textMuted
+                                )
+                                Text(
+                                    text = "v$versionName",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 17.sp
+                                    ).tabular(),
+                                    color = colors.textPrimary
+                                )
+                            }
+
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(metricShape)
+                                    .background(colors.inputSurface, metricShape)
+                                    .border(0.5.dp, colors.divider, metricShape)
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = "Build number",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 11.5.sp
+                                    ),
+                                    color = colors.textMuted
+                                )
+                                Text(
+                                    text = buildNumber.toString(),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 17.sp
+                                    ).tabular(),
+                                    color = colors.textPrimary
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "Shifty is a calm, private, offline-first personal finance and work shift tracker for Android. Track work shifts, semi-monthly payroll, 13th month pay and deductions, wallets, saved bank cards, daily expenses, recurring bills, split bills, IOU records, and installment loans directly on your device.",
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontSize = 13.5.sp,
+                                lineHeight = 20.5.sp
+                            ),
+                            color = colors.textSecondaryStrong
+                        )
+                    }
+
+                    // Editorial section header: What Shifty Does
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 600.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "What Shifty does",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textSecondary,
+                            modifier = Modifier.padding(horizontal = 6.dp)
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .shiftlyLightCardElevation(cardShape)
+                                .clip(cardShape)
+                                .background(colors.card, cardShape)
+                                .border(0.5.dp, colors.divider, cardShape)
+                        ) {
+                            APP_INFO_FEATURES.forEachIndexed { index, feature ->
+                                val iconTint = when (feature.accentKind) {
+                                    AppInfoAccent.AZURE -> colors.azureAccent
+                                    AppInfoAccent.MINT -> colors.mintTextOnSurface
+                                    AppInfoAccent.ORANGE -> colors.iosOrange
+                                }
+                                val iconFill = when (feature.accentKind) {
+                                    AppInfoAccent.AZURE -> colors.azureAccent.copy(alpha = 0.12f)
+                                    AppInfoAccent.MINT -> colors.mintContainer.copy(alpha = 0.72f)
+                                    AppInfoAccent.ORANGE -> colors.iosOrange.copy(alpha = 0.14f)
+                                }
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(38.dp)
+                                            .clip(CircleShape)
+                                            .background(iconFill, CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = feature.icon,
+                                            contentDescription = null,
+                                            tint = iconTint,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Text(
+                                            text = feature.title,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 14.5.sp
+                                            ),
+                                            color = colors.textPrimary
+                                        )
+                                        Text(
+                                            text = feature.description,
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontSize = 13.sp,
+                                                lineHeight = 19.sp
+                                            ),
+                                            color = colors.textSecondary
+                                        )
+                                    }
+                                }
+
+                                if (index < APP_INFO_FEATURES.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(start = 66.dp, end = 16.dp),
+                                        thickness = 0.5.dp,
+                                        color = colors.divider
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Editorial section header: Details & Source
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 600.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Details",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textSecondary,
+                            modifier = Modifier.padding(horizontal = 6.dp)
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .shiftlyLightCardElevation(cardShape)
+                                .clip(cardShape)
+                                .background(colors.card, cardShape)
+                                .border(0.5.dp, colors.divider, cardShape)
+                        ) {
+                            AppInfoDetailRow(label = "Developer", value = "Jeysi")
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                thickness = 0.5.dp,
+                                color = colors.divider
+                            )
+                            AppInfoDetailRow(label = "Storage", value = "100% Offline · On-device")
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                thickness = 0.5.dp,
+                                color = colors.divider
+                            )
+                            AppInfoDetailRow(
+                                label = "Platform",
+                                value = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+                            )
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                thickness = 0.5.dp,
+                                color = colors.divider
+                            )
+                            AppInfoDetailRow(label = "License", value = "MIT License")
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                thickness = 0.5.dp,
+                                color = colors.divider
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Intent.ACTION_VIEW, SHIFTY_GITHUB_REPO_URL.toUri())
+                                            )
+                                        }
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Repository",
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 14.sp
+                                    ),
+                                    color = colors.textSecondary
+                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Jeysi2405/Shiftly",
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 14.sp
+                                        ),
+                                        color = colors.azureAccent
+                                    )
+                                    Icon(
+                                        imageVector = PhosphorIcons.ChevronRight,
+                                        contentDescription = null,
+                                        tint = colors.azureAccent,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-            },
-            modifier = Modifier.padding(top = 2.dp)
-        )
+            }
+
+            ShiftlyFrostedSubScreenTopBar(
+                title = "App info",
+                backdropState = backdropState,
+                isScrolled = isScrolled,
+                onBack = onDismiss,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+        }
     }
 }
 
 @Composable
-private fun FeedbackInsetTextField(
+private fun AppInfoDetailRow(
     label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    singleLine: Boolean,
-    minHeight: Dp = 52.dp,
-    capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences
+    value: String
 ) {
     val colors = ShiftlyColors.current
-    var isFocused by remember { mutableStateOf(false) }
-    val fieldShape = RoundedCornerShape(16.dp)
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
+            style = MaterialTheme.typography.bodyMedium.copy(
                 fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
-                fontSize = 12.5.sp
+                fontSize = 14.sp
             ),
-            color = if (isFocused) colors.azureAccent else colors.textSecondary,
-            modifier = Modifier.padding(horizontal = 2.dp)
+            color = colors.textSecondary
         )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = minHeight)
-                .clip(fieldShape)
-                .background(colors.inputSurface, fieldShape)
-                .border(
-                    width = if (isFocused) 1.dp else 0.5.dp,
-                    color = if (isFocused) colors.azureAccent.copy(alpha = 0.65f) else colors.divider,
-                    shape = fieldShape
-                )
-                .padding(horizontal = 14.dp, vertical = 13.dp)
-        ) {
-            if (value.isEmpty()) {
-                Text(
-                    text = placeholder,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 15.sp,
-                        lineHeight = 20.sp
-                    ),
-                    color = colors.textMuted
-                )
-            }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = singleLine,
-                keyboardOptions = KeyboardOptions(capitalization = capitalization),
-                cursorBrush = SolidColor(colors.azureAccent),
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 15.sp,
-                    color = colors.textPrimary,
-                    lineHeight = 20.sp
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onFocusChanged { isFocused = it.isFocused }
-                    .let { mod ->
-                        if (!singleLine) mod.heightIn(min = (minHeight - 28.dp).coerceAtLeast(68.dp)) else mod
-                    }
-            )
-        }
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp
+            ).tabular(),
+            color = colors.textPrimary
+        )
     }
 }
