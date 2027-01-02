@@ -126,8 +126,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.41.3",
+            versionName = "4.43.5",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned the Add Loan and Edit Loan screens with clean hairline section cards, hero monthly installment input, quick term preset pills, circular schedule badges, and a live total payable preview",
+                "Redesigned the 13th Month and Deductions screen with an accrual progress hero card, capsule year picker, monthly circular badges, bullet privacy masks, and a live deduction preview in the editor sheet",
+                "Redesigned the Changelog screen with a frosted top bar, current release banner, version pills, and crisp bullet formatting",
+                "Added the MIT License screen under Settings and redesigned Disclaimer, Privacy, Terms and Conditions, and MIT License with frosted headers, topic hero cards, numbered clauses, updated 2027 legal text, and one-tap license copy"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.41.3",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Redesigned the Loans and Loan Detail screens with a total remaining hero card, payoff progress bar, circular icon badges, cleaner due reminders, and upgraded payment rows",
                 "Redesigned the IOU Tracker screen with a net balance hero card showing owed to me vs I owe totals, circular initial avatars, cleaner status pills, and compact pay buttons",

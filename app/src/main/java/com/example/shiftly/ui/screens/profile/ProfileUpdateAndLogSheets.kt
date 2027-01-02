@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,9 +27,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -87,12 +91,16 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.example.shiftly.data.backup.CsvExportKind
 import com.example.shiftly.data.local.AppThemeMode
+import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyScreenEntrance
@@ -437,6 +445,7 @@ fun ViewLogBottomSheet(
     onDismiss: () -> Unit
 ) {
     val colors = ShiftlyColors.current
+    val cardShape = RoundedCornerShape(22.dp)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -445,46 +454,59 @@ fun ViewLogBottomSheet(
             decorFitsSystemWindows = false
         )
     ) {
-        Column(
+        val view = LocalView.current
+        val isDark = colors.isDark
+        SideEffect {
+            val window = (view.parent as? DialogWindowProvider)?.window
+            if (window != null) {
+                window.setDimAmount(0f)
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !isDark
+                controller.isAppearanceLightNavigationBars = !isDark
+            }
+        }
+
+        val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val backdropState = rememberShiftlyFrostedBackdropState()
+        val logScrollState = rememberScrollState()
+        val isScrolled by remember(logScrollState) {
+            derivedStateOf { logScrollState.value > 0 }
+        }
+
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(colors.background)
-                .statusBarsPadding()
                 .shiftlyScreenEntrance()
         ) {
-            ShiftlySubScreenTopBar(
-                title = "Changelog",
-                onBack = onDismiss
-            )
-
-            val logScrollState = rememberScrollState()
-            val showTopFade by remember(logScrollState) {
-                derivedStateOf { logScrollState.value > 0 }
-            }
-            val topFadeAlpha by animateFloatAsState(
-                targetValue = if (showTopFade) 1f else 0f,
-                animationSpec = tween(durationMillis = 160),
-                label = "changelogTopFadeAlpha"
-            )
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxSize()
+                    .shiftlyFrostedBackdropSource(backdropState)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .navigationBarsPadding()
                         .verticalScroll(logScrollState)
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = statusBarTop + ShiftlyFrostedSubTopBarHeight + 12.dp,
+                            bottom = navBarBottom + 32.dp
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     when (state) {
                         ViewLogState.Loading -> {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 40.dp),
+                                    .shiftlyLightCardElevation(cardShape)
+                                    .clip(cardShape)
+                                    .background(colors.card, cardShape)
+                                    .border(0.5.dp, colors.divider, cardShape)
+                                    .padding(vertical = 44.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
@@ -494,7 +516,7 @@ fun ViewLogBottomSheet(
                                     modifier = Modifier.size(28.dp)
                                 )
                                 Text(
-                                    text = "Loading changelog...",
+                                    text = "Loading release history...",
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Medium
@@ -505,14 +527,87 @@ fun ViewLogBottomSheet(
                         }
 
                         is ViewLogState.Loaded -> {
+                            val latest = state.entries.firstOrNull()
+                            if (latest != null) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .shiftlyLightCardElevation(cardShape)
+                                        .clip(cardShape)
+                                        .background(colors.card, cardShape)
+                                        .border(0.5.dp, colors.divider, cardShape)
+                                        .padding(18.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .clip(CircleShape)
+                                            .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = PhosphorIcons.History,
+                                            contentDescription = null,
+                                            tint = colors.azureAccent,
+                                            modifier = Modifier.size(21.dp)
+                                        )
+                                    }
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Text(
+                                            text = "Shifty v${latest.versionName}",
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 17.sp
+                                            ).tabular(),
+                                            color = colors.textPrimary
+                                        )
+                                        Text(
+                                            text = "${state.entries.size} signed ${if (state.entries.size == 1) "release" else "releases"} tracked",
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontSize = 12.5.sp
+                                            ).tabular(),
+                                            color = colors.textMuted
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(colors.mintContainer.copy(alpha = 0.72f), CircleShape)
+                                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = "Latest",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 11.5.sp
+                                            ),
+                                            color = colors.mintTextOnSurface
+                                        )
+                                    }
+                                }
+                            }
+
                             state.entries.forEachIndexed { index, entry ->
+                                val isLatest = index == 0
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .shiftlyLightCardElevation(ShiftlyShapes.Card)
-                                        .clip(ShiftlyShapes.Card)
-                                        .background(colors.card, ShiftlyShapes.Card)
-                                        .shiftlyCardDepthOutline(shape = ShiftlyShapes.Card)
+                                        .shiftlyLightCardElevation(cardShape)
+                                        .clip(cardShape)
+                                        .background(colors.card, cardShape)
+                                        .border(
+                                            width = if (isLatest) 0.75.dp else 0.5.dp,
+                                            color = if (isLatest) colors.azureAccent.copy(alpha = 0.30f) else colors.divider,
+                                            shape = cardShape
+                                        )
                                         .padding(horizontal = 18.dp, vertical = 16.dp),
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
@@ -525,31 +620,46 @@ fun ViewLogBottomSheet(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            Text(
-                                                text = "Version ${entry.versionName}",
-                                                style = MaterialTheme.typography.titleMedium.copy(
-                                                    fontFamily = GoogleSansFontFamily,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 16.sp
-                                                ).tabular(),
-                                                color = colors.textPrimary
-                                            )
-                                            if (index == 0) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(CircleShape)
+                                                    .background(
+                                                        if (isLatest) colors.azureAccent.copy(alpha = 0.14f) else colors.inputSurface,
+                                                        CircleShape
+                                                    )
+                                                    .border(
+                                                        0.5.dp,
+                                                        if (isLatest) colors.azureAccent.copy(alpha = 0.25f) else colors.divider,
+                                                        CircleShape
+                                                    )
+                                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                                            ) {
+                                                Text(
+                                                    text = "v${entry.versionName}",
+                                                    style = MaterialTheme.typography.labelLarge.copy(
+                                                        fontFamily = GoogleSansFontFamily,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 13.5.sp
+                                                    ).tabular(),
+                                                    color = if (isLatest) colors.azureAccent else colors.textPrimary
+                                                )
+                                            }
+                                            if (isLatest) {
                                                 Box(
                                                     modifier = Modifier
                                                         .clip(CircleShape)
-                                                        .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape)
+                                                        .background(colors.mintContainer.copy(alpha = 0.72f), CircleShape)
                                                         .padding(horizontal = 8.dp, vertical = 3.dp),
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     Text(
-                                                        text = "Latest",
+                                                        text = "Current",
                                                         style = MaterialTheme.typography.labelSmall.copy(
                                                             fontFamily = GoogleSansFontFamily,
                                                             fontWeight = FontWeight.SemiBold,
-                                                            fontSize = 12.sp
+                                                            fontSize = 11.sp
                                                         ),
-                                                        color = colors.azureAccent
+                                                        color = colors.mintTextOnSurface
                                                     )
                                                 }
                                             }
@@ -567,33 +677,35 @@ fun ViewLogBottomSheet(
                                         }
                                     }
 
-                                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(0.5.dp)
+                                            .background(colors.divider)
+                                    )
+
+                                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                                         entry.changes.forEach { change ->
-                                            ReleaseBulletLine(text = change)
+                                            ReleaseBulletLine(
+                                                text = change,
+                                                accentDot = isLatest
+                                            )
                                         }
                                     }
                                 }
                             }
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(32.dp))
                 }
-
-                // Smooth solid-to-clear black fade directly below sticky header (only visible when scrolled)
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .height(22.dp)
-                        .graphicsLayer { alpha = topFadeAlpha }
-                        .background(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(colors.background, Color.Transparent)
-                            )
-                        )
-                )
             }
+
+            ShiftlyFrostedSubScreenTopBar(
+                title = "Changelog",
+                backdropState = backdropState,
+                isScrolled = isScrolled,
+                onBack = onDismiss,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
         }
     }
 }
@@ -605,24 +717,27 @@ private fun formatConsistentBullet(raw: String): String {
 }
 
 @Composable
-internal fun ReleaseBulletLine(text: String) {
+internal fun ReleaseBulletLine(
+    text: String,
+    accentDot: Boolean = false
+) {
     val colors = ShiftlyColors.current
     val formatted = remember(text) { formatConsistentBullet(text) }
     if (formatted.isEmpty()) return
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Text(
-            text = "–",
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                lineHeight = 21.sp
-            ),
-            color = colors.textMuted
+        Box(
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .size(5.dp)
+                .clip(CircleShape)
+                .background(
+                    if (accentDot) colors.azureAccent else colors.textMuted.copy(alpha = 0.65f),
+                    CircleShape
+                )
         )
         Text(
             text = formatted,
@@ -918,7 +1033,7 @@ fun CsvPreviewFullScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "$rowCountLabel × $sizeLabel",
+                                    text = "$rowCountLabel · $sizeLabel",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontSize = 12.sp

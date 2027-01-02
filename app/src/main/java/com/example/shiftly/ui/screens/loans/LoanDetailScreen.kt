@@ -63,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -717,33 +718,43 @@ internal fun LoanMultilineNoteField(
     placeholder: String
 ) {
     val colors = ShiftlyColors.current
-    val shape = RoundedCornerShape(18.dp)
+    var isFocused by remember { mutableStateOf(false) }
+    val cardShape = RoundedCornerShape(22.dp)
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
+            style = MaterialTheme.typography.titleSmall.copy(
                 fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 13.sp
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp
             ),
-            color = colors.textSecondary
+            color = if (isFocused) colors.azureAccent else colors.textSecondary,
+            modifier = Modifier.padding(horizontal = 4.dp)
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 76.dp)
-                .shiftlyCard(ShiftlyShapes.Card)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .heightIn(min = 84.dp)
+                .shiftlyLightCardElevation(cardShape)
+                .clip(cardShape)
+                .background(colors.card, cardShape)
+                .border(
+                    width = if (isFocused) 1.dp else 0.5.dp,
+                    color = if (isFocused) colors.azureAccent.copy(alpha = 0.65f) else colors.divider,
+                    shape = cardShape
+                )
+                .padding(horizontal = 18.dp, vertical = 14.dp)
         ) {
             if (value.isEmpty()) {
                 Text(
                     text = placeholder,
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontSize = 15.sp
+                        fontSize = 15.sp,
+                        lineHeight = 21.sp
                     ),
                     color = colors.textMuted
                 )
@@ -756,11 +767,15 @@ internal fun LoanMultilineNoteField(
                 maxLines = 4,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
                     fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
                     fontSize = 15.sp,
+                    lineHeight = 21.sp,
                     color = colors.textPrimary
                 ),
                 cursorBrush = SolidColor(colors.azureAccent),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { isFocused = it.isFocused }
             )
         }
     }

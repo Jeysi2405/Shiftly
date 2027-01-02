@@ -107,6 +107,7 @@ private enum class ActiveSettingsSheet {
     LEGAL_TERMS,
     LEGAL_PRIVACY,
     LEGAL_DISCLAIMER,
+    LEGAL_MIT_LICENSE,
     VIEW_LOG,
     CURRENCY,
     HOURLY_RATE,
@@ -125,21 +126,21 @@ private enum class SettingsPinFlow {
 }
 
 private val CURRENCY_OPTIONS = listOf(
-    SettingsPickerOption("₱", "₱ × Philippine Peso", "PHP"),
-    SettingsPickerOption("$", "$ × US Dollar", "USD"),
-    SettingsPickerOption("€", "€ × Euro", "EUR"),
-    SettingsPickerOption("£", "£ × British Pound", "GBP"),
-    SettingsPickerOption("¥", "¥ × Japanese Yen", "JPY"),
-    SettingsPickerOption("S$", "S$ × Singapore Dollar", "SGD"),
-    SettingsPickerOption("A$", "A$ × Australian Dollar", "AUD"),
-    SettingsPickerOption("₩", "₩ × South Korean Won", "KRW")
+    SettingsPickerOption("₱", "₱ · Philippine Peso", "PHP"),
+    SettingsPickerOption("$", "$ · US Dollar", "USD"),
+    SettingsPickerOption("€", "€ · Euro", "EUR"),
+    SettingsPickerOption("£", "£ · British Pound", "GBP"),
+    SettingsPickerOption("¥", "¥ · Japanese Yen", "JPY"),
+    SettingsPickerOption("S$", "S$ · Singapore Dollar", "SGD"),
+    SettingsPickerOption("A$", "A$ · Australian Dollar", "AUD"),
+    SettingsPickerOption("₩", "₩ · South Korean Won", "KRW")
 )
 
 private fun formatCategoriesSummary(customCount: Int, hiddenCount: Int): String = when {
     customCount == 0 && hiddenCount == 0 -> "Default categories"
     customCount > 0 && hiddenCount == 0 -> "$customCount custom added"
     customCount == 0 && hiddenCount > 0 -> "$hiddenCount hidden"
-    else -> "$customCount custom × $hiddenCount hidden"
+    else -> "$customCount custom · $hiddenCount hidden"
 }
 
 private fun formatCurrencyOption(symbol: String): String {
@@ -530,6 +531,13 @@ fun ProfileScreen(
             )
         }
 
+        ActiveSettingsSheet.LEGAL_MIT_LICENSE -> {
+            LegalInfoBottomSheet(
+                topic = LegalTopic.MIT_LICENSE,
+                onDismiss = { activeSheet = null }
+            )
+        }
+
         ActiveSettingsSheet.VIEW_LOG -> {
             ViewLogBottomSheet(
                 state = viewLogState,
@@ -761,7 +769,7 @@ private fun SettingsScreenContent(
                                 subtitle = if (state.notificationsEnabled) {
                                     formatReminderTime(state.shiftReminderHour, state.shiftReminderMinute)
                                 } else {
-                                    "${formatReminderTime(state.shiftReminderHour, state.shiftReminderMinute)} × Notifications off"
+                                    "${formatReminderTime(state.shiftReminderHour, state.shiftReminderMinute)} · Notifications off"
                                 },
                                 onClick = { onOpenSheet(ActiveSettingsSheet.SHIFT_REMINDER_TIME) }
                             )
@@ -940,6 +948,12 @@ private fun SettingsScreenContent(
                                 title = "Terms and conditions",
                                 onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
                             )
+                            SettingsGroupDivider()
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.CheckCircle,
+                                title = "MIT license",
+                                onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_MIT_LICENSE) }
+                            )
                         }
                     }
 
@@ -963,7 +977,7 @@ private fun SettingsScreenContent(
                                 textAlign = TextAlign.Center
                             )
                             Text(
-                                text = "© 2026 All rights reserved",
+                                text = "MIT License · © 2026-2027 Jeysi",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Normal,

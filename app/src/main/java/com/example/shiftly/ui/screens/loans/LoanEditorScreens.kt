@@ -62,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -146,6 +147,7 @@ import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.formatHomeCurrency
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
@@ -467,6 +469,8 @@ private fun LoanEditorFormContent(
         )
     }
 
+    val cardShape = RoundedCornerShape(22.dp)
+
     Column(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -474,312 +478,405 @@ private fun LoanEditorFormContent(
                 .fillMaxWidth()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp)
-                .padding(top = topContentPadding, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(top = topContentPadding, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // Group 1: Loan item + Total price & Down payment
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shiftlyCard(ShiftlyShapes.Card)
-            ) {
-                LoanFlatInputRow(
-                    label = "Loan name",
-                    value = gadgetName,
-                    onValueChange = { gadgetName = it },
-                    placeholder = "Loan name",
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    trailingContent = if (gadgetName.isNotEmpty()) {
-                        {
-                            Box(
+            // Section 1: Loan details
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Loan details",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    ),
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shiftlyLightCardElevation(cardShape)
+                        .clip(cardShape)
+                        .background(colors.card, cardShape)
+                        .border(0.5.dp, dividerColor, cardShape)
+                ) {
+                    LoanFlatInputRow(
+                        label = "Loan name",
+                        value = gadgetName,
+                        onValueChange = { gadgetName = it },
+                        placeholder = "e.g. Phone, Motorcycle, Laptop",
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        trailingContent = if (gadgetName.isNotEmpty()) {
+                            {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.inputSurface, CircleShape)
+                                        .clickable(role = Role.Button) { gadgetName = "" },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.Close,
+                                        contentDescription = "Clear name",
+                                        tint = colors.textMuted,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
+                            }
+                        } else {
+                            null
+                        }
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .height(0.5.dp)
+                            .background(dividerColor)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LoanFlatInputRow(
+                            label = "Total price",
+                            value = totalPriceText,
+                            onValueChange = {
+                                totalPriceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
+                            },
+                            placeholder = "0",
+                            prefix = cleanSymbol,
+                            tabularNumbers = true,
+                            visualTransformation = ShiftlyThousandsVisualTransformation,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .width(0.5.dp)
+                                .height(40.dp)
+                                .background(dividerColor)
+                        )
+
+                        LoanFlatInputRow(
+                            label = "Down payment",
+                            value = downpaymentText,
+                            onValueChange = {
+                                downpaymentText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
+                            },
+                            placeholder = "0",
+                            prefix = cleanSymbol,
+                            tabularNumbers = true,
+                            visualTransformation = ShiftlyThousandsVisualTransformation,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            // Section 2: Payment plan (Hero Monthly installment + 1-tap 0% autofill + Quick term pills)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Payment plan",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    ),
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shiftlyLightCardElevation(cardShape)
+                        .clip(cardShape)
+                        .background(colors.card, cardShape)
+                        .border(0.5.dp, dividerColor, cardShape)
+                ) {
+                    val showZeroInterestFill = zeroInterestMonthly > 0.004 &&
+                        kotlin.math.abs(parsedMonthlyInstallment - zeroInterestMonthly) > 0.01
+                    val heroMonthlyStyle = MaterialTheme.typography.headlineMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 30.sp,
+                        lineHeight = 36.sp,
+                        letterSpacing = (-0.6).sp,
+                        fontFeatureSettings = "tnum",
+                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                        color = colors.textPrimary
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Monthly installment",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.5.sp
+                                ),
+                                color = colors.textSecondary
+                            )
+
+                            if (showZeroInterestFill) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape)
+                                        .border(0.5.dp, colors.azureAccent.copy(alpha = 0.25f), CircleShape)
+                                        .shiftlyPressClickable(role = Role.Button) {
+                                            haptics.lightTick()
+                                            monthlyInstallmentText = formatLoanEditable(zeroInterestMonthly)
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = "0% · ${formatHomeCurrency(cleanSymbol, zeroInterestMonthly)}",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 11.5.sp
+                                        ).tabular(),
+                                        color = colors.azureAccent,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = cleanSymbol,
+                                style = heroMonthlyStyle.copy(
+                                    color = if (monthlyInstallmentText.isEmpty()) colors.textMuted else colors.textSecondary
+                                )
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            BasicTextField(
+                                value = monthlyInstallmentText,
+                                onValueChange = {
+                                    monthlyInstallmentText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
+                                },
+                                singleLine = true,
+                                textStyle = heroMonthlyStyle,
+                                cursorBrush = SolidColor(colors.azureAccent),
+                                visualTransformation = ShiftlyThousandsVisualTransformation,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                decorationBox = { inner ->
+                                    Box(contentAlignment = Alignment.CenterStart) {
+                                        if (monthlyInstallmentText.isEmpty()) {
+                                            Text(
+                                                text = "0",
+                                                style = heroMonthlyStyle.copy(color = colors.textMuted),
+                                                maxLines = 1
+                                            )
+                                        }
+                                        inner()
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (monthlyInstallmentText.isNotEmpty()) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.inputSurface, CircleShape)
+                                        .clickable(role = Role.Button) { monthlyInstallmentText = "" },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.Close,
+                                        contentDescription = "Clear monthly installment",
+                                        tint = colors.textMuted,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .height(0.5.dp)
+                            .background(dividerColor)
+                    )
+
+                    // Terms selector: quick preset pills + custom inline months input
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Loan term",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.5.sp
+                                ),
+                                color = colors.textSecondary
+                            )
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
                                 modifier = Modifier
-                                    .size(30.dp)
                                     .clip(CircleShape)
-                                    .clickable(role = Role.Button) { gadgetName = "" },
-                                contentAlignment = Alignment.Center
+                                    .background(colors.inputSurface, CircleShape)
+                                    .border(0.5.dp, dividerColor, CircleShape)
+                                    .padding(horizontal = 12.dp, vertical = 5.dp)
                             ) {
-                                Icon(
-                                    imageVector = PhosphorIcons.Close,
-                                    contentDescription = "Clear name",
-                                    tint = colors.textMuted,
-                                    modifier = Modifier.size(15.dp)
+                                BasicTextField(
+                                    value = termsText,
+                                    onValueChange = { termsText = it.filter { ch -> ch.isDigit() }.take(3) },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    cursorBrush = SolidColor(colors.azureAccent),
+                                    textStyle = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.5.sp,
+                                        textAlign = TextAlign.End,
+                                        fontFeatureSettings = "tnum",
+                                        color = colors.textPrimary
+                                    ),
+                                    modifier = Modifier.width(34.dp)
+                                )
+                                Text(
+                                    text = "mos",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 12.sp
+                                    ),
+                                    color = colors.textMuted
                                 )
                             }
                         }
-                    } else {
-                        null
-                    }
-                )
 
-                Box(
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            LOAN_QUICK_TERMS.forEach { months ->
+                                val isSelected = parsedTerms == months
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(34.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (isSelected) colors.textPrimary else colors.inputSurface,
+                                            CircleShape
+                                        )
+                                        .then(
+                                            if (!isSelected) {
+                                                Modifier.border(0.5.dp, dividerColor, CircleShape)
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
+                                        .shiftlyPressClickable(role = Role.RadioButton) {
+                                            haptics.lightTick()
+                                            termsText = months.toString()
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "${months}m",
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            fontSize = 12.5.sp
+                                        ).tabular(),
+                                        color = if (isSelected) colors.background else colors.textSecondary,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Section 3: Schedule (Start date + Due day)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Schedule",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    ),
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(1.dp)
-                        .background(dividerColor)
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
+                        .shiftlyLightCardElevation(cardShape)
+                        .clip(cardShape)
+                        .background(colors.card, cardShape)
+                        .border(0.5.dp, dividerColor, cardShape),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    LoanFlatInputRow(
-                        label = "Total price",
-                        value = totalPriceText,
-                        onValueChange = {
-                            totalPriceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
+                    LoanFlatSelectorCell(
+                        label = "Start date",
+                        value = startDate.format(dateFormatter),
+                        icon = PhosphorIcons.CalendarToday,
+                        onClick = {
+                            haptics.lightTick()
+                            showStartDatePicker = true
                         },
-                        placeholder = "0",
-                        prefix = cleanSymbol,
-                        tabularNumbers = true,
-                        visualTransformation = ShiftlyThousandsVisualTransformation,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f)
                     )
 
                     Box(
                         modifier = Modifier
-                            .width(1.dp)
-                            .height(44.dp)
+                            .width(0.5.dp)
+                            .height(40.dp)
                             .background(dividerColor)
                     )
 
-                    LoanFlatInputRow(
-                        label = "Down payment",
-                        value = downpaymentText,
-                        onValueChange = {
-                            downpaymentText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
+                    LoanFlatSelectorCell(
+                        label = "Due day",
+                        value = formatOrdinalDayOfMonth(dueDayOfMonth),
+                        icon = PhosphorIcons.EventRepeat,
+                        onClick = {
+                            haptics.lightTick()
+                            showDueDatePicker = true
                         },
-                        placeholder = "0",
-                        prefix = cleanSymbol,
-                        tabularNumbers = true,
-                        visualTransformation = ShiftlyThousandsVisualTransformation,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f)
                     )
                 }
-            }
-
-            // Group 2: Payment plan (Monthly installment + 1-tap 0% autofill + Quick term chips)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shiftlyCard(ShiftlyShapes.Card)
-            ) {
-                val showZeroInterestFill = zeroInterestMonthly > 0.004 &&
-                    kotlin.math.abs(parsedMonthlyInstallment - zeroInterestMonthly) > 0.01
-                val heroMonthlyStyle = MaterialTheme.typography.headlineSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                    lineHeight = 30.sp,
-                    letterSpacing = (-0.4).sp,
-                    fontFeatureSettings = "tnum",
-                    platformStyle = PlatformTextStyle(includeFontPadding = false),
-                    color = colors.textPrimary
-                )
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Monthly installment",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
-                            ),
-                            color = colors.textSecondary
-                        )
-
-                        if (showZeroInterestFill) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(colors.navActivePillFill, CircleShape)
-                                    .shiftlyPressClickable(role = Role.Button) {
-                                        haptics.lightTick()
-                                        monthlyInstallmentText = formatLoanEditable(zeroInterestMonthly)
-                                    }
-                                    .padding(horizontal = 10.dp, vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = "0% × ${formatHomeCurrency(cleanSymbol, zeroInterestMonthly)}",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp
-                                    ).tabular(),
-                                    color = colors.azureAccent,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = cleanSymbol,
-                            style = heroMonthlyStyle.copy(
-                                color = if (monthlyInstallmentText.isEmpty()) colors.textMuted else colors.textPrimary
-                            )
-                        )
-                        Spacer(modifier = Modifier.width(3.dp))
-                        BasicTextField(
-                            value = monthlyInstallmentText,
-                            onValueChange = {
-                                monthlyInstallmentText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
-                            },
-                            singleLine = true,
-                            textStyle = heroMonthlyStyle,
-                            cursorBrush = SolidColor(colors.azureAccent),
-                            visualTransformation = ShiftlyThousandsVisualTransformation,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            decorationBox = { inner ->
-                                Box(contentAlignment = Alignment.CenterStart) {
-                                    if (monthlyInstallmentText.isEmpty()) {
-                                        Text(
-                                            text = "0",
-                                            style = heroMonthlyStyle.copy(color = colors.textMuted),
-                                            maxLines = 1
-                                        )
-                                    }
-                                    inner()
-                                }
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (monthlyInstallmentText.isNotEmpty()) {
-                            Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .clickable(role = Role.Button) { monthlyInstallmentText = "" },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = PhosphorIcons.Close,
-                                    contentDescription = "Clear monthly installment",
-                                    tint = colors.textMuted,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(dividerColor)
-                )
-
-                // Terms selector: 1-tap preset chips + custom inline months input
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Terms",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
-                            ),
-                            color = colors.textSecondary
-                        )
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier
-                                .clip(ShiftlyShapes.Chip)
-                                .background(colors.inputSurface, ShiftlyShapes.Chip)
-                                .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
-                        ) {
-                            BasicTextField(
-                                value = termsText,
-                                onValueChange = { termsText = it.filter { ch -> ch.isDigit() }.take(3) },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                cursorBrush = SolidColor(colors.azureAccent),
-                                textStyle = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    textAlign = TextAlign.End,
-                                    fontFeatureSettings = "tnum",
-                                    color = colors.textPrimary
-                                ),
-                                modifier = Modifier.width(34.dp)
-                            )
-                            Text(
-                                text = "mos",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp
-                                ),
-                                color = colors.textSecondary
-                            )
-                        }
-                    }
-
-                }
-            }
-
-            // Group 3: Schedule (Start date + Due day)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shiftlyCard(ShiftlyShapes.Card),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                LoanFlatSelectorCell(
-                    label = "Start date",
-                    value = startDate.format(dateFormatter),
-                    onClick = {
-                        haptics.lightTick()
-                        showStartDatePicker = true
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(44.dp)
-                        .background(dividerColor)
-                )
-
-                LoanFlatSelectorCell(
-                    label = "Due day",
-                    value = formatOrdinalDayOfMonth(dueDayOfMonth),
-                    onClick = {
-                        haptics.lightTick()
-                        showDueDatePicker = true
-                    },
-                    modifier = Modifier.weight(1f)
-                )
             }
 
             // Live Summary Card (auto-appears when pricing & terms are valid)
@@ -799,54 +896,73 @@ private fun LoanEditorFormContent(
                 } else {
                     "0% interest"
                 }
+                val previewAmountStyle = MaterialTheme.typography.headlineSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 26.sp,
+                    lineHeight = 32.sp,
+                    letterSpacing = (-0.5).sp
+                ).tabular()
 
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shiftlyCard(ShiftlyShapes.Card)
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .shiftlyLightCardElevation(cardShape)
+                        .clip(cardShape)
+                        .background(colors.card, cardShape)
+                        .border(0.5.dp, dividerColor, cardShape)
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "Total payable",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp
-                                ),
-                                color = colors.textSecondary
-                            )
-                            Text(
-                                text = formatHomeCurrency(cleanSymbol, totalPayable),
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 20.sp
-                                ).tabular(),
-                                color = colors.textPrimary
-                            )
-                        }
                         Text(
-                            text = "Ends ${previewLoan.contractEndDate().format(dateFormatter)}",
-                            style = MaterialTheme.typography.labelSmall.copy(
+                            text = "Total payable",
+                            style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
-                            ).tabular(),
-                            color = colors.textMuted
+                                fontSize = 12.5.sp
+                            ),
+                            color = colors.textSecondary
                         )
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .border(0.5.dp, dividerColor, CircleShape)
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "Ends ${previewLoan.contractEndDate().format(dateFormatter)}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 11.5.sp
+                                ).tabular(),
+                                color = colors.textSecondary
+                            )
+                        }
                     }
+
+                    Text(
+                        text = buildHeroCurrencyAnnotatedString(
+                            formattedAmount = formatHomeCurrency(cleanSymbol, totalPayable),
+                            style = previewAmountStyle,
+                            decimalColor = colors.textMuted
+                        ),
+                        style = previewAmountStyle,
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(1.dp)
+                            .height(0.5.dp)
                             .background(dividerColor)
                     )
 
@@ -857,8 +973,8 @@ private fun LoanEditorFormContent(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(end = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                .padding(end = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Text(
                                 text = "Interest",
@@ -873,7 +989,7 @@ private fun LoanEditorFormContent(
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
+                                    fontSize = 13.5.sp
                                 ).tabular(),
                                 color = if (hasInterest) colors.iosOrange else colors.mintTextOnSurface,
                                 maxLines = 1,
@@ -883,7 +999,7 @@ private fun LoanEditorFormContent(
 
                         Box(
                             modifier = Modifier
-                                .width(1.dp)
+                                .width(0.5.dp)
                                 .height(30.dp)
                                 .background(dividerColor)
                         )
@@ -891,8 +1007,8 @@ private fun LoanEditorFormContent(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(start = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                .padding(start = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Text(
                                 text = if (showRemainingBalance) "Remaining" else "Principal",
@@ -910,7 +1026,7 @@ private fun LoanEditorFormContent(
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
+                                    fontSize = 13.5.sp
                                 ).tabular(),
                                 color = colors.textPrimary,
                                 maxLines = 1,
@@ -923,10 +1039,10 @@ private fun LoanEditorFormContent(
 
             // Unified Note field
             LoanMultilineNoteField(
-                label = "Note",
+                label = "Note (optional)",
                 value = noteText,
                 onValueChange = { noteText = it },
-                placeholder = "Add note"
+                placeholder = "Store, reference number, or reminder..."
             )
         }
 
@@ -939,7 +1055,7 @@ private fun LoanEditorFormContent(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.dp)
+                    .height(0.5.dp)
                     .background(dividerColor)
             )
             Column(
@@ -949,15 +1065,31 @@ private fun LoanEditorFormContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (parsedTotalPrice > 0.0 && parsedDownpayment >= parsedTotalPrice) {
-                    Text(
-                        text = "Total price must exceed down payment",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.coralTextOnSurface,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.coralContainer.copy(alpha = 0.72f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.Info,
+                            contentDescription = null,
+                            tint = colors.coralTextOnSurface,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = "Total price must exceed down payment",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp
+                            ),
+                            color = colors.coralTextOnSurface
+                        )
+                    }
                 }
 
                 val ctaLabel = if (isValid) {
@@ -1021,10 +1153,11 @@ internal fun LoanFlatInputRow(
     trailingContent: (@Composable () -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
+    var isFocused by remember { mutableStateOf(false) }
     val inputStyle = MaterialTheme.typography.bodyLarge.copy(
         fontFamily = GoogleSansFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 15.sp,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 15.5.sp,
         lineHeight = 20.sp,
         fontFeatureSettings = if (tabularNumbers) "tnum" else null,
         platformStyle = PlatformTextStyle(includeFontPadding = false),
@@ -1035,17 +1168,17 @@ internal fun LoanFlatInputRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(
-                start = 16.dp,
-                end = if (trailingContent != null) 8.dp else 16.dp,
-                top = 12.dp,
-                bottom = 12.dp
+                start = 18.dp,
+                end = if (trailingContent != null) 10.dp else 18.dp,
+                top = 14.dp,
+                bottom = 14.dp
             ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Text(
                 text = label,
@@ -1054,7 +1187,7 @@ internal fun LoanFlatInputRow(
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.sp
                 ),
-                color = colors.textSecondary,
+                color = if (isFocused) colors.azureAccent else colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1065,10 +1198,10 @@ internal fun LoanFlatInputRow(
                         text = prefix,
                         style = inputStyle.copy(
                             fontWeight = FontWeight.SemiBold,
-                            color = if (value.isEmpty()) colors.textMuted else colors.textPrimary
+                            color = if (value.isEmpty()) colors.textMuted else colors.textSecondary
                         )
                     )
-                    Spacer(modifier = Modifier.width(2.dp))
+                    Spacer(modifier = Modifier.width(3.dp))
                 }
                 Box(
                     modifier = Modifier.weight(1f),
@@ -1093,7 +1226,9 @@ internal fun LoanFlatInputRow(
                         cursorBrush = SolidColor(colors.azureAccent),
                         visualTransformation = visualTransformation,
                         keyboardOptions = keyboardOptions,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { isFocused = it.isFocused }
                     )
                 }
             }
@@ -1110,35 +1245,45 @@ internal fun LoanFlatSelectorCell(
     label: String,
     value: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    icon: androidx.compose.ui.graphics.vector.ImageVector = PhosphorIcons.CalendarToday
 ) {
     val colors = ShiftlyColors.current
-    Column(
+    Row(
         modifier = modifier
-            .defaultMinSize(minHeight = 62.dp)
+            .defaultMinSize(minHeight = 66.dp)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 12.sp
-            ),
-            color = colors.textSecondary,
-            maxLines = 1
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(colors.inputSurface, CircleShape),
+            contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = PhosphorIcons.CalendarToday,
+                imageVector = icon,
                 contentDescription = null,
-                tint = colors.iconNeutral,
-                modifier = Modifier.size(14.dp)
+                tint = colors.azureAccent,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 11.5.sp
+                ),
+                color = colors.textMuted,
+                maxLines = 1
             )
             Text(
                 text = value,

@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,6 +77,7 @@ import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyPrivacyContent
+import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
@@ -87,6 +89,7 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.formatHomeCurrency
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -114,10 +117,11 @@ import kotlinx.coroutines.launch
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
-private const val PAYROLL_MASKED_AMOUNT = "×××××"
+private const val PAYROLL_MASKED_AMOUNT = "••••"
 
 private fun formatPayrollAmount(symbol: String, amount: Double, hidden: Boolean): String {
-    return if (hidden) PAYROLL_MASKED_AMOUNT else formatHomeCurrency(symbol, amount)
+    val cleanSymbol = symbol.trim().ifEmpty { "₱" }
+    return if (hidden) "$cleanSymbol $PAYROLL_MASKED_AMOUNT" else formatHomeCurrency(cleanSymbol, amount)
 }
 
 private fun formatPayrollEditable(value: Double): String {
@@ -302,13 +306,13 @@ fun PayrollTrackerScreen(
     }
     val modeSubtitle = if (isAutoMode) {
         buildString {
-            append("Auto (PH) × $splitLabel")
-            if (state.deductions.isMinimumWageEarner) append(" × Tax-exempt")
+            append("Auto (PH) · $splitLabel")
+            if (state.deductions.isMinimumWageEarner) append(" · Tax-exempt")
         }
     } else if (state.deductions.cutoffSplit == DeductionCutoffSplit.SECOND_CUTOFF_ONLY) {
-        splitLabel
+        "Fixed · $splitLabel"
     } else {
-        ""
+        "Fixed · $splitLabel"
     }
     val deductionRows = remember(state.deductions, state.currentMonthDeductions) {
         val active = if (isAutoMode) {
@@ -350,6 +354,10 @@ fun PayrollTrackerScreen(
     }
 
     val dividerColor = colors.divider
+    val cardShape = RoundedCornerShape(22.dp)
+    val cleanSymbol = state.currencySymbol.trim().ifEmpty { "₱" }
+    val activeMonthCount = activeMonths.size
+    val yearProgressFraction = (activeMonthCount / 12f).coerceIn(0f, 1f)
 
     Box(
         modifier = Modifier
@@ -372,180 +380,261 @@ fun PayrollTrackerScreen(
                     top = statusBarTop + ShiftlyFrostedSubTopBarHeight + 12.dp,
                     bottom = navBarBottomPadding + 28.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 // Hero summary card
                 item(key = "thirteenth_summary") {
-                    ShiftlyFolderSectionCard(
-                        label = "13th month",
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .shiftlyLightCardElevation(cardShape)
+                            .clip(cardShape)
+                            .background(colors.card, cardShape)
+                            .border(0.5.dp, dividerColor, cardShape)
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                val heroStyle = MaterialTheme.typography.displayMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 32.sp,
-                                    lineHeight = 38.sp
-                                ).tabular()
-                                val animatedAccrued = rememberAnimatedCurrencyAmount(state.accruedThirteenthMonth)
-                                ShiftlyPrivacyContent(
-                                    hidden = balancesHidden,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .padding(end = 10.dp)
-                                ) { hidden ->
-                                    if (hidden) {
-                                        Text(
-                                            text = PAYROLL_MASKED_AMOUNT,
-                                            style = heroStyle,
-                                            color = colors.textPrimary,
-                                            maxLines = 1
-                                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "13th month accrued",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = colors.textSecondary
+                                )
+                                Text(
+                                    text = if (activeMonthCount == 0) {
+                                        "No months logged in ${state.selectedYear}"
                                     } else {
-                                        Text(
-                                            text = buildHeroCurrencyAnnotatedString(
-                                                formattedAmount = formatHomeCurrency(
-                                                    state.currencySymbol,
-                                                    animatedAccrued
-                                                ),
-                                                style = heroStyle,
-                                                decimalColor = colors.textMuted
-                                            ),
-                                            style = heroStyle,
-                                            color = if (state.accruedThirteenthMonth > 0.004) colors.mintInk else colors.textPrimary,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
+                                        "$activeMonthCount of 12 months logged"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontSize = 11.5.sp
+                                    ).tabular(),
+                                    color = colors.textMuted
+                                )
+                            }
 
-                                ShiftlySlidingSegmentedControl(
-                                    options = listOf(true, false),
-                                    selectedOption = state.useBasicPayOnly,
-                                    labelProvider = { isBasic -> if (isBasic) "Basic" else "Total" },
-                                    onSelect = { viewModel.setUseBasicPayOnly(it) },
-                                    height = 34.dp,
-                                    containerShape = CircleShape,
-                                    thumbShape = CircleShape,
-                                    withOutline = false,
-                                    fontSize = 12.sp,
-                                    modifier = Modifier.width(114.dp)
+                            ShiftlySlidingSegmentedControl(
+                                options = listOf(true, false),
+                                selectedOption = state.useBasicPayOnly,
+                                labelProvider = { isBasic -> if (isBasic) "Basic" else "Total" },
+                                onSelect = { viewModel.setUseBasicPayOnly(it) },
+                                height = 34.dp,
+                                containerShape = CircleShape,
+                                thumbShape = CircleShape,
+                                withOutline = false,
+                                fontSize = 12.sp,
+                                modifier = Modifier.width(116.dp)
+                            )
+                        }
+
+                        val heroStyle = MaterialTheme.typography.displayMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 34.sp,
+                            lineHeight = 40.sp,
+                            letterSpacing = (-0.8).sp
+                        ).tabular()
+                        val animatedAccrued = rememberAnimatedCurrencyAmount(state.accruedThirteenthMonth)
+                        ShiftlyPrivacyContent(
+                            hidden = balancesHidden,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { hidden ->
+                            if (hidden) {
+                                Text(
+                                    text = "$cleanSymbol $PAYROLL_MASKED_AMOUNT",
+                                    style = heroStyle,
+                                    color = colors.textPrimary,
+                                    maxLines = 1
+                                )
+                            } else {
+                                Text(
+                                    text = buildHeroCurrencyAnnotatedString(
+                                        formattedAmount = formatHomeCurrency(
+                                            cleanSymbol,
+                                            animatedAccrued
+                                        ),
+                                        style = heroStyle,
+                                        decimalColor = colors.textMuted
+                                    ),
+                                    style = heroStyle,
+                                    color = if (state.accruedThirteenthMonth > 0.004) colors.mintInk else colors.textPrimary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        ShiftlyProgressBar(
+                            progress = yearProgressFraction,
+                            height = 6.dp,
+                            trackColor = colors.inputSurface,
+                            color = if (state.accruedThirteenthMonth > 0.004) colors.mintInk else colors.azureAccent
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(0.5.dp)
+                                .background(dividerColor)
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = if (state.useBasicPayOnly) "YTD basic pay" else "YTD total pay",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontSize = 12.sp
+                                    ),
+                                    color = colors.textMuted
+                                )
+                                Text(
+                                    text = formatPayrollAmount(cleanSymbol, state.ytdBasicPay, balancesHidden),
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.5.sp
+                                    ).tabular(),
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
 
                             Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
+                                    .width(0.5.dp)
+                                    .height(30.dp)
                                     .background(dividerColor)
                             )
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = 12.dp),
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = if (state.useBasicPayOnly) "YTD basic pay" else "YTD total pay",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontSize = 12.sp
-                                        ),
-                                        color = colors.textMuted
-                                    )
-                                    Text(
-                                        text = formatPayrollAmount(state.currencySymbol, state.ytdBasicPay, balancesHidden),
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 15.sp
-                                        ).tabular(),
-                                        color = colors.textPrimary
-                                    )
-                                }
-                                Column(
-                                    horizontalAlignment = Alignment.End,
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        text = "Projected year-end",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontSize = 12.sp
-                                        ),
-                                        color = colors.textMuted
-                                    )
-                                    Text(
-                                        text = formatPayrollAmount(state.currencySymbol, state.projectedYearEndPayout, balancesHidden),
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 15.sp
-                                        ).tabular(),
-                                        color = colors.textPrimary
-                                    )
-                                }
+                                Text(
+                                    text = "Projected year-end",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontSize = 12.sp
+                                    ),
+                                    color = colors.textMuted
+                                )
+                                Text(
+                                    text = formatPayrollAmount(cleanSymbol, state.projectedYearEndPayout, balancesHidden),
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.5.sp
+                                    ).tabular(),
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
+                        }
                     }
                 }
 
-                // Government & payroll deductions (clean flat summary; tap to edit in sheet)
+                // Government & payroll deductions
                 item(key = "gov_deductions") {
-                    ShiftlyFolderSectionCard(
-                        label = "Deductions",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            haptics.lightTick()
-                            showEditDeductionsSheet = true
-                        }
-                    ) {
-                        if (deductionRows.isNotEmpty()) {
-                            Row(
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Deductions",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp
+                                ),
+                                color = colors.textPrimary,
+                                modifier = Modifier.semantics { heading() }
+                            )
+
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .clip(CircleShape)
+                                    .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape)
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        showEditDeductionsSheet = true
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 5.dp)
                             ) {
                                 Text(
-                                    text = modeSubtitle,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 12.sp
-                                    ),
-                                    color = colors.azureAccent,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text(
-                                    text = "Edit",
+                                    text = "Configure",
                                     style = MaterialTheme.typography.labelMedium.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 12.sp
                                     ),
-                                    color = colors.azureAccent,
-                                    modifier = Modifier.padding(start = 8.dp)
+                                    color = colors.azureAccent
                                 )
                             }
                         }
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .shiftlyLightCardElevation(cardShape)
+                                .clip(cardShape)
+                                .background(colors.card, cardShape)
+                                .border(0.5.dp, dividerColor, cardShape)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    showEditDeductionsSheet = true
+                                }
+                        ) {
                             if (deductionRows.isEmpty()) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 16.dp, vertical = 16.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = PhosphorIcons.RequestQuote,
+                                            contentDescription = null,
+                                            tint = colors.azureAccent,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
                                     Column(
                                         modifier = Modifier.weight(1f),
                                         verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -555,9 +644,19 @@ fun PayrollTrackerScreen(
                                             style = MaterialTheme.typography.titleSmall.copy(
                                                 fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
-                                                fontSize = 14.sp
+                                                fontSize = 14.5.sp
                                             ),
                                             color = colors.textPrimary
+                                        )
+                                        Text(
+                                            text = "Tap to set SSS, PhilHealth, Pag-IBIG & tax",
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontSize = 12.sp
+                                            ),
+                                            color = colors.textMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                     Icon(
@@ -568,6 +667,42 @@ fun PayrollTrackerScreen(
                                     )
                                 }
                             } else {
+                                if (modeSubtitle.isNotBlank()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .background(colors.inputSurface, CircleShape)
+                                                .border(0.5.dp, dividerColor, CircleShape)
+                                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                                        ) {
+                                            Text(
+                                                text = modeSubtitle,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontSize = 11.5.sp
+                                                ),
+                                                color = colors.textSecondary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Icon(
+                                            imageVector = PhosphorIcons.ChevronRight,
+                                            contentDescription = null,
+                                            tint = colors.textMuted,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+
                                 deductionRows.forEachIndexed { idx, (label, amount) ->
                                     Row(
                                         modifier = Modifier
@@ -576,45 +711,66 @@ fun PayrollTrackerScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.Medium,
-                                                fontSize = 14.sp
-                                            ),
-                                            color = colors.textSecondaryStrong,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                                             modifier = Modifier.weight(1f)
-                                        )
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(7.dp)
+                                                    .clip(CircleShape)
+                                                    .background(colors.azureAccent.copy(alpha = 0.65f), CircleShape)
+                                            )
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.bodyMedium.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontSize = 14.5.sp
+                                                ),
+                                                color = colors.textSecondaryStrong,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                         Text(
-                                            text = formatPayrollAmount(state.currencySymbol, amount, balancesHidden),
+                                            text = formatPayrollAmount(cleanSymbol, amount, balancesHidden),
                                             style = MaterialTheme.typography.titleSmall.copy(
                                                 fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
-                                                fontSize = 14.sp
+                                                fontSize = 14.5.sp
                                             ).tabular(),
                                             color = colors.textPrimary
                                         )
                                     }
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp)
-                                            .height(1.dp)
-                                            .background(dividerColor)
-                                    )
+                                    if (idx < deductionRows.lastIndex) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(start = 33.dp, end = 16.dp)
+                                                .height(0.5.dp)
+                                                .background(dividerColor)
+                                        )
+                                    }
                                 }
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(0.5.dp)
+                                        .background(dividerColor)
+                                )
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                        .background(colors.inputSurface.copy(alpha = 0.65f))
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = if (isAutoMode) "Est. this month" else "Total per month",
+                                        text = if (isAutoMode) "Estimated this month" else "Total per month",
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.SemiBold,
@@ -623,73 +779,139 @@ fun PayrollTrackerScreen(
                                         color = colors.textPrimary
                                     )
                                     Text(
-                                        text = formatPayrollAmount(state.currencySymbol, savedDeductionsTotal, balancesHidden),
+                                        text = formatPayrollAmount(cleanSymbol, savedDeductionsTotal, balancesHidden),
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 15.sp
+                                            fontSize = 15.5.sp
                                         ).tabular(),
                                         color = colors.azureAccent
                                     )
                                 }
                             }
+                        }
                     }
                 }
 
-                // Monthly breakdown with "Show all months" toggle
+                // Monthly breakdown with "Show all" / "Hide empty" pill
                 item(key = "monthly_breakdown") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.End,
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = if (showAllMonths) "Hide empty" else "Show all",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 12.sp
-                                ),
-                                color = colors.azureAccent,
-                                maxLines = 1,
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Monthly breakdown",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp
+                                    ),
+                                    color = colors.textPrimary,
+                                    modifier = Modifier.semantics { heading() }
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(colors.inputSurface, CircleShape)
+                                        .border(0.5.dp, dividerColor, CircleShape)
+                                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = visibleMonths.size.toString(),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 11.5.sp
+                                        ).tabular(),
+                                        color = colors.textSecondary
+                                    )
+                                }
+                            }
+
+                            Box(
                                 modifier = Modifier
-                                    .clip(ShiftlyShapes.Chip)
+                                    .clip(CircleShape)
+                                    .background(colors.card, CircleShape)
+                                    .border(0.5.dp, dividerColor, CircleShape)
                                     .shiftlyPressClickable(role = Role.Button) {
                                         haptics.lightTick()
                                         showAllMonths = !showAllMonths
                                     }
-                                    .padding(horizontal = 6.dp, vertical = 4.dp)
-                            )
+                                    .padding(horizontal = 11.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    text = if (showAllMonths) "Hide empty" else "Show all",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp
+                                    ),
+                                    color = colors.textSecondary,
+                                    maxLines = 1
+                                )
+                            }
                         }
 
                         if (visibleMonths.isEmpty()) {
-                            ShiftlyFolderSectionCard(
-                                label = "Monthly",
-                                modifier = Modifier.fillMaxWidth(),
-                                contentPadding = PaddingValues(vertical = 24.dp, horizontal = 16.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "No shifts recorded in ${state.selectedYear} yet",
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.Medium
-                                        ).tabular(),
-                                        color = colors.textMuted
-                                    )
-                                }
-                            }
-                        } else {
-                            ShiftlyFolderSectionCard(
-                                label = "Monthly",
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .shiftlyLightCardElevation(cardShape)
+                                    .clip(cardShape)
+                                    .background(colors.card, cardShape)
+                                    .border(0.5.dp, dividerColor, cardShape)
+                                    .padding(horizontal = 24.dp, vertical = 28.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.inputSurface, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.CalendarMonth,
+                                        contentDescription = null,
+                                        tint = colors.textMuted,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                Text(
+                                    text = "No shifts in ${state.selectedYear} yet",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 15.sp
+                                    ).tabular(),
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = "Log shifts to see your monthly 13th month accrual",
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontSize = 12.5.sp
+                                    ),
+                                    color = colors.textMuted
+                                )
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .shiftlyLightCardElevation(cardShape)
+                                    .clip(cardShape)
+                                    .background(colors.card, cardShape)
+                                    .border(0.5.dp, dividerColor, cardShape)
                                     .animateContentSize(
                                         com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(
                                             com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
@@ -697,27 +919,55 @@ fun PayrollTrackerScreen(
                                     )
                             ) {
                                 visibleMonths.forEachIndexed { idx, item ->
+                                    val hasAccrual = item.accruedShare > 0.004
+                                    val shortMonth = remember(item.monthNumber) {
+                                        Month.of(item.monthNumber).getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                                    }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                            .padding(horizontal = 16.dp, vertical = 13.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(38.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (hasAccrual) colors.mintContainer.copy(alpha = 0.72f) else colors.inputSurface,
+                                                    CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = shortMonth,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 11.5.sp
+                                                ),
+                                                color = if (hasAccrual) colors.mintTextOnSurface else colors.textMuted,
+                                                maxLines = 1
+                                            )
+                                        }
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
                                             Text(
                                                 text = item.monthName,
                                                 style = MaterialTheme.typography.titleSmall.copy(
                                                     fontFamily = GoogleSansFontFamily,
                                                     fontWeight = FontWeight.SemiBold,
-                                                    fontSize = 14.sp
+                                                    fontSize = 14.5.sp
                                                 ),
-                                                color = colors.textPrimary,
+                                                color = if (hasAccrual) colors.textPrimary else colors.textSecondary,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
-                                                text = "${if (state.useBasicPayOnly) "Basic" else "Total"} pay ${formatPayrollAmount(state.currencySymbol, item.basicPay, balancesHidden)}",
+                                                text = "${if (state.useBasicPayOnly) "Basic" else "Total"} pay ${formatPayrollAmount(cleanSymbol, item.basicPay, balancesHidden)}",
                                                 style = MaterialTheme.typography.bodySmall.copy(
                                                     fontFamily = GoogleSansFontFamily,
                                                     fontSize = 12.sp
@@ -726,21 +976,25 @@ fun PayrollTrackerScreen(
                                             )
                                         }
                                         Text(
-                                            text = formatPayrollAmount(state.currencySymbol, item.accruedShare, balancesHidden),
+                                            text = if (hasAccrual && !balancesHidden) {
+                                                "+${formatPayrollAmount(cleanSymbol, item.accruedShare, false)}"
+                                            } else {
+                                                formatPayrollAmount(cleanSymbol, item.accruedShare, balancesHidden)
+                                            },
                                             style = MaterialTheme.typography.titleSmall.copy(
                                                 fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 14.sp
+                                                fontSize = 14.5.sp
                                             ).tabular(),
-                                            color = if (item.accruedShare > 0.004) colors.mintInk else colors.textMuted
+                                            color = if (hasAccrual) colors.mintInk else colors.textMuted
                                         )
                                     }
                                     if (idx < visibleMonths.lastIndex) {
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = 16.dp)
-                                                .height(1.dp)
+                                                .padding(start = 66.dp, end = 16.dp)
+                                                .height(0.5.dp)
                                                 .background(dividerColor)
                                         )
                                     }
@@ -752,7 +1006,7 @@ fun PayrollTrackerScreen(
             }
         }
 
-        // Frosted glass top bar
+        // Frosted glass top bar with capsule year pill
         ShiftlyFrostedSubScreenTopBar(
             title = "13th month & deductions",
             backdropState = backdropState,
@@ -761,15 +1015,24 @@ fun PayrollTrackerScreen(
             trailing = {
                 Row(
                     modifier = Modifier
-                        .heightIn(min = 44.dp)
+                        .height(34.dp)
                         .clip(CircleShape)
+                        .background(colors.card, CircleShape)
+                        .border(0.5.dp, dividerColor, CircleShape)
                         .shiftlyPressClickable(role = Role.Button) {
+                            haptics.lightTick()
                             showYearPicker = true
                         }
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
+                    Icon(
+                        imageVector = PhosphorIcons.CalendarToday,
+                        contentDescription = null,
+                        tint = colors.azureAccent,
+                        modifier = Modifier.size(13.dp)
+                    )
                     androidx.compose.animation.AnimatedContent(
                         targetState = state.selectedYear,
                         transitionSpec = {
@@ -783,10 +1046,10 @@ fun PayrollTrackerScreen(
                     ) { yr ->
                         Text(
                             text = yr.toString(),
-                            style = MaterialTheme.typography.labelLarge.copy(
+                            style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp
+                                fontSize = 13.sp
                             ).tabular(),
                             color = colors.textPrimary,
                             maxLines = 1
@@ -795,8 +1058,8 @@ fun PayrollTrackerScreen(
                     Icon(
                         imageVector = PhosphorIcons.ArrowDown,
                         contentDescription = "Select year",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(16.dp)
+                        tint = colors.textMuted,
+                        modifier = Modifier.size(13.dp)
                     )
                 }
             },
@@ -911,7 +1174,59 @@ private fun EditDeductionsBottomSheet(
         sheetState = sheetState,
         verticalSpacing = 14.dp
     ) {
-        com.example.shiftly.ui.components.ShiftlySheetHeader(title = "Monthly deductions")
+        com.example.shiftly.ui.components.ShiftlySheetHeader(
+            title = "Monthly deductions",
+            subtitle = if (selectedMode == DeductionCalculationMode.AUTO_EARNINGS && usingSample) {
+                "Preview based on ${formatHomeCurrency(currencySymbol, previewGross)}/mo sample"
+            } else {
+                "Applied to cutoff pay summaries"
+            }
+        )
+
+        // Live preview summary banner
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(colors.inputSurface, RoundedCornerShape(18.dp))
+                .border(0.5.dp, colors.divider, RoundedCornerShape(18.dp))
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = if (selectedMode == DeductionCalculationMode.AUTO_EARNINGS) "Estimated monthly" else "Monthly total",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp
+                    ),
+                    color = colors.textSecondary
+                )
+                Text(
+                    text = if (selectedSplit == DeductionCutoffSplit.SECOND_CUTOFF_ONLY) {
+                        "Deducted on 2nd cutoff"
+                    } else {
+                        "${formatHomeCurrency(currencySymbol, liveTotal / 2.0)} per cutoff"
+                    },
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontSize = 11.5.sp
+                    ).tabular(),
+                    color = colors.textMuted
+                )
+            }
+            Text(
+                text = formatHomeCurrency(currencySymbol, liveTotal),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
+                ).tabular(),
+                color = colors.azureAccent
+            )
+        }
 
         ShiftlySlidingSegmentedControl(
             options = listOf(DeductionCalculationMode.FIXED, DeductionCalculationMode.AUTO_EARNINGS),
@@ -990,37 +1305,39 @@ private fun EditDeductionsBottomSheet(
                 )
             }
         } else {
+            val toggleCardShape = RoundedCornerShape(18.dp)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(ShiftlyShapes.Card)
-                    .background(colors.inputSurface, ShiftlyShapes.Card)
-                    .padding(horizontal = 14.dp, vertical = 4.dp)
+                    .clip(toggleCardShape)
+                    .background(colors.inputSurface, toggleCardShape)
+                    .border(0.5.dp, colors.divider, toggleCardShape)
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
             ) {
                 DeductionToggleRow(
                     title = "SSS",
-                    subtitle = "",
+                    subtitle = "Social Security System",
                     checked = includeSss,
                     onCheckedChange = { includeSss = it }
                 )
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
+                Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(colors.divider))
                 DeductionToggleRow(
                     title = "PhilHealth",
-                    subtitle = "",
+                    subtitle = "Health insurance contribution",
                     checked = includePhilHealth,
                     onCheckedChange = { includePhilHealth = it }
                 )
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
+                Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(colors.divider))
                 DeductionToggleRow(
                     title = "Pag-IBIG",
-                    subtitle = "",
+                    subtitle = "HDMF housing fund",
                     checked = includePagIbig,
                     onCheckedChange = { includePagIbig = it }
                 )
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
+                Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(colors.divider))
                 DeductionToggleRow(
                     title = "Minimum wage / Tax-exempt",
-                    subtitle = "",
+                    subtitle = "Excludes BIR withholding tax",
                     checked = isMinimumWageEarner,
                     onCheckedChange = { isMinimumWageEarner = it }
                 )

@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,9 +25,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -33,6 +37,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -47,6 +52,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,10 +68,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,7 +84,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import com.example.shiftly.data.local.AppThemeMode
+import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
@@ -81,7 +96,9 @@ import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyScreenEntrance
@@ -98,13 +115,35 @@ import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.delay
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
-enum class LegalTopic(val sheetTitle: String) {
-    TERMS("Terms and conditions"),
-    PRIVACY("Privacy policy"),
-    DISCLAIMER("Disclaimer")
+enum class LegalTopic(
+    val sheetTitle: String,
+    val summarySubtitle: String,
+    val badgeLabel: String
+) {
+    TERMS(
+        sheetTitle = "Terms and conditions",
+        summarySubtitle = "How Shifty is provided and what you are responsible for verifying.",
+        badgeLabel = "Updated Jan 2027"
+    ),
+    PRIVACY(
+        sheetTitle = "Privacy policy",
+        summarySubtitle = "Offline-first storage, on-device encryption, and zero tracking.",
+        badgeLabel = "100% On-device"
+    ),
+    DISCLAIMER(
+        sheetTitle = "Disclaimer",
+        summarySubtitle = "Important notes on pay estimates, holidays, and government deductions.",
+        badgeLabel = "Personal Reference"
+    ),
+    MIT_LICENSE(
+        sheetTitle = "MIT license",
+        summarySubtitle = "Open-source software license terms for Shifty by Jeysi.",
+        badgeLabel = "Open Source · MIT"
+    )
 }
 
 private data class LegalClause(
@@ -112,39 +151,49 @@ private data class LegalClause(
     val body: String
 )
 
-private const val LEGAL_LAST_UPDATED = "Last updated: December 2026"
+private const val LEGAL_LAST_UPDATED = "Effective January 2027"
+
+private const val MIT_LICENSE_FULL_TEXT = """MIT License
+
+Copyright (c) 2026-2027 Jeysi
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."""
 
 private fun termsClauses(): List<LegalClause> = listOf(
     LegalClause(
         heading = "Personal use (\"As is\")",
-        body = "Shifty is a personal work shift and finance organizer provided \"as is\" without warranties of any kind. You may use it to log work shifts, cutoff pay, 13th month estimates, expenses, custom categories, recurring bills, wallets, saved bank cards, split bills, IOUs, installment loans, and home screen widgets for personal tracking."
+        body = "Shifty is a personal work shift and finance organizer provided \"as is\" without warranties of any kind. You may use it to log work shifts, cutoff pay, 13th month and deduction estimates, payday auto-splits, expenses, custom categories, recurring bills, wallets, saved bank cards, split bills, IOU records, installment loans, and home screen widgets for personal tracking."
     ),
     LegalClause(
         heading = "Accuracy and verification",
-        body = "You are responsible for checking your logged shift times, unpaid meal breaks, hourly rates, day types, Philippine holiday selections, deductions, expense entries, wallet balances, split bills, IOU records, and loan schedules before using them for payroll checks, reimbursements, or payments."
+        body = "You are responsible for verifying your logged shift times, unpaid meal breaks, hourly rates, day types, Philippine holiday selections, SSS, PhilHealth, Pag-IBIG, and tax settings, expense entries, wallet balances, recurring bills, split bills, IOU records, and loan schedules before using them for payroll checks, reimbursements, or payments."
     ),
     LegalClause(
         heading = "Local storage, PIN, and backups",
-        body = "Shifty stores all records strictly on your device with no accounts or cloud sync. You are responsible for exporting ZIP backups or CSV files before uninstalling the app, clearing app data, or switching devices. For your safety, full card numbers and CVVs are excluded from all backup files and must be re-entered if you restore on another phone. Because there is no server or account recovery, remember your App Lock and Card Vault PIN."
+        body = "Shifty stores all records strictly on your device with no accounts or cloud sync. You are responsible for exporting ZIP backups or CSV files before uninstalling the app, clearing app data, or switching devices. For your safety, full card numbers and CVVs are excluded from backup files and must be re-entered after restoring on another phone. Because there is no server or account recovery, keep track of your App Lock and Card Vault PIN."
     ),
     LegalClause(
-        heading = "App updates and changes",
-        body = "Optional updates downloaded in Settings come from official signed Shifty releases on GitHub. Features, calculations, and layouts may be added, adjusted, or retired over time."
+        heading = "App updates and open-source license",
+        body = "Optional updates downloaded in Settings come from official signed Shifty releases on GitHub. Features, calculations, and layouts may be added, adjusted, or retired over time. Shifty is licensed under the MIT License, available in Settings under Legal."
     ),
     LegalClause(
         heading = "Limitation of liability",
-        body = "The developer is not liable for financial losses, missed due dates, payroll discrepancies, or data loss resulting from reliance on app estimates, delayed device reminders, or unbacked-up device resets."
+        body = "The author and contributors are not liable for financial losses, missed due dates, payroll discrepancies, or data loss resulting from reliance on app estimates, delayed device reminders, or unbacked-up device resets."
     ),
     LegalClause(
         heading = "Feedback",
-        body = "Messages you send through the Feedback option open your own email app voluntarily. Suggestions and bug reports you choose to share may be used to improve Shifty."
+        body = "Messages you send through Feedback open your own email app voluntarily. Suggestions and bug reports you choose to share may be used to improve Shifty without obligation."
     )
 )
 
 private fun privacyClauses(): List<LegalClause> = listOf(
     LegalClause(
         heading = "Offline and local-first by design",
-        body = "Shifty works completely offline with no accounts, sign-in, cloud sync, analytics, ads, or third-party tracking SDKs. All shifts, expenses, custom categories, recurring bills, wallets, bank cards, split bills, IOUs, and installment loans stay privately on your device."
+        body = "Shifty works completely offline with no accounts, sign-in, cloud sync, analytics, ads, or third-party tracking SDKs. All shifts, payroll settings, expenses, custom categories, recurring bills, wallets, bank cards, split bills, IOUs, and installment loans stay privately on your device."
     ),
     LegalClause(
         heading = "Encryption, App Lock, and biometrics",
@@ -152,26 +201,26 @@ private fun privacyClauses(): List<LegalClause> = listOf(
     ),
     LegalClause(
         heading = "Camera, photos, and receipts",
-        body = "Camera and photo access is optional and only used when you attach a receipt. Receipt images are copied into Shifty's private app storage on your phone and remain there unless you choose to export a backup or share them."
+        body = "Camera and photo access is optional and only used when you attach a receipt image. Receipt photos are copied into Shifty's private app storage on your device and remain there unless you choose to export a backup or share them."
     ),
     LegalClause(
-        heading = "Local reminders and widgets",
-        body = "When Notifications are enabled in Settings, shift reminders and bill, loan, and IOU due alerts are scheduled and shown strictly on your device with no remote push servers. Home screen widgets read your local on-device data only and respect your Hide Balances setting."
+        heading = "Local reminders and home widgets",
+        body = "When Notifications are enabled in Settings, shift reminders and bill, loan, and IOU due alerts are scheduled and displayed strictly on your device with no remote push servers. Home screen widgets read your local on-device data only and respect your Hide Balances privacy setting."
     ),
     LegalClause(
-        heading = "Backups, exports, and network access",
-        body = "ZIP backups and CSV files are created locally on your phone and shared only with apps you choose. Shifty only accesses the internet when you check for or download official signed updates from GitHub Releases, or when you open your email app to send feedback."
+        heading = "Backups, exports, and minimal network access",
+        body = "ZIP backups and CSV exports are generated locally on your phone and shared only with apps you explicitly select. Shifty only uses the internet when you check for, view the changelog of, or download official signed updates from GitHub Releases, or when you open your email app to send feedback."
     ),
     LegalClause(
-        heading = "Your data control",
-        body = "You can edit, export, or permanently delete any record inside Shifty at any time. Clearing app storage or uninstalling Shifty permanently removes all local data from your device."
+        heading = "Full control of your data",
+        body = "You can view, edit, export, or permanently delete any record inside Shifty at any time. Clearing app storage or uninstalling Shifty permanently removes all local data from your device."
     )
 )
 
 private fun disclaimerClauses(): List<LegalClause> = listOf(
     LegalClause(
         heading = "Personal reference only",
-        body = "All shift pay totals, regular hours, unpaid meal break deductions, night differential, overtime, Philippine holiday multipliers, cutoff summaries, 13th month pay projections, cash flow totals, and loan schedules in Shifty are estimates for personal tracking and budgeting only."
+        body = "All shift pay totals, regular hours, unpaid meal break deductions, night differential, overtime, Philippine holiday multipliers, cutoff summaries, 13th month pay projections, government deduction estimates, cash flow totals, and loan schedules in Shifty are estimates for personal tracking and budgeting only."
     ),
     LegalClause(
         heading = "Philippine holidays and labor rules",
@@ -179,11 +228,26 @@ private fun disclaimerClauses(): List<LegalClause> = listOf(
     ),
     LegalClause(
         heading = "Not official payroll, tax, or financial advice",
-        body = "Shifty does not issue official employer payslips, DOLE, BIR, SSS, PhilHealth, or Pag-IBIG computations, bank or lender statements, or legal and tax advice. Always rely on your employer's official payroll records, lender contracts, and government contribution tables."
+        body = "Shifty does not issue official employer payslips, DOLE, BIR, SSS, PhilHealth, or Pag-IBIG computations, bank or lender statements, or legal and tax advice. Always rely on your employer's official payroll records, lender contracts, and official government contribution tables."
     ),
     LegalClause(
-        heading = "User-entered figures and alerts",
-        body = "All displayed amounts depend on the rates, schedules, breaks, categories, interest terms, and payment dates you enter. Android battery optimization may delay background notifications, so always double-check important payment due dates independently."
+        heading = "User-entered figures and device alerts",
+        body = "All displayed amounts depend on the rates, schedules, breaks, categories, interest terms, and payment dates you enter. Android battery optimization or Do Not Disturb settings may delay background reminders, so always double-check important payment due dates independently."
+    )
+)
+
+private fun mitLicenseClauses(): List<LegalClause> = listOf(
+    LegalClause(
+        heading = "Permissions",
+        body = "You are free to use, copy, modify, merge, publish, distribute, sublicense, and sell copies of this software for both personal and commercial projects."
+    ),
+    LegalClause(
+        heading = "Conditions",
+        body = "The copyright notice and the MIT License permission notice below must be included in all copies or substantial portions of the software."
+    ),
+    LegalClause(
+        heading = "Limitations",
+        body = "The software is provided \"as is\" without warranty of any kind. The author and copyright holders are not liable for any claim, damages, or other liability arising from the software."
     )
 )
 
@@ -191,6 +255,14 @@ private fun legalClausesFor(topic: LegalTopic): List<LegalClause> = when (topic)
     LegalTopic.TERMS -> termsClauses()
     LegalTopic.PRIVACY -> privacyClauses()
     LegalTopic.DISCLAIMER -> disclaimerClauses()
+    LegalTopic.MIT_LICENSE -> mitLicenseClauses()
+}
+
+private fun legalTopicIcon(topic: LegalTopic): ImageVector = when (topic) {
+    LegalTopic.TERMS -> PhosphorIcons.Description
+    LegalTopic.PRIVACY -> PhosphorIcons.Lock
+    LegalTopic.DISCLAIMER -> PhosphorIcons.Info
+    LegalTopic.MIT_LICENSE -> PhosphorIcons.CheckCircle
 }
 
 @Composable
@@ -199,7 +271,31 @@ fun LegalInfoBottomSheet(
     onDismiss: () -> Unit
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     val clauses = remember(topic) { legalClausesFor(topic) }
+    val cardShape = RoundedCornerShape(22.dp)
+    @Suppress("DEPRECATION")
+    val clipboardManager = LocalClipboardManager.current
+    var copiedLicense by remember(topic) { mutableStateOf(false) }
+
+    LaunchedEffect(copiedLicense) {
+        if (copiedLicense) {
+            delay(1800)
+            copiedLicense = false
+        }
+    }
+
+    val topicTint = when (topic) {
+        LegalTopic.PRIVACY -> colors.mintTextOnSurface
+        LegalTopic.DISCLAIMER -> colors.iosOrange
+        LegalTopic.MIT_LICENSE -> colors.mintTextOnSurface
+        LegalTopic.TERMS -> colors.azureAccent
+    }
+    val topicBadgeFill = when (topic) {
+        LegalTopic.PRIVACY, LegalTopic.MIT_LICENSE -> colors.mintContainer.copy(alpha = 0.72f)
+        LegalTopic.DISCLAIMER -> colors.iosOrange.copy(alpha = 0.14f)
+        LegalTopic.TERMS -> colors.azureAccent.copy(alpha = 0.12f)
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -208,105 +304,284 @@ fun LegalInfoBottomSheet(
             decorFitsSystemWindows = false
         )
     ) {
-        Column(
+        val view = LocalView.current
+        val isDark = colors.isDark
+        SideEffect {
+            val window = (view.parent as? DialogWindowProvider)?.window
+            if (window != null) {
+                window.setDimAmount(0f)
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !isDark
+                controller.isAppearanceLightNavigationBars = !isDark
+            }
+        }
+
+        val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val backdropState = rememberShiftlyFrostedBackdropState()
+        val legalScrollState = rememberScrollState()
+        val isScrolled by remember(legalScrollState) {
+            derivedStateOf { legalScrollState.value > 0 }
+        }
+
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(colors.background)
-                .statusBarsPadding()
                 .shiftlyScreenEntrance()
         ) {
-            ShiftlySubScreenTopBar(
-                title = topic.sheetTitle,
-                onBack = onDismiss
-            )
-
-            val legalScrollState = rememberScrollState()
-            val showTopFade by remember(legalScrollState) {
-                derivedStateOf { legalScrollState.value > 0 }
-            }
-            val topFadeAlphaState = animateFloatAsState(
-                targetValue = if (showTopFade) 1f else 0f,
-                animationSpec = tween(durationMillis = 220, easing = ShiftlyMotion.FluidEasing),
-                label = "legalTopFadeAlpha"
-            )
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxSize()
+                    .shiftlyFrostedBackdropSource(backdropState)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .navigationBarsPadding()
                         .verticalScroll(legalScrollState)
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = LEGAL_LAST_UPDATED,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
+                        .padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = statusBarTop + ShiftlyFrostedSubTopBarHeight + 12.dp,
+                            bottom = navBarBottom + 32.dp
                         ),
-                        color = colors.textMuted,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    // Document hero header card
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .widthIn(max = 600.dp)
-                            .padding(horizontal = 4.dp)
-                    )
-                    clauses.forEach { clause ->
+                            .shiftlyLightCardElevation(cardShape)
+                            .clip(cardShape)
+                            .background(colors.card, cardShape)
+                            .border(0.5.dp, colors.divider, cardShape)
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(topicBadgeFill, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = legalTopicIcon(topic),
+                                    contentDescription = null,
+                                    tint = topicTint,
+                                    modifier = Modifier.size(21.dp)
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(topicBadgeFill, CircleShape)
+                                    .padding(horizontal = 11.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    text = topic.badgeLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.5.sp
+                                    ),
+                                    color = topicTint
+                                )
+                            }
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = topic.sheetTitle,
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 20.sp
+                                ),
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = topic.summarySubtitle,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontSize = 13.5.sp,
+                                    lineHeight = 20.sp
+                                ),
+                                color = colors.textSecondary
+                            )
+                        }
+
+                        Text(
+                            text = LEGAL_LAST_UPDATED,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 11.5.sp
+                            ),
+                            color = colors.textMuted
+                        )
+                    }
+
+                    // Clauses cards
+                    clauses.forEachIndexed { idx, clause ->
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .widthIn(max = 600.dp)
-                                .shiftlyLightCardElevation(ShiftlyShapes.Card)
-                                .clip(ShiftlyShapes.Card)
-                                .background(colors.card, ShiftlyShapes.Card)
-                                .shiftlyCardDepthOutline(shape = ShiftlyShapes.Card)
+                                .shiftlyLightCardElevation(cardShape)
+                                .clip(cardShape)
+                                .background(colors.card, cardShape)
+                                .border(0.5.dp, colors.divider, cardShape)
                                 .padding(horizontal = 18.dp, vertical = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(
-                                text = clause.heading,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 16.sp,
-                                    lineHeight = 22.sp
-                                ),
-                                color = colors.textPrimary
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.inputSurface, CircleShape)
+                                        .border(0.5.dp, colors.divider, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = String.format(Locale.US, "%02d", idx + 1),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp
+                                        ).tabular(),
+                                        color = colors.textSecondary
+                                    )
+                                }
+                                Text(
+                                    text = clause.heading,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 15.5.sp,
+                                        lineHeight = 21.sp
+                                    ),
+                                    color = colors.textPrimary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                             Text(
                                 text = clause.body,
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontSize = 14.sp,
-                                    lineHeight = 23.sp
+                                    lineHeight = 22.sp
                                 ),
                                 color = colors.textSecondaryStrong
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(28.dp))
-                }
+                    // Verbatim MIT License text card with copy pill
+                    if (topic == LegalTopic.MIT_LICENSE) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 600.dp)
+                                .shiftlyLightCardElevation(cardShape)
+                                .clip(cardShape)
+                                .background(colors.card, cardShape)
+                                .border(0.5.dp, colors.divider, cardShape)
+                                .padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Full license text",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.5.sp
+                                    ),
+                                    color = colors.textPrimary
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (copiedLicense) colors.mintContainer.copy(alpha = 0.72f) else colors.inputSurface,
+                                            CircleShape
+                                        )
+                                        .border(0.5.dp, colors.divider, CircleShape)
+                                        .shiftlyPressClickable(role = Role.Button) {
+                                            haptics.lightTick()
+                                            clipboardManager.setText(AnnotatedString(MIT_LICENSE_FULL_TEXT))
+                                            copiedLicense = true
+                                        }
+                                        .padding(horizontal = 11.dp, vertical = 5.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = if (copiedLicense) PhosphorIcons.Check else PhosphorIcons.Copy,
+                                        contentDescription = null,
+                                        tint = if (copiedLicense) colors.mintTextOnSurface else colors.textSecondary,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Text(
+                                        text = if (copiedLicense) "Copied" else "Copy",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 11.5.sp
+                                        ),
+                                        color = if (copiedLicense) colors.mintTextOnSurface else colors.textSecondary
+                                    )
+                                }
+                            }
 
-                // Smooth solid-to-clear black fade directly below sticky header (only visible when scrolled)
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .height(22.dp)
-                        .graphicsLayer { alpha = topFadeAlphaState.value }
-                        .background(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(colors.background, Color.Transparent)
-                            )
-                        )
-                )
+                            SelectionContainer {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(colors.inputSurface, RoundedCornerShape(16.dp))
+                                        .border(0.5.dp, colors.divider, RoundedCornerShape(16.dp))
+                                        .padding(14.dp)
+                                ) {
+                                    Text(
+                                        text = MIT_LICENSE_FULL_TEXT,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = FontFamily.Monospace,
+                                            fontSize = 11.5.sp,
+                                            lineHeight = 18.sp
+                                        ),
+                                        color = colors.textSecondaryStrong
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
+
+            ShiftlyFrostedSubScreenTopBar(
+                title = topic.sheetTitle,
+                backdropState = backdropState,
+                isScrolled = isScrolled,
+                onBack = onDismiss,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
         }
     }
 }
