@@ -366,23 +366,24 @@ fun WalletsScreen(
                                             }
                                         } else {
                                             val n = item.displayName.lowercase(Locale.ROOT)
-                                            val (icon, badgeTint) = when {
-                                                item.isCashInHand || "cash" in n -> PhosphorIcons.Payments to colors.iosOrange
-                                                "gcash" in n || "maya" in n || "pay" in n -> PhosphorIcons.Smartphone to colors.azureAccent
-                                                "bank" in n || "bdo" in n || "bpi" in n -> PhosphorIcons.AccountBalance to colors.azureAccent
-                                                else -> PhosphorIcons.AccountBalanceWallet to colors.mintBright
+                                            val icon = when {
+                                                item.isCashInHand || "cash" in n -> PhosphorIcons.Payments
+                                                "gcash" in n || "maya" in n || "pay" in n -> PhosphorIcons.Smartphone
+                                                "bank" in n || "bdo" in n || "bpi" in n -> PhosphorIcons.AccountBalance
+                                                else -> PhosphorIcons.AccountBalanceWallet
                                             }
                                             Box(
                                                 modifier = Modifier
                                                     .size(40.dp)
                                                     .clip(CircleShape)
-                                                    .background(badgeTint.copy(alpha = 0.14f), CircleShape),
+                                                    .background(colors.inputSurface, CircleShape)
+                                                    .border(0.5.dp, colors.divider, CircleShape),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Icon(
                                                     imageVector = icon,
                                                     contentDescription = null,
-                                                    tint = badgeTint,
+                                                    tint = colors.iconNeutral,
                                                     modifier = Modifier.size(19.dp)
                                                 )
                                             }
@@ -585,13 +586,14 @@ fun WalletsScreen(
                                                     modifier = Modifier
                                                         .size(36.dp)
                                                         .clip(CircleShape)
-                                                        .background(flowAccent.copy(alpha = 0.14f), CircleShape),
+                                                        .background(colors.inputSurface, CircleShape)
+                                                        .border(0.5.dp, colors.divider, CircleShape),
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     Icon(
                                                         imageVector = PhosphorIcons.SwapHoriz,
                                                         contentDescription = null,
-                                                        tint = flowAccent,
+                                                        tint = colors.iconNeutral,
                                                         modifier = Modifier.size(17.dp)
                                                     )
                                                 }
@@ -689,7 +691,7 @@ fun WalletsScreen(
                         Icon(
                             imageVector = PhosphorIcons.SwapHoriz,
                             contentDescription = "Transfer between wallets",
-                            tint = colors.azureAccent,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(

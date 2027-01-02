@@ -551,13 +551,14 @@ fun ExpenseDayGroupRow(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(accent.copy(alpha = 0.14f), CircleShape),
+                    .background(colors.inputSurface, CircleShape)
+                    .border(0.5.dp, colors.divider, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = categoryMaterialIcon(expense.category),
                     contentDescription = expense.category,
-                    tint = accent,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(19.dp)
                 )
             }
@@ -587,8 +588,8 @@ fun ExpenseDayGroupRow(
                             modifier = Modifier
                                 .size(24.dp)
                                 .clip(CircleShape)
-                                .background(colors.azureContainer, CircleShape)
-                                .border(0.5.dp, colors.azureAccent.copy(alpha = 0.25f), CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape)
                                 .shiftlyPressClickable(onClickLabel = "View receipt for ${expense.title}") {
                                     haptics.lightTick()
                                     onViewReceipt(expense)
@@ -598,7 +599,7 @@ fun ExpenseDayGroupRow(
                             Icon(
                                 imageVector = PhosphorIcons.AttachFile,
                                 contentDescription = "View receipt",
-                                tint = colors.azureAccent,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(12.dp)
                             )
                         }
@@ -1088,8 +1089,8 @@ fun AddExpenseSheetContent(
                             modifier = Modifier
                                 .size(34.dp)
                                 .clip(CircleShape)
-                                .background(colors.coralContainer, CircleShape)
-                                .border(0.5.dp, colors.coralTextOnSurface.copy(alpha = 0.2f), CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape)
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onDelete()
@@ -1099,7 +1100,7 @@ fun AddExpenseSheetContent(
                             Icon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete expense",
-                                tint = colors.coralTextOnSurface,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(16.dp)
                             )
                         }

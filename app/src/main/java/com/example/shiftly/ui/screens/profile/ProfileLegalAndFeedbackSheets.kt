@@ -231,17 +231,8 @@ fun LegalInfoBottomSheet(
         }
     }
 
-    val topicTint = when (topic) {
-        LegalTopic.PRIVACY -> colors.mintTextOnSurface
-        LegalTopic.DISCLAIMER -> colors.iosOrange
-        LegalTopic.MIT_LICENSE -> colors.mintTextOnSurface
-        LegalTopic.TERMS -> colors.azureAccent
-    }
-    val topicBadgeFill = when (topic) {
-        LegalTopic.PRIVACY, LegalTopic.MIT_LICENSE -> colors.mintContainer.copy(alpha = 0.72f)
-        LegalTopic.DISCLAIMER -> colors.iosOrange.copy(alpha = 0.14f)
-        LegalTopic.TERMS -> colors.azureAccent.copy(alpha = 0.12f)
-    }
+    val topicTint = colors.iconNeutral
+    val topicBadgeFill = colors.inputSurface
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -315,7 +306,8 @@ fun LegalInfoBottomSheet(
                                 modifier = Modifier
                                     .size(44.dp)
                                     .clip(CircleShape)
-                                    .background(topicBadgeFill, CircleShape),
+                                    .background(topicBadgeFill, CircleShape)
+                                    .border(0.5.dp, colors.divider, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -481,7 +473,7 @@ fun LegalInfoBottomSheet(
                                     Icon(
                                         imageVector = if (copiedLicense) PhosphorIcons.Check else PhosphorIcons.Copy,
                                         contentDescription = null,
-                                        tint = if (copiedLicense) colors.mintTextOnSurface else colors.textSecondary,
+                                        tint = if (copiedLicense) colors.textPrimary else colors.textSecondary,
                                         modifier = Modifier.size(13.dp)
                                     )
                                     Text(
@@ -691,13 +683,14 @@ fun AppInfoBottomSheet(
                                     modifier = Modifier
                                         .size(48.dp)
                                         .clip(CircleShape)
-                                        .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape),
+                                        .background(colors.inputSurface, CircleShape)
+                                        .border(0.5.dp, colors.divider, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = PhosphorIcons.Smartphone,
                                         contentDescription = null,
-                                        tint = colors.azureAccent,
+                                        tint = colors.iconNeutral,
                                         modifier = Modifier.size(22.dp)
                                     )
                                 }
@@ -748,7 +741,7 @@ fun AppInfoBottomSheet(
                                 Icon(
                                     imageVector = if (copiedVersionInfo) PhosphorIcons.Check else PhosphorIcons.Copy,
                                     contentDescription = null,
-                                    tint = if (copiedVersionInfo) colors.mintTextOnSurface else colors.textSecondary,
+                                    tint = if (copiedVersionInfo) colors.textPrimary else colors.textSecondary,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Text(
@@ -865,17 +858,6 @@ fun AppInfoBottomSheet(
                                 .border(0.5.dp, colors.divider, cardShape)
                         ) {
                             APP_INFO_FEATURES.forEachIndexed { index, feature ->
-                                val iconTint = when (feature.accentKind) {
-                                    AppInfoAccent.AZURE -> colors.azureAccent
-                                    AppInfoAccent.MINT -> colors.mintTextOnSurface
-                                    AppInfoAccent.ORANGE -> colors.iosOrange
-                                }
-                                val iconFill = when (feature.accentKind) {
-                                    AppInfoAccent.AZURE -> colors.azureAccent.copy(alpha = 0.12f)
-                                    AppInfoAccent.MINT -> colors.mintContainer.copy(alpha = 0.72f)
-                                    AppInfoAccent.ORANGE -> colors.iosOrange.copy(alpha = 0.14f)
-                                }
-
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -887,13 +869,14 @@ fun AppInfoBottomSheet(
                                         modifier = Modifier
                                             .size(38.dp)
                                             .clip(CircleShape)
-                                            .background(iconFill, CircleShape),
+                                            .background(colors.inputSurface, CircleShape)
+                                            .border(0.5.dp, colors.divider, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = feature.icon,
                                             contentDescription = null,
-                                            tint = iconTint,
+                                            tint = colors.iconNeutral,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -1027,7 +1010,7 @@ fun AppInfoBottomSheet(
                                     Icon(
                                         imageVector = PhosphorIcons.ChevronRight,
                                         contentDescription = null,
-                                        tint = colors.azureAccent,
+                                        tint = colors.textMuted,
                                         modifier = Modifier.size(15.dp)
                                     )
                                 }

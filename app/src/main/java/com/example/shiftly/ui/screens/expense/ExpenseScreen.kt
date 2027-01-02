@@ -613,7 +613,7 @@ private fun ExpenseMonthFilterPill(
             Icon(
                 imageVector = PhosphorIcons.CalendarToday,
                 contentDescription = "Filter by month",
-                tint = if (isActive) colors.azureAccent else colors.textSecondary,
+                tint = if (isActive) colors.textPrimary else colors.textSecondary,
                 modifier = Modifier.size(13.5.dp)
             )
             AnimatedContent(
@@ -655,7 +655,7 @@ private fun ExpenseMonthFilterPill(
                 Icon(
                     imageVector = PhosphorIcons.Close,
                     contentDescription = "Clear month filter",
-                    tint = colors.azureAccent,
+                    tint = colors.textPrimary,
                     modifier = Modifier.size(12.dp)
                 )
             }
@@ -691,7 +691,7 @@ private fun ExpenseSearchPill(
         Icon(
             imageVector = PhosphorIcons.Search,
             contentDescription = null,
-            tint = if (isFocused) colors.azureAccent else colors.textMuted,
+            tint = if (isFocused) colors.textPrimary else colors.textMuted,
             modifier = Modifier.size(17.dp)
         )
         Box(modifier = Modifier.weight(1f)) {

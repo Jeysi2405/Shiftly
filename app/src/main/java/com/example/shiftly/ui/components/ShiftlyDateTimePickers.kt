@@ -1626,8 +1626,7 @@ private fun TimeDigitInputBox(
             ).tabular(),
             cursorBrush = SolidColor(colors.azureAccent),
             modifier = Modifier
-                .width(IntrinsicSize.Min)
-                .widthIn(min = 56.dp)
+                .fillMaxWidth()
                 .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
                 .onFocusChanged { if (it.isFocused) onFocus() }
         )

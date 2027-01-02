@@ -625,13 +625,14 @@ fun PayrollTrackerScreen(
                                         modifier = Modifier
                                             .size(40.dp)
                                             .clip(CircleShape)
-                                            .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape),
+                                            .background(colors.inputSurface, CircleShape)
+                                            .border(0.5.dp, colors.divider, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = PhosphorIcons.RequestQuote,
                                             contentDescription = null,
-                                            tint = colors.azureAccent,
+                                            tint = colors.iconNeutral,
                                             modifier = Modifier.size(19.dp)
                                         )
                                     }
@@ -1030,7 +1031,7 @@ fun PayrollTrackerScreen(
                     Icon(
                         imageVector = PhosphorIcons.CalendarToday,
                         contentDescription = null,
-                        tint = colors.azureAccent,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(13.dp)
                     )
                     androidx.compose.animation.AnimatedContent(

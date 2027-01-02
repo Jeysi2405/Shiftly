@@ -475,26 +475,16 @@ fun HomeAppBarHeader(
                         .size(38.dp)
                         .clip(CircleShape)
                         .background(
-                            if (hasUnread || isInboxOpen) {
-                                colors.azureAccent.copy(alpha = 0.12f)
-                            } else {
-                                colors.card
-                            },
+                            if (isInboxOpen) colors.inputSurface else colors.card,
                             CircleShape
                         )
-                        .then(
-                            if (hasUnread || isInboxOpen) {
-                                Modifier.border(0.5.dp, colors.azureAccent.copy(alpha = 0.25f), CircleShape)
-                            } else {
-                                Modifier.border(0.5.dp, colors.divider, CircleShape)
-                            }
-                        ),
+                        .border(0.5.dp, colors.divider, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     ShiftlyAnimatedIcon(
                         imageVector = if (hasUnread) PhosphorIcons.NotificationsActive else PhosphorIcons.Notifications,
                         contentDescription = null,
-                        tint = if (hasUnread || isInboxOpen) colors.azureAccent else colors.iconNeutral,
+                        tint = if (hasUnread || isInboxOpen) colors.textPrimary else colors.iconNeutral,
                         triggerKey = isInboxOpen,
                         animateOnMount = true,
                         modifier = Modifier.size(19.dp)
@@ -504,9 +494,9 @@ fun HomeAppBarHeader(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(top = 8.dp, end = 8.dp)
-                                .size(7.dp)
+                                .size(6.dp)
                                 .clip(CircleShape)
-                                .background(colors.azurePrimary, CircleShape)
+                                .background(colors.textPrimary, CircleShape)
                         )
                     }
                 }
@@ -525,20 +515,20 @@ private fun HomeTopBarUpdatePill(
     val badge = when (updateState) {
         is UpdateState.Downloading -> QuadUpdateBadge(
             label = "${updateState.percent}%",
-            bg = colors.navActivePillFill,
-            fg = colors.azureAccent,
+            bg = colors.inputSurface,
+            fg = colors.textPrimary,
             icon = PhosphorIcons.Download
         )
         is UpdateState.ReadyToInstall -> QuadUpdateBadge(
             label = "Install",
-            bg = colors.mintContainer,
-            fg = colors.mintTextOnSurface,
+            bg = colors.inputSurface,
+            fg = colors.textPrimary,
             icon = PhosphorIcons.CheckCircle
         )
         else -> QuadUpdateBadge(
             label = "New Update",
-            bg = colors.navActivePillFill,
-            fg = colors.azureAccent,
+            bg = colors.inputSurface,
+            fg = colors.textPrimary,
             icon = PhosphorIcons.Download
         )
     }
@@ -547,7 +537,7 @@ private fun HomeTopBarUpdatePill(
             .padding(end = 4.dp)
             .clip(CircleShape)
             .background(badge.bg, CircleShape)
-            .border(0.5.dp, badge.fg.copy(alpha = 0.22f), CircleShape)
+            .border(0.5.dp, colors.divider, CircleShape)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()
@@ -1272,16 +1262,14 @@ fun HomePayAndLoansRow(
                                         modifier = Modifier
                                             .size(30.dp)
                                             .clip(CircleShape)
-                                            .background(
-                                                if (isOverdue) colors.coralContainer else colors.nightDiffPurple.copy(alpha = 0.13f),
-                                                CircleShape
-                                            ),
+                                            .background(colors.inputSurface, CircleShape)
+                                            .border(0.5.dp, colors.divider, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = PhosphorIcons.CreditCard,
                                             contentDescription = null,
-                                            tint = if (isOverdue) colors.coralTextOnSurface else colors.nightDiffPurple,
+                                            tint = colors.iconNeutral,
                                             modifier = Modifier.size(15.dp)
                                         )
                                     }
@@ -1418,16 +1406,14 @@ fun HomePayAndLoansRow(
                                     modifier = Modifier
                                         .size(30.dp)
                                         .clip(CircleShape)
-                                        .background(
-                                            if (usePendingSplitsInIouCard) colors.mintContainer else colors.iosOrange.copy(alpha = 0.13f),
-                                            CircleShape
-                                        ),
+                                        .background(colors.inputSurface, CircleShape)
+                                        .border(0.5.dp, colors.divider, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = if (usePendingSplitsInIouCard) PhosphorIcons.CallSplit else PhosphorIcons.Payments,
                                         contentDescription = null,
-                                        tint = if (usePendingSplitsInIouCard) colors.mintTextOnSurface else colors.iosOrange,
+                                        tint = colors.iconNeutral,
                                         modifier = Modifier.size(15.dp)
                                     )
                                 }
@@ -1680,8 +1666,6 @@ fun HomeRemindersCard(
         ) {
             if (dueSoonBill != null) {
                 val amountColor = if (dueSoonBill.isOverdue) colors.coralTextOnSurface else colors.textPrimary
-                val badgeFill = if (dueSoonBill.isOverdue) colors.coralContainer else colors.iosOrange.copy(alpha = 0.13f)
-                val badgeTint = if (dueSoonBill.isOverdue) colors.coralTextOnSurface else colors.iosOrange
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1705,13 +1689,14 @@ fun HomeRemindersCard(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
-                                .background(badgeFill, CircleShape),
+                                .background(colors.inputSurface, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = PhosphorIcons.EventRepeat,
                                 contentDescription = null,
-                                tint = badgeTint,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -1784,9 +1769,6 @@ fun HomeRemindersCard(
                             .background(dividerColor)
                     )
                 }
-                val isSplitItem = item.id == "pending_splits"
-                val badgeFill = if (isSplitItem) colors.mintContainer else colors.azureAccent.copy(alpha = 0.12f)
-                val badgeTint = if (isSplitItem) colors.mintTextOnSurface else colors.azureAccent
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1810,13 +1792,14 @@ fun HomeRemindersCard(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
-                                .background(badgeFill, CircleShape),
+                                .background(colors.inputSurface, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = item.icon,
                                 contentDescription = null,
-                                tint = badgeTint,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(18.dp)
                             )
                         }

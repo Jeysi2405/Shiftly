@@ -382,7 +382,7 @@ private fun NotificationSheetItem(
         ShiftlyAnimatedIcon(
             imageVector = iconVector,
             contentDescription = null,
-            tint = if (isUnread) colors.azureAccent else colors.iconNeutral,
+            tint = if (isUnread) colors.textPrimary else colors.iconNeutral,
             animateOnMount = true,
             modifier = Modifier
                 .padding(top = 1.dp)
@@ -572,7 +572,7 @@ private fun NotificationHeadsUpCard(
                 ShiftlyAnimatedIcon(
                     imageVector = iconVector,
                     contentDescription = null,
-                    tint = colors.azureAccent,
+                    tint = colors.textPrimary,
                     animateOnMount = true,
                     modifier = Modifier.size(20.dp)
                 )

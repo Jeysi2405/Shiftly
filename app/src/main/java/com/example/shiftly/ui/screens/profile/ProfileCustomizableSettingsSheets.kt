@@ -573,7 +573,7 @@ fun SettingsShiftReminderTimeSheet(
                         Icon(
                             imageVector = PhosphorIcons.AccessTime,
                             contentDescription = null,
-                            tint = colors.azureAccent,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
@@ -1108,7 +1108,7 @@ fun SettingsCustomCategoriesSheet(
                                                     Icon(
                                                         imageVector = PhosphorIcons.Check,
                                                         contentDescription = "Save rename",
-                                                        tint = if (canSaveRename) colors.azureAccent else colors.disabledContent,
+                                                        tint = if (canSaveRename) colors.textPrimary else colors.disabledContent,
                                                         modifier = Modifier.size(18.dp)
                                                     )
                                                 }

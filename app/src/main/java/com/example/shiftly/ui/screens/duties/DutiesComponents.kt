@@ -363,7 +363,7 @@ fun TimeBreakdownCard(
                             Icon(
                                 imageVector = PhosphorIcons.Edit,
                                 contentDescription = "Edit hourly rate",
-                                tint = if (defaultHourlyRate > 0.0) colors.textMuted else colors.azureAccent,
+                                tint = colors.textMuted,
                                 modifier = Modifier.size(11.dp)
                             )
                         }
@@ -680,7 +680,7 @@ private fun CutoffIncomeTileCard(
                     Icon(
                         imageVector = PhosphorIcons.CheckCircle,
                         contentDescription = null,
-                        tint = colors.mintTextOnSurface,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(13.dp)
                     )
                     Spacer(modifier = Modifier.width(5.dp))
@@ -1718,13 +1718,14 @@ fun ShiftHistoryEmptyCard(
             modifier = Modifier
                 .size(48.dp)
                 .clip(CircleShape)
-                .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape),
+                .background(colors.inputSurface, CircleShape)
+                .border(0.5.dp, colors.divider, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = PhosphorIcons.Schedule,
                 contentDescription = null,
-                tint = colors.azureAccent,
+                tint = colors.iconNeutral,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -1771,7 +1772,7 @@ fun ShiftHistoryEmptyCard(
                 Icon(
                     imageVector = PhosphorIcons.Add,
                     contentDescription = null,
-                    tint = colors.azureAccent,
+                    tint = colors.textPrimary,
                     modifier = Modifier.size(14.dp)
                 )
                 Text(

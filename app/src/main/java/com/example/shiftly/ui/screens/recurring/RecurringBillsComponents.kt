@@ -357,13 +357,14 @@ fun RecurringBillRowItem(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(iconAccent.copy(alpha = 0.14f), CircleShape),
+                    .background(colors.inputSurface, CircleShape)
+                    .border(0.5.dp, colors.divider, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = if (item.isPaidThisMonth) PhosphorIcons.CheckCircle else categoryMaterialIcon(bill.category),
                     contentDescription = bill.category,
-                    tint = iconAccent,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(19.dp)
                 )
             }
@@ -441,7 +442,7 @@ fun RecurringBillRowItem(
                     Icon(
                         imageVector = PhosphorIcons.Check,
                         contentDescription = null,
-                        tint = colors.mintTextOnSurface,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(11.dp)
                     )
                     Text(
@@ -572,8 +573,8 @@ fun AddEditRecurringBillSheet(
                             modifier = Modifier
                                 .size(34.dp)
                                 .clip(CircleShape)
-                                .background(colors.coralContainer, CircleShape)
-                                .border(0.5.dp, colors.coralTextOnSurface.copy(alpha = 0.2f), CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape)
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
                                     onDelete()
@@ -583,7 +584,7 @@ fun AddEditRecurringBillSheet(
                             Icon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete bill",
-                                tint = colors.coralTextOnSurface,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(16.dp)
                             )
                         }

@@ -189,7 +189,7 @@ fun AppUpdateBottomSheet(
                     ShiftlyAnimatedIcon(
                         imageVector = PhosphorIcons.CheckCircle,
                         contentDescription = null,
-                        tint = colors.mintTextOnSurface,
+                        tint = colors.textPrimary,
                         animateOnMount = false,
                         modifier = Modifier.size(30.dp)
                     )
@@ -391,7 +391,7 @@ fun AppUpdateBottomSheet(
                     ShiftlyAnimatedIcon(
                         imageVector = PhosphorIcons.CheckCircle,
                         contentDescription = null,
-                        tint = colors.mintTextOnSurface,
+                        tint = colors.textPrimary,
                         animateOnMount = false,
                         modifier = Modifier.size(30.dp)
                     )
@@ -544,13 +544,14 @@ fun ViewLogBottomSheet(
                                         modifier = Modifier
                                             .size(44.dp)
                                             .clip(CircleShape)
-                                            .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape),
+                                            .background(colors.inputSurface, CircleShape)
+                                            .border(0.5.dp, colors.divider, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = PhosphorIcons.History,
                                             contentDescription = null,
-                                            tint = colors.azureAccent,
+                                            tint = colors.iconNeutral,
                                             modifier = Modifier.size(21.dp)
                                         )
                                     }

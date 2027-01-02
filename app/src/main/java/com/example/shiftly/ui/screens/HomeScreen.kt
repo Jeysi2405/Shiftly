@@ -326,16 +326,6 @@ fun HomeScreenContent(
                     )
                 }
 
-                item(key = "cash_flow_hero_card", contentType = "cash_flow_hero_card") {
-                    HomeCashFlowHeroCard(
-                        state = state,
-                        onCardClickWithBounds = { bounds ->
-                            onCardFocusBounds(bounds)
-                            onNavigateToExpense()
-                        }
-                    )
-                }
-
                 item(key = "pay_and_loans_row", contentType = "pay_and_loans_row") {
                     HomePayAndLoansRow(
                         cutoffSummary = state.cutoffSummary,

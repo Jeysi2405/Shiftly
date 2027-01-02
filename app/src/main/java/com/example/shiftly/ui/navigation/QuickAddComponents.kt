@@ -176,6 +176,22 @@ internal fun QuickAddOpenHeroAmount(
         fontFeatureSettings = "tnum"
     )
 
+    val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val effectiveFocusRequester = focusRequester ?: remember { FocusRequester() }
+    val formattedForSizing = remember(value) {
+        if (value.isEmpty()) "0" else com.example.shiftly.utils.ShiftlyFormatters.formatDecimalGrouping(value)
+    }
+    val measuredInputWidth = remember(formattedForSizing, heroStyle, density) {
+        val textPx = textMeasurer.measure(
+            text = androidx.compose.ui.text.AnnotatedString(formattedForSizing),
+            style = heroStyle,
+            maxLines = 1,
+            softWrap = false
+        ).size.width
+        (with(density) { textPx.toDp() } + 12.dp).coerceIn(32.dp, 260.dp)
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -217,7 +233,14 @@ internal fun QuickAddOpenHeroAmount(
         }
 
         Box(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null
+                ) {
+                    runCatching { effectiveFocusRequester.requestFocus() }
+                },
             contentAlignment = Alignment.Center
         ) {
             Row(
@@ -245,9 +268,7 @@ internal fun QuickAddOpenHeroAmount(
                     textStyle = heroStyle,
                     decorationBox = { inner ->
                         Box(
-                            modifier = Modifier
-                                .width(IntrinsicSize.Min)
-                                .widthIn(min = 32.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             contentAlignment = Alignment.Center
                         ) {
                             if (value.isEmpty()) {
@@ -261,9 +282,8 @@ internal fun QuickAddOpenHeroAmount(
                         }
                     },
                     modifier = Modifier
-                        .width(IntrinsicSize.Min)
-                        .widthIn(min = 32.dp, max = 250.dp)
-                        .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                        .width(measuredInputWidth)
+                        .focusRequester(effectiveFocusRequester)
                 )
             }
 
@@ -404,7 +424,7 @@ internal fun QuickAddSubtlePill(
             Icon(
                 imageVector = leadingIcon,
                 contentDescription = null,
-                tint = if (accented) colors.azureAccent else leadingIconTint,
+                tint = if (accented) colors.textPrimary else leadingIconTint,
                 modifier = Modifier.size(13.5.dp)
             )
         }
@@ -516,7 +536,7 @@ internal fun QuickAddCategoryPickerSheet(
                                     Icon(
                                         imageVector = PhosphorIcons.Add,
                                         contentDescription = null,
-                                        tint = colors.azureAccent,
+                                        tint = colors.iconNeutral,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -561,15 +581,18 @@ internal fun QuickAddCategoryPickerSheet(
                                             .size(46.dp)
                                             .clip(CircleShape)
                                             .background(
-                                                color = if (isSelected) accent else accent.copy(alpha = 0.13f),
+                                                color = if (isSelected) colors.textPrimary else colors.inputSurface,
                                                 shape = CircleShape
+                                            )
+                                            .then(
+                                                if (!isSelected) Modifier.border(0.5.dp, colors.divider, CircleShape) else Modifier
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = categoryMaterialIcon(category),
                                             contentDescription = null,
-                                            tint = if (isSelected) colors.onAccent else accent,
+                                            tint = if (isSelected) colors.background else colors.iconNeutral,
                                             modifier = Modifier.size(20.dp)
                                         )
                                     }
@@ -1067,7 +1090,7 @@ internal fun QuickAddMetaPill(
             Icon(
                 imageVector = leadingIcon,
                 contentDescription = null,
-                tint = if (accented) colors.azureAccent else colors.textSecondary,
+                tint = if (accented) colors.textPrimary else colors.textSecondary,
                 modifier = Modifier.size(15.dp)
             )
         }

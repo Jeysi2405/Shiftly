@@ -843,7 +843,7 @@ private fun QuickAddShiftTemplateListContent(
                             Icon(
                                 imageVector = PhosphorIcons.Schedule,
                                 contentDescription = null,
-                                tint = colors.azureAccent,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
@@ -931,13 +931,14 @@ private fun QuickAddShiftTemplateListContent(
                                                 modifier = Modifier
                                                     .size(30.dp)
                                                     .clip(CircleShape)
-                                                    .background(typeAccent.copy(alpha = 0.13f), CircleShape),
+                                                    .background(colors.card, CircleShape)
+                                                    .border(0.5.dp, colors.divider, CircleShape),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Icon(
                                                     imageVector = typeIcon,
                                                     contentDescription = null,
-                                                    tint = typeAccent,
+                                                    tint = colors.iconNeutral,
                                                     modifier = Modifier.size(15.dp)
                                                 )
                                             }
@@ -1121,7 +1122,7 @@ private fun QuickAddShiftTemplateListContent(
                             Icon(
                                 imageVector = quickAddWorkShiftIcon(shiftType),
                                 contentDescription = null,
-                                tint = shiftAccent,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
@@ -1560,7 +1561,7 @@ internal fun QuickAddExpenseBottomSheet(
                                 Icon(
                                     imageVector = PhosphorIcons.Delete,
                                     contentDescription = "Delete expense",
-                                    tint = colors.coralTextOnSurface,
+                                    tint = colors.iconNeutral,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -1815,6 +1816,17 @@ internal fun QuickExpenseFormContent(
                                 modifier = Modifier.size(13.dp)
                             )
                         }
+                        val noteMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
+                        val noteDensity = androidx.compose.ui.platform.LocalDensity.current
+                        val measuredNoteWidth = remember(description, noteStyle, noteDensity) {
+                            val px = noteMeasurer.measure(
+                                text = androidx.compose.ui.text.AnnotatedString(description.ifEmpty { "Add note" }),
+                                style = noteStyle,
+                                maxLines = 1,
+                                softWrap = false
+                            ).size.width
+                            (with(noteDensity) { px.toDp() } + 8.dp).coerceIn(60.dp, 220.dp)
+                        }
                         BasicTextField(
                             value = description,
                             onValueChange = { description = it },
@@ -1824,7 +1836,7 @@ internal fun QuickExpenseFormContent(
                             textStyle = noteStyle,
                             decorationBox = { inner ->
                                 Box(
-                                    modifier = Modifier.width(IntrinsicSize.Min),
+                                    modifier = Modifier.fillMaxWidth(),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (description.isEmpty()) {
@@ -1840,7 +1852,7 @@ internal fun QuickExpenseFormContent(
                                     inner()
                                 }
                             },
-                            modifier = Modifier.widthIn(min = 60.dp, max = 200.dp)
+                            modifier = Modifier.width(measuredNoteWidth)
                         )
                         if (description.isNotEmpty()) {
                             Icon(
@@ -1871,13 +1883,14 @@ internal fun QuickExpenseFormContent(
                             modifier = Modifier
                                 .size(30.dp)
                                 .clip(CircleShape)
-                                .background(selectedCategoryAccent.copy(alpha = 0.14f), CircleShape),
+                                .background(colors.card, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = categoryMaterialIcon(selectedCategory),
                                 contentDescription = null,
-                                tint = selectedCategoryAccent,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(15.dp)
                             )
                         }
@@ -2280,7 +2293,7 @@ private fun QuickLoanFormContent(
                     Icon(
                         imageVector = PhosphorIcons.CreditCard,
                         contentDescription = null,
-                        tint = colors.azureAccent,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(22.dp)
                     )
                 }

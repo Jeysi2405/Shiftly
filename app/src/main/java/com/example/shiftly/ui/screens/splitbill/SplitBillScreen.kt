@@ -705,7 +705,7 @@ private fun SplitBillMonthFilterPill(
             Icon(
                 imageVector = PhosphorIcons.CalendarToday,
                 contentDescription = "Filter by month",
-                tint = if (isActive) colors.azureAccent else colors.textSecondary,
+                tint = if (isActive) colors.textPrimary else colors.textSecondary,
                 modifier = Modifier.size(13.5.dp)
             )
             AnimatedContent(
@@ -747,7 +747,7 @@ private fun SplitBillMonthFilterPill(
                 Icon(
                     imageVector = PhosphorIcons.Close,
                     contentDescription = "Clear month filter",
-                    tint = colors.azureAccent,
+                    tint = colors.textPrimary,
                     modifier = Modifier.size(12.dp)
                 )
             }

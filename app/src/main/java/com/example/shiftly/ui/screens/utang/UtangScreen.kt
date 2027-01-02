@@ -768,14 +768,20 @@ fun UtangScreen(
                                                         modifier = Modifier
                                                             .size(40.dp)
                                                             .clip(CircleShape)
-                                                            .background(avatarAccent.copy(alpha = 0.14f), CircleShape),
+                                                            .background(
+                                                                if (isSettled) colors.inputSurface else avatarAccent.copy(alpha = 0.14f),
+                                                                CircleShape
+                                                            )
+                                                            .then(
+                                                                if (isSettled) Modifier.border(0.5.dp, colors.divider, CircleShape) else Modifier
+                                                            ),
                                                         contentAlignment = Alignment.Center
                                                     ) {
                                                         if (isSettled) {
                                                             Icon(
                                                                 imageVector = PhosphorIcons.Check,
                                                                 contentDescription = "Settled",
-                                                                tint = colors.mintTextOnSurface,
+                                                                tint = colors.iconNeutral,
                                                                 modifier = Modifier.size(18.dp)
                                                             )
                                                         } else {
@@ -1366,8 +1372,8 @@ private fun AddEditIouSheet(
                             modifier = Modifier
                                 .size(34.dp)
                                 .clip(CircleShape)
-                                .background(colors.coralContainer, CircleShape)
-                                .border(0.5.dp, colors.coralTextOnSurface.copy(alpha = 0.2f), CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .border(0.5.dp, colors.divider, CircleShape)
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
                                     onRequestDelete()
@@ -1377,7 +1383,7 @@ private fun AddEditIouSheet(
                             Icon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete IOU",
-                                tint = colors.coralTextOnSurface,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(16.dp)
                             )
                         }

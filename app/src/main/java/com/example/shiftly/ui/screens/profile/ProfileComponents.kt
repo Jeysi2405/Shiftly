@@ -109,32 +109,18 @@ internal fun SettingsIconBadge(
     containerColor: Color? = null
 ) {
     val colors = ShiftlyColors.current
-    val resolvedFill = containerColor ?: if (highlighted) {
-        colors.azureAccent.copy(alpha = 0.12f)
-    } else {
-        colors.inputSurface
-    }
-    val resolvedTint = tint ?: if (highlighted) colors.azureAccent else colors.textSecondary
-    val needsHairline = containerColor == null && !highlighted
-
     Box(
         modifier = Modifier
             .size(38.dp)
             .clip(CircleShape)
-            .background(resolvedFill, CircleShape)
-            .then(
-                if (needsHairline) {
-                    Modifier.border(0.5.dp, colors.divider, CircleShape)
-                } else {
-                    Modifier
-                }
-            ),
+            .background(colors.inputSurface, CircleShape)
+            .border(0.5.dp, colors.divider, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = resolvedTint,
+            tint = if (highlighted) colors.textPrimary else colors.iconNeutral,
             modifier = Modifier.size(18.dp)
         )
     }

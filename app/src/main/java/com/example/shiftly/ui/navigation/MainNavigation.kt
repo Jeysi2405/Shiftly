@@ -408,7 +408,7 @@ private fun AppLockOverlay(
             Icon(
                 imageVector = PhosphorIcons.Lock,
                 contentDescription = null,
-                tint = colors.azureAccent,
+                tint = colors.textPrimary,
                 modifier = Modifier.size(32.dp)
             )
             Text(
@@ -1185,7 +1185,7 @@ private fun MainDashboardShell(
                         Icon(
                             imageVector = PhosphorIcons.CheckCircle,
                             contentDescription = null,
-                            tint = colors.azureAccent,
+                            tint = colors.textPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
@@ -1605,7 +1605,7 @@ private fun BottomNavItemSlot(
         label = "navItemIconScale"
     )
     val itemTint by animateColorAsState(
-        targetValue = if (selected) colors.azureAccent else colors.textSecondary,
+        targetValue = if (selected) colors.textPrimary else colors.textMuted,
         animationSpec = ShiftlyMotion.colorTween(reduceMotion, ShiftlyMotion.TAB_SWITCH_DURATION_MS),
         label = "navItemContentTint"
     )

@@ -1077,7 +1077,7 @@ private fun LoanEditorFormContent(
                         Icon(
                             imageVector = PhosphorIcons.Info,
                             contentDescription = null,
-                            tint = colors.coralTextOnSurface,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
@@ -1261,13 +1261,14 @@ internal fun LoanFlatSelectorCell(
             modifier = Modifier
                 .size(34.dp)
                 .clip(CircleShape)
-                .background(colors.inputSurface, CircleShape),
+                .background(colors.inputSurface, CircleShape)
+                .border(0.5.dp, colors.divider, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = colors.azureAccent,
+                tint = colors.iconNeutral,
                 modifier = Modifier.size(16.dp)
             )
         }

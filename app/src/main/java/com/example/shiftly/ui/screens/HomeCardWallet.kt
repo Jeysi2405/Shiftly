@@ -159,7 +159,7 @@ enum class BankCardTheme(
 
 private val BankCardShape = RoundedCornerShape(22.dp)
 private val CompactCardHeight = 158.dp
-private val StackPeekOffset = 10.dp
+private val StackPeekOffset = 46.dp
 private const val MASKED_BALANCE = "••••"
 
 private tailrec fun Context.findComponentActivity(): ComponentActivity? = when (this) {
@@ -427,13 +427,14 @@ fun HomeStackedCardWallet(
                         modifier = Modifier
                             .size(42.dp)
                             .clip(CircleShape)
-                            .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape),
+                            .background(colors.inputSurface, CircleShape)
+                            .border(0.5.dp, colors.divider, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = PhosphorIcons.CreditCard,
                             contentDescription = null,
-                            tint = colors.azureAccent,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -570,7 +571,7 @@ fun HomeStackedCardWallet(
                             animationSpec = ShiftlyMotion.silkySpatialSpring(),
                             label = "cardStackOffset"
                         )
-                        val targetScale = 1f - (depth * 0.045f)
+                        val targetScale = 1f - (depth * 0.035f)
                         val animatedBaseScale by animateFloatAsState(
                             targetValue = targetScale,
                             animationSpec = ShiftlyMotion.silkySpatialSpring(),
@@ -584,10 +585,10 @@ fun HomeStackedCardWallet(
                         }
                         val effectiveScale = when {
                             isFrontCard && animatedReleaseOffsetY < 0f -> {
-                                (animatedBaseScale - dragProgress * 0.06f).coerceAtLeast(0.88f)
+                                (animatedBaseScale - dragProgress * 0.05f).coerceAtLeast(0.90f)
                             }
                             !isFrontCard -> {
-                                (animatedBaseScale + dragProgress * 0.045f).coerceAtMost(1f)
+                                (animatedBaseScale + dragProgress * 0.035f).coerceAtMost(1f)
                             }
                             else -> animatedBaseScale
                         }
@@ -620,6 +621,7 @@ fun HomeStackedCardWallet(
                                 displayBalance = cardLiveBalances[card.id] ?: card.balance,
                                 currencySymbol = currencySymbol,
                                 balancesHidden = balancesHidden,
+                                isFrontCard = isFrontCard,
                                 isFlipped = isFlipped,
                                 isRevealed = isRevealed,
                                 revealedNumber = decrypted.first,
@@ -797,6 +799,7 @@ private fun FlippableBankCard(
     displayBalance: Double = card.balance,
     currencySymbol: String,
     balancesHidden: Boolean,
+    isFrontCard: Boolean = true,
     isFlipped: Boolean,
     isRevealed: Boolean,
     revealedNumber: String,
@@ -854,7 +857,12 @@ private fun FlippableBankCard(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = 18.dp, top = 6.dp, end = 6.dp, bottom = 18.dp),
+                    .padding(
+                        start = 18.dp,
+                        top = if (isFrontCard) 6.dp else 10.dp,
+                        end = if (isFrontCard) 6.dp else 18.dp,
+                        bottom = 18.dp
+                    ),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
@@ -871,7 +879,7 @@ private fun FlippableBankCard(
                         if (matchedFrontBrand != null) {
                             BankBrandLogo(
                                 bankName = card.bankName,
-                                size = 26.dp,
+                                size = if (isFrontCard) 26.dp else 24.dp,
                                 cornerRadius = 7.dp
                             )
                         }
@@ -880,7 +888,7 @@ private fun FlippableBankCard(
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.5.sp,
+                                fontSize = if (isFrontCard) 15.5.sp else 14.5.sp,
                                 lineHeight = 19.sp
                             ),
                             color = contentColor,
@@ -888,24 +896,43 @@ private fun FlippableBankCard(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    IconButton(
-                        onClick = onEditClick,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .background(pillFill, CircleShape),
-                            contentAlignment = Alignment.Center
+                    if (isFrontCard) {
+                        IconButton(
+                            onClick = onEditClick,
+                            modifier = Modifier.size(48.dp)
                         ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Edit,
-                                contentDescription = "Edit ${card.bankName}",
-                                tint = contentColor,
-                                modifier = Modifier.size(14.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(pillFill, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Edit,
+                                    contentDescription = "Edit ${card.bankName}",
+                                    tint = contentColor,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
                         }
+                    } else {
+                        Text(
+                            text = if (balancesHidden) {
+                                "•••• ${card.last4.ifBlank { "****" }}"
+                            } else {
+                                formatHomeCurrency(currencySymbol, displayBalance)
+                            },
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.5.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = secondaryColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
 
@@ -993,7 +1020,7 @@ private fun FlippableBankCard(
                             Icon(
                                 imageVector = PhosphorIcons.Lock,
                                 contentDescription = null,
-                                tint = accentColor,
+                                tint = contentColor,
                                 modifier = Modifier.size(13.dp)
                             )
                         }
@@ -1518,7 +1545,7 @@ internal fun AddEditBankCardSheet(
                                         Icon(
                                             imageVector = PhosphorIcons.ChevronRight,
                                             contentDescription = null,
-                                            tint = colors.azureAccent,
+                                            tint = colors.iconNeutral,
                                             modifier = Modifier.size(14.dp)
                                         )
                                     }
@@ -2057,7 +2084,7 @@ private fun BankBrandPickerSheet(
                                 Icon(
                                     imageVector = PhosphorIcons.Check,
                                     contentDescription = null,
-                                    tint = colors.azureAccent,
+                                    tint = colors.textPrimary,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }

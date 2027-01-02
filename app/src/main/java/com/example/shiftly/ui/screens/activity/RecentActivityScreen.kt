@@ -626,7 +626,7 @@ private fun ActivityMonthFilterPill(
                 Icon(
                     imageVector = PhosphorIcons.Close,
                     contentDescription = null,
-                    tint = colors.azureAccent,
+                    tint = colors.textPrimary,
                     modifier = Modifier.size(12.dp)
                 )
             }
@@ -907,7 +907,7 @@ private fun ActivitySearchPill(
         Icon(
             imageVector = PhosphorIcons.Search,
             contentDescription = null,
-            tint = if (isFocused) colors.azureAccent else colors.textMuted,
+            tint = if (isFocused) colors.textPrimary else colors.textMuted,
             modifier = Modifier.size(16.dp)
         )
         Box(
@@ -1205,35 +1205,16 @@ private data class ActivityBadgeStyle(
 @Composable
 private fun rememberActivityBadgeStyle(item: RecentActivityItem): ActivityBadgeStyle {
     val colors = ShiftlyColors.current
-    val softAlpha = if (colors.isDark) 0.16f else 0.11f
-    return when (item) {
-        is RecentActivityItem.Shift -> ActivityBadgeStyle(
-            icon = PhosphorIcons.AccessTime,
-            tint = colors.azureAccent,
-            container = colors.azureContainer
-        )
-        is RecentActivityItem.Expense -> {
-            val accent = when (item.category.trim().lowercase(Locale.getDefault())) {
-                "food" -> colors.iosOrange
-                "transport", "supplies" -> colors.azureAccent
-                "bills" -> colors.nightDiffPurple
-                "savings" -> colors.mintBright
-                "split bill" -> colors.azurePrimary
-                "other" -> colors.textSecondary
-                else -> colors.coralTextOnSurface
-            }
-            ActivityBadgeStyle(
-                icon = categoryMaterialIcon(item.category),
-                tint = accent,
-                container = accent.copy(alpha = softAlpha)
-            )
-        }
-        is RecentActivityItem.LoanPayment -> ActivityBadgeStyle(
-            icon = PhosphorIcons.CreditCard,
-            tint = colors.nightDiffPurple,
-            container = colors.nightDiffPurple.copy(alpha = softAlpha)
-        )
+    val icon = when (item) {
+        is RecentActivityItem.Shift -> PhosphorIcons.AccessTime
+        is RecentActivityItem.Expense -> categoryMaterialIcon(item.category)
+        is RecentActivityItem.LoanPayment -> PhosphorIcons.CreditCard
     }
+    return ActivityBadgeStyle(
+        icon = icon,
+        tint = colors.iconNeutral,
+        container = colors.inputSurface
+    )
 }
 
 @Composable
@@ -1668,7 +1649,7 @@ private fun RecentActivityDetailBottomSheet(
                     Icon(
                         imageVector = PhosphorIcons.DeleteOutline,
                         contentDescription = null,
-                        tint = colors.coralTextOnSurface,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(17.dp)
                     )
                     Text(

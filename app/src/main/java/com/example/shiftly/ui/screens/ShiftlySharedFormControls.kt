@@ -557,16 +557,14 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                     modifier = Modifier
                                         .size(36.dp)
                                         .clip(CircleShape)
-                                        .background(
-                                            color = if (isSelected) colors.azureAccent.copy(alpha = 0.16f) else colors.card,
-                                            shape = CircleShape
-                                        ),
+                                        .background(colors.card, CircleShape)
+                                        .border(0.5.dp, colors.divider, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     ShiftlyAnimatedIcon(
                                         imageVector = iconVector,
                                         contentDescription = null,
-                                        tint = if (isSelected) colors.azureAccent else colors.textSecondary,
+                                        tint = if (isSelected) colors.textPrimary else colors.iconNeutral,
                                         triggerKey = isSelected,
                                         animateOnMount = false,
                                         modifier = Modifier.size(18.dp)

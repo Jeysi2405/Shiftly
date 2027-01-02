@@ -672,13 +672,14 @@ fun ScheduledTimePickerBottomSheet(
                                 modifier = Modifier
                                     .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(typeAccent.copy(alpha = 0.14f), CircleShape),
+                                    .background(colors.card, CircleShape)
+                                    .border(0.5.dp, colors.divider, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = quickAddWorkShiftIcon(shiftType),
                                     contentDescription = null,
-                                    tint = typeAccent,
+                                    tint = colors.iconNeutral,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -1256,8 +1257,8 @@ fun ShiftDayPreviewBottomSheet(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(CircleShape)
-                            .background(colors.coralContainer, CircleShape)
-                            .border(0.5.dp, colors.coralTextOnSurface.copy(alpha = 0.2f), CircleShape)
+                            .background(colors.inputSurface, CircleShape)
+                            .border(0.5.dp, colors.divider, CircleShape)
                             .shiftlyPressClickable(role = Role.Button) {
                                 haptics.lightTick()
                                 onDelete(shift)
@@ -1267,7 +1268,7 @@ fun ShiftDayPreviewBottomSheet(
                         Icon(
                             imageVector = PhosphorIcons.DeleteOutline,
                             contentDescription = "Delete shift",
-                            tint = colors.coralTextOnSurface,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -1288,7 +1289,7 @@ fun ShiftDayPreviewBottomSheet(
                 Icon(
                     imageVector = PhosphorIcons.AccessTime,
                     contentDescription = null,
-                    tint = colors.azureAccent,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))

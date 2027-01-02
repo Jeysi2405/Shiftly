@@ -253,13 +253,14 @@ internal fun LoanDueReminderBanner(
             modifier = Modifier
                 .size(36.dp)
                 .clip(CircleShape)
-                .background(accentColor.copy(alpha = 0.16f), CircleShape),
+                .background(colors.card, CircleShape)
+                .border(0.5.dp, colors.divider, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = PhosphorIcons.NotificationsNone,
                 contentDescription = null,
-                tint = accentColor,
+                tint = colors.iconNeutral,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -292,7 +293,7 @@ internal fun LoanDueReminderBanner(
         Icon(
             imageVector = PhosphorIcons.ChevronRight,
             contentDescription = null,
-            tint = accentColor.copy(alpha = 0.7f),
+            tint = colors.textMuted,
             modifier = Modifier.size(16.dp)
         )
     }
@@ -367,13 +368,14 @@ internal fun InstallmentLoanSummaryCard(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(CircleShape)
-                            .background(barColor.copy(alpha = 0.14f), CircleShape),
+                            .background(colors.inputSurface, CircleShape)
+                            .border(0.5.dp, colors.divider, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = if (isCompleted) PhosphorIcons.CheckCircle else PhosphorIcons.CreditCard,
                             contentDescription = null,
-                            tint = barColor,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -538,7 +540,7 @@ internal fun InstallmentLoanSummaryCard(
                 Icon(
                     imageVector = PhosphorIcons.Payments,
                     contentDescription = null,
-                    tint = colors.azureAccent,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(15.dp)
                 )
                 Text(
@@ -1320,13 +1322,14 @@ internal fun LoanPaymentRowItem(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(colors.mintContainer, CircleShape),
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = PhosphorIcons.CheckCircle,
                         contentDescription = null,
-                        tint = colors.mintTextOnSurface,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(17.dp)
                     )
                 }

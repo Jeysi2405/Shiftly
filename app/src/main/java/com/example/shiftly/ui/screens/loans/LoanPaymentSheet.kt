@@ -60,6 +60,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -253,8 +255,36 @@ internal fun LoanPaymentEditorBottomSheet(
                 color = colors.textMuted
             )
 
+            val amountTextStyle = heroStyle.copy(
+                fontSize = if (amountText.length >= 9) 34.sp else 44.sp,
+                lineHeight = if (amountText.length >= 9) 40.sp else 50.sp,
+                textAlign = TextAlign.Center
+            )
+            val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val amountFocusRequester = remember { FocusRequester() }
+            val formattedForSizing = remember(amountText) {
+                if (amountText.isEmpty()) "0" else ShiftlyFormatters.formatDecimalGrouping(amountText)
+            }
+            val measuredInputWidth = remember(formattedForSizing, amountTextStyle, density) {
+                val textPx = textMeasurer.measure(
+                    text = AnnotatedString(formattedForSizing),
+                    style = amountTextStyle,
+                    maxLines = 1,
+                    softWrap = false
+                ).size.width
+                (with(density) { textPx.toDp() } + 12.dp).coerceIn(32.dp, 260.dp)
+            }
+
             Box(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        runCatching { amountFocusRequester.requestFocus() }
+                    },
                 contentAlignment = Alignment.Center
             ) {
                 Row(
@@ -275,19 +305,13 @@ internal fun LoanPaymentEditorBottomSheet(
                         value = amountText,
                         onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
                         singleLine = true,
-                        textStyle = heroStyle.copy(
-                            fontSize = if (amountText.length >= 9) 34.sp else 44.sp,
-                            lineHeight = if (amountText.length >= 9) 40.sp else 50.sp,
-                            textAlign = TextAlign.Center
-                        ),
+                        textStyle = amountTextStyle,
                         cursorBrush = SolidColor(colors.azureAccent),
                         visualTransformation = ShiftlyThousandsVisualTransformation,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         decorationBox = { inner ->
                             Box(
-                                modifier = Modifier
-                                    .width(androidx.compose.foundation.layout.IntrinsicSize.Min)
-                                    .widthIn(min = 32.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (amountText.isEmpty()) {
@@ -305,8 +329,8 @@ internal fun LoanPaymentEditorBottomSheet(
                             }
                         },
                         modifier = Modifier
-                            .width(androidx.compose.foundation.layout.IntrinsicSize.Min)
-                            .widthIn(min = 32.dp, max = 250.dp)
+                            .width(measuredInputWidth)
+                            .focusRequester(amountFocusRequester)
                     )
                 }
 

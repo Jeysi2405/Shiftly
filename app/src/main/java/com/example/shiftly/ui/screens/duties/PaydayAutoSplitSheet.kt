@@ -427,7 +427,7 @@ fun PaydayAutoSplitRuleSheet(
                 Icon(
                     imageVector = PhosphorIcons.Add,
                     contentDescription = null,
-                    tint = colors.azureAccent,
+                    tint = colors.textPrimary,
                     modifier = Modifier.size(17.dp)
                 )
                 Text(

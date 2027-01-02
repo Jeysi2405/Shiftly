@@ -1110,16 +1110,14 @@ internal fun QuickAddWalletPickerSheet(
                                             modifier = Modifier
                                                 .size(36.dp)
                                                 .clip(CircleShape)
-                                                .background(
-                                                    color = if (isSelected) colors.azureAccent.copy(alpha = 0.16f) else colors.card,
-                                                    shape = CircleShape
-                                                ),
+                                                .background(colors.card, CircleShape)
+                                                .border(0.5.dp, colors.divider, CircleShape),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 imageVector = if (option.isCard) PhosphorIcons.CreditCard else PhosphorIcons.AccountBalanceWallet,
                                                 contentDescription = null,
-                                                tint = if (isSelected) colors.azureAccent else colors.textSecondary,
+                                                tint = if (isSelected) colors.textPrimary else colors.iconNeutral,
                                                 modifier = Modifier.size(17.dp)
                                             )
                                         }
@@ -1231,7 +1229,7 @@ internal fun QuickAddWalletPickerSheet(
                     Icon(
                         imageVector = PhosphorIcons.Add,
                         contentDescription = null,
-                        tint = colors.azureAccent,
+                        tint = colors.textPrimary,
                         modifier = Modifier.size(17.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))

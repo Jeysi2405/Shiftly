@@ -57,6 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -226,13 +228,14 @@ private fun AddWalletChoiceRow(
             modifier = Modifier
                 .size(38.dp)
                 .clip(CircleShape)
-                .background(iconAccent.copy(alpha = 0.14f), CircleShape),
+                .background(colors.card, CircleShape)
+                .border(0.5.dp, colors.divider, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = iconAccent,
+                tint = colors.iconNeutral,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -324,20 +327,22 @@ internal fun CashInHandSheet(
         )
 
         val activeValue = if (isSetMode) balanceText else addAmountText
-        WalletHeroAmountCard(
-            label = if (isSetMode) "New balance" else "Amount to add",
-            trailingHint = if (!isSetMode && parsedAddAmount > 0.0 && !balancesHidden) {
-                "New total ${formatHomeCurrency(currencySymbol, projectedBalance)}"
-            } else {
-                null
-            },
-            currencySymbol = currencySymbol,
-            value = activeValue,
-            onValueChange = { raw ->
-                val filtered = ShiftlyFormatters.filterDecimalInput(raw, maxDecimalPlaces = 3)
-                if (isSetMode) balanceText = filtered else addAmountText = filtered
-            }
-        )
+        androidx.compose.runtime.key(isSetMode) {
+            WalletHeroAmountCard(
+                label = if (isSetMode) "New balance" else "Amount to add",
+                trailingHint = if (!isSetMode && parsedAddAmount > 0.0 && !balancesHidden) {
+                    "New total ${formatHomeCurrency(currencySymbol, projectedBalance)}"
+                } else {
+                    null
+                },
+                currencySymbol = currencySymbol,
+                value = activeValue,
+                onValueChange = { raw ->
+                    val filtered = ShiftlyFormatters.filterDecimalInput(raw, maxDecimalPlaces = 3)
+                    if (isSetMode) balanceText = filtered else addAmountText = filtered
+                }
+            )
+        }
 
         val canSubmit = if (isSetMode) true else parsedAddAmount > 0.0
         val buttonLabel = if (isSetMode) {
@@ -421,8 +426,8 @@ internal fun AddEditWalletSheet(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(CircleShape)
-                            .background(colors.coralContainer, CircleShape)
-                            .border(0.5.dp, colors.coralTextOnSurface.copy(alpha = 0.2f), CircleShape)
+                            .background(colors.inputSurface, CircleShape)
+                            .border(0.5.dp, colors.divider, CircleShape)
                             .shiftlyPressClickable(role = Role.Button) {
                                 haptics.lightTick()
                                 onDelete()
@@ -432,7 +437,7 @@ internal fun AddEditWalletSheet(
                         Icon(
                             imageVector = PhosphorIcons.DeleteOutline,
                             contentDescription = "Delete wallet",
-                            tint = colors.coralTextOnSurface,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -615,7 +620,7 @@ internal fun WalletTransferSheet(
                 Icon(
                     imageVector = PhosphorIcons.SwapHoriz,
                     contentDescription = "Swap wallets",
-                    tint = colors.azureAccent,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -774,6 +779,22 @@ private fun WalletHeroAmountCard(
         color = colors.textPrimary
     )
 
+    val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val inputFocusRequester = remember { FocusRequester() }
+    val formattedForSizing = remember(value) {
+        if (value.isEmpty()) "0" else ShiftlyFormatters.formatDecimalGrouping(value)
+    }
+    val measuredInputWidth = remember(formattedForSizing, heroStyle, density) {
+        val textPx = textMeasurer.measure(
+            text = AnnotatedString(formattedForSizing),
+            style = heroStyle,
+            maxLines = 1,
+            softWrap = false
+        ).size.width
+        (with(density) { textPx.toDp() } + 12.dp).coerceIn(32.dp, 260.dp)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -792,7 +813,14 @@ private fun WalletHeroAmountCard(
         )
 
         Box(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    runCatching { inputFocusRequester.requestFocus() }
+                },
             contentAlignment = Alignment.Center
         ) {
             Row(
@@ -819,9 +847,7 @@ private fun WalletHeroAmountCard(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     decorationBox = { inner ->
                         Box(
-                            modifier = Modifier
-                                .width(androidx.compose.foundation.layout.IntrinsicSize.Min)
-                                .widthIn(min = 32.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             contentAlignment = Alignment.Center
                         ) {
                             if (value.isEmpty()) {
@@ -835,8 +861,8 @@ private fun WalletHeroAmountCard(
                         }
                     },
                     modifier = Modifier
-                        .width(androidx.compose.foundation.layout.IntrinsicSize.Min)
-                        .widthIn(min = 32.dp, max = 250.dp)
+                        .width(measuredInputWidth)
+                        .focusRequester(inputFocusRequester)
                 )
             }
 

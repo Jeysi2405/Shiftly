@@ -1269,13 +1269,14 @@ fun SplitBillLogItemCard(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(badgeAccent.copy(alpha = 0.14f), CircleShape),
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = if (allPaid) PhosphorIcons.CheckCircle else PhosphorIcons.CallSplit,
                         contentDescription = null,
-                        tint = badgeAccent,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -1915,7 +1916,7 @@ fun SplitBillSettingsBottomSheet(
                         Icon(
                             imageVector = PhosphorIcons.Add,
                             contentDescription = null,
-                            tint = colors.azureAccent,
+                            tint = colors.textPrimary,
                             modifier = Modifier.size(17.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))

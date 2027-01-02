@@ -118,8 +118,8 @@ internal fun ToolGroupRow(
 ) {
     val colors = ShiftlyColors.current
     val rowBoundsRef = remember { arrayOfNulls<Rect>(1) }
-    val resolvedIconFill = iconContainerColor ?: colors.inputSurface
-    val resolvedIconTint = iconTint ?: colors.textSecondary
+    val resolvedIconFill = colors.inputSurface
+    val resolvedIconTint = colors.iconNeutral
     val subtitleText = if (isActive) secondaryText else emptyHint
     val maskedSubtitle = if (isActive) maskedSecondaryText else emptyHint
     val subtitleColor = if (isActive) secondaryColor else colors.textMuted
@@ -153,13 +153,7 @@ internal fun ToolGroupRow(
                     .size(40.dp)
                     .clip(CircleShape)
                     .background(resolvedIconFill, CircleShape)
-                    .then(
-                        if (iconContainerColor == null) {
-                            Modifier.border(0.5.dp, colors.divider, CircleShape)
-                        } else {
-                            Modifier
-                        }
-                    ),
+                    .border(0.5.dp, colors.divider, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

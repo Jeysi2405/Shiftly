@@ -127,8 +127,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.47.2",
+            versionName = "4.48.4",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Replaced all app icons with Material Symbols and Material Icons across every screen",
+                "Removed colored icon badges and colored icons app-wide in favor of a clean monochrome icon style",
+                "Removed the Cash Flow card from the Home screen for a cleaner layout",
+                "Upgraded the Home card wallet stack so the next card peeks out immediately with its bank name and balance visible",
+                "Fixed the price and amount input clipping bug in Quick Add, Wallet balance, and Loan payment sheets when typing multi-digit values"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.47.2",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Redesigned the Tools screen with clean hairline cards, editorial section headers, circular tinted icon badges, live subtitles, and inset dividers",
                 "Redesigned the Home screen with editorial section headers, hairline cards, a circular notification button with unread indicator, and bullet privacy masks",
