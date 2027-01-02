@@ -15,6 +15,7 @@ import com.example.shiftly.ui.screens.expense.ExpenseViewModel
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ExpenseCategoryCatalog
 import com.example.shiftly.utils.WageCalculator
+import com.example.shiftly.utils.WalletBalanceCalculator
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -117,7 +118,10 @@ sealed class RecentActivityItem {
 data class RecentActivityGroup(
     val monthKey: YearMonth,
     val headerLabel: String,
-    val items: List<RecentActivityItem>
+    val items: List<RecentActivityItem>,
+    val inflowTotal: Double = 0.0,
+    val outflowTotal: Double = 0.0,
+    val netTotal: Double = 0.0
 )
 
 @Immutable
@@ -132,6 +136,10 @@ data class RecentActivityUiState(
     val loggedEpochDays: Set<Long> = emptySet(),
     val availableExpenseCategories: List<String> = ExpenseViewModel.EXPENSE_CATEGORIES,
     val totalCount: Int = 0,
+    val filteredCount: Int = 0,
+    val inflowTotal: Double = 0.0,
+    val outflowTotal: Double = 0.0,
+    val netTotal: Double = 0.0,
     val groups: List<RecentActivityGroup> = emptyList()
 )
 
@@ -201,6 +209,7 @@ class RecentActivityViewModel(
                 ?: (exp.dateEpochDay * 86_400_000L + exp.id)
             val timeLabel = Instant.ofEpochMilli(createdMillis).atZone(zone).toLocalTime().format(timeFormatter)
             val category = exp.category.trim().ifBlank { "Expense" }
+            val walletLabel = WalletBalanceCalculator.displayWalletLabel(exp.walletName)
             val meta = category
             val ym = YearMonth.from(localDate)
             RecentActivityItem.Expense(
@@ -215,7 +224,7 @@ class RecentActivityViewModel(
                 monthGroupKey = ym,
                 monthGroupLabel = localDate.format(dayHeaderFormatter),
                 metadataLine = meta,
-                searchBlob = "${exp.title} $category expense $dateLabel".lowercase(locale)
+                searchBlob = "${exp.title} $category $walletLabel expense $dateLabel".lowercase(locale)
             )
         }
 
@@ -227,6 +236,7 @@ class RecentActivityViewModel(
                     if (paidDate.year == currentYear) shortDateFormatter else fullDateFormatter
                 )
                 val timeLabel = zoned.toLocalTime().format(timeFormatter)
+                val walletLabel = WalletBalanceCalculator.displayWalletLabel(payment.walletName)
                 val ym = YearMonth.from(paidDate)
                 RecentActivityItem.LoanPayment(
                     loan = entry.loan,
@@ -241,7 +251,7 @@ class RecentActivityViewModel(
                     monthGroupKey = ym,
                     monthGroupLabel = paidDate.format(dayHeaderFormatter),
                     metadataLine = "Loan payment",
-                    searchBlob = "${entry.loan.gadgetName} loan payment $dateLabel".lowercase(locale)
+                    searchBlob = "${entry.loan.gadgetName} $walletLabel loan payment $dateLabel".lowercase(locale)
                 )
             }
         }
@@ -302,11 +312,33 @@ class RecentActivityViewModel(
             } else {
                 monthKey.month.getDisplayName(TextStyle.FULL, locale)
             }
+            var monthInflow = 0.0
+            var monthOutflow = 0.0
+            monthItems.forEach { item ->
+                if (item.isInflow) {
+                    monthInflow += item.amount
+                } else {
+                    monthOutflow += item.amount
+                }
+            }
             RecentActivityGroup(
                 monthKey = monthKey,
                 headerLabel = header,
-                items = monthItems
+                items = monthItems,
+                inflowTotal = monthInflow,
+                outflowTotal = monthOutflow,
+                netTotal = monthInflow - monthOutflow
             )
+        }
+
+        var filteredInflow = 0.0
+        var filteredOutflow = 0.0
+        filtered.forEach { item ->
+            if (item.isInflow) {
+                filteredInflow += item.amount
+            } else {
+                filteredOutflow += item.amount
+            }
         }
 
         val loggedDays = items
@@ -329,6 +361,10 @@ class RecentActivityViewModel(
             ),
             loggedEpochDays = loggedDays,
             totalCount = items.size,
+            filteredCount = filtered.size,
+            inflowTotal = filteredInflow,
+            outflowTotal = filteredOutflow,
+            netTotal = filteredInflow - filteredOutflow,
             groups = groups
         )
     }

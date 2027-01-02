@@ -126,8 +126,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.34.4",
+            versionName = "4.35.1",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned the Activity screen with a clean net flow summary card showing earned and spent totals",
+                "Replaced the filter chips and search box with a sleek pill search bar and monochrome segmented filter tabs",
+                "Replaced heavy folder tabs with clean collapsible monthly sections showing monthly totals",
+                "Upgraded activity rows with circular tinted icons, two-line details, and cleaner spacing",
+                "Redesigned the Activity detail bottom sheet with a centered hero amount, cleaner details card, and fixed a duplicate close button"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.34.4",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Added a clean circular close button to all bottom sheets across the app",
                 "Kept destructive actions and close buttons cleanly separated in sheet headers"
