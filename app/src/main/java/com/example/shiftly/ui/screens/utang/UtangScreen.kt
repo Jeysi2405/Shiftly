@@ -860,27 +860,40 @@ private fun RecordIouPaymentSheet(
     }
 
     ShiftlyModalBottomSheet(onDismiss = onDismiss, verticalSpacing = 12.dp) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 44.dp)
         ) {
-            Text(
-                text = if (entry.isLent) "Record repayment" else "Record payment",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
-                ),
-                color = colors.textPrimary
-            )
-            Text(
-                text = "${entry.personName} · ${formatHomeCurrency(currencySymbol, remaining)} remaining",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontSize = 12.sp
-                ).tabular(),
-                color = colors.textMuted
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth()
+                    .padding(horizontal = 44.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = if (entry.isLent) "Record repayment" else "Record payment",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
+                    ),
+                    color = colors.textPrimary
+                )
+                Text(
+                    text = "${entry.personName} · ${formatHomeCurrency(currencySymbol, remaining)} remaining",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = colors.textMuted
+                )
+            }
+            com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.CenterEnd)
             )
         }
 
@@ -1123,17 +1136,21 @@ private fun AddEditIouSheet(
                             onRequestDelete()
                         },
                         modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .size(48.dp)
+                            .align(Alignment.CenterStart)
+                            .size(44.dp)
                     ) {
                         Icon(
                             imageVector = PhosphorIcons.DeleteOutline,
                             contentDescription = "Delete IOU",
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(21.dp)
+                            tint = colors.coralTextOnSurface,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
+                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                )
             }
 
             Column(

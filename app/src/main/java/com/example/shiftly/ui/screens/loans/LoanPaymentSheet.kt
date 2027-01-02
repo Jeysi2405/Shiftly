@@ -229,35 +229,48 @@ internal fun LoanPaymentEditorBottomSheet(
         verticalSpacing = 12.dp
     ) {
         // Header
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 44.dp)
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() }
-            )
-            if (!loanName.isNullOrBlank()) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth()
+                    .padding(horizontal = 44.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(
-                    text = loanName,
-                    style = MaterialTheme.typography.bodySmall.copy(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
                     ),
-                    color = colors.textSecondary,
+                    color = colors.textPrimary,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
                 )
+                if (!loanName.isNullOrBlank()) {
+                    Text(
+                        text = loanName,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
+            com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.CenterEnd)
+            )
         }
 
         // Hero Amount Card

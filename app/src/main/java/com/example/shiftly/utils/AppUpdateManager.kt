@@ -126,8 +126,16 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.34.1",
+            versionName = "4.34.4",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added a clean circular close button to all bottom sheets across the app",
+                "Kept destructive actions and close buttons cleanly separated in sheet headers"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.34.1",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Added the Quick add title label back to the Quick Add bottom sheet",
                 "Redesigned the Date picker with a live selected date subtitle, clean framed calendar, circular month arrows, and Today and Yesterday pills",

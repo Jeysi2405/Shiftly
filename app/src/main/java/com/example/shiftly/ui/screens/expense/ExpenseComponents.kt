@@ -969,17 +969,21 @@ fun AddExpenseSheetContent(
                             onDelete()
                         },
                         modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .size(48.dp)
+                            .align(Alignment.CenterStart)
+                            .size(44.dp)
                     ) {
                         Icon(
                             imageVector = PhosphorIcons.Delete,
                             contentDescription = "Delete expense",
-                            tint = colors.iconNeutral,
+                            tint = colors.coralTextOnSurface,
                             modifier = Modifier.size(20.dp)
                         )
                     }
                 }
+                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                )
             }
         }
 
@@ -1440,8 +1444,7 @@ fun CategoryPromptSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 44.dp),
-                    contentAlignment = Alignment.Center
+                        .heightIn(min = 44.dp)
                 ) {
                     Text(
                         text = "Select category",
@@ -1452,7 +1455,14 @@ fun CategoryPromptSheet(
                             lineHeight = 26.sp
                         ),
                         color = colors.textPrimary,
-                        modifier = Modifier.semantics { heading() }
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = 44.dp)
+                            .semantics { heading() }
+                    )
+                    com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.align(Alignment.CenterEnd)
                     )
                 }
 

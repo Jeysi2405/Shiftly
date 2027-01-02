@@ -1142,7 +1142,7 @@ fun EditHourlyRateBottomSheet(
                             .background(colors.dragHandle)
                     )
                 }
-                ShiftlySheetHeader(title = "Edit hourly rate")
+                ShiftlySheetHeader(title = "Edit hourly rate", onClose = onDismiss)
 
                 ShiftlyFormTextField(
                     label = "Hourly rate",

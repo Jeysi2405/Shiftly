@@ -1316,16 +1316,21 @@ fun ShiftDayPreviewBottomSheet(
                         IconButton(
                             onClick = { onDelete(shift) },
                             modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .align(Alignment.CenterStart)
+                                .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
                         ) {
                             Icon(
                                 imageVector = PhosphorIcons.Delete,
                                 contentDescription = "Delete shift",
-                                tint = colors.iconNeutral,
+                                tint = colors.coralTextOnSurface,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
+
+                        com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                            onClick = onDismiss,
+                            modifier = Modifier.align(Alignment.CenterEnd)
+                        )
                     }
 
                     Row(
@@ -1414,29 +1419,41 @@ fun ShiftDayPreviewBottomSheet(
                 } else {
                     val dayTotalEarned = shifts.sumOf { it.totalEarned }
                     val dayTotalMinutes = shifts.sumOf { it.durationMinutes.toLong() }
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                     ) {
-                        Text(
-                            text = fullDateText,
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Bold
-                            ).tabular(),
-                            color = colors.textPrimary,
-                            modifier = Modifier.semantics { heading() }
-                        )
-                        Text(
-                            text = "$weekdayText · ${shifts.size} shifts · ${formatDurationCompact(dayTotalMinutes)} · ${formatHomeCurrency(currencySymbol, dayTotalEarned)}",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ).tabular(),
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(horizontal = 44.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = fullDateText,
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold
+                                ).tabular(),
+                                color = colors.textPrimary,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                            Text(
+                                text = "$weekdayText · ${shifts.size} shifts · ${formatDurationCompact(dayTotalMinutes)} · ${formatHomeCurrency(currencySymbol, dayTotalEarned)}",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium
+                                ).tabular(),
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                            onClick = onDismiss,
+                            modifier = Modifier.align(Alignment.CenterEnd)
                         )
                     }
 
@@ -1652,10 +1669,10 @@ fun PaydayDepositComparisonBottomSheet(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp)
             ) {
                 Text(
                     text = "Deposit payday",
@@ -1665,7 +1682,14 @@ fun PaydayDepositComparisonBottomSheet(
                         fontSize = 20.sp
                     ),
                     color = colors.textPrimary,
-                    modifier = Modifier.semantics { heading() }
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 44.dp)
+                        .semantics { heading() }
+                )
+                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }
 

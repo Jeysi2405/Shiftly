@@ -691,7 +691,8 @@ fun ShiftlyMonthPickerSheet(
                 }
 
                 ShiftlySheetHeader(
-                    title = if (selectedYear != null) "Select month & year" else "Month"
+                    title = if (selectedYear != null) "Select month & year" else "Month",
+                    onClose = onDismiss
                 )
 
                 if (selectedYear != null && availableYears.isNotEmpty() && onSelectYear != null) {

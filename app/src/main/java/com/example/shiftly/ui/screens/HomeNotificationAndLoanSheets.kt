@@ -229,14 +229,14 @@ fun NotificationInboxBottomSheet(
                 if (notifications.isNotEmpty()) {
                     Box(
                         modifier = Modifier
-                            .align(Alignment.CenterEnd)
+                            .align(Alignment.CenterStart)
                             .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .shiftlyPressClickable(role = Role.Button) {
                                 haptics.lightTick()
                                 onClearAll()
                             }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -250,6 +250,11 @@ fun NotificationInboxBottomSheet(
                         )
                     }
                 }
+
+                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                )
             }
 
             if (notifications.isEmpty()) {
@@ -849,8 +854,7 @@ fun HomeLoanPaymentBottomSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 44.dp),
-                    contentAlignment = Alignment.Center
+                        .heightIn(min = 44.dp)
                 ) {
                     Text(
                         text = "Log payment",
@@ -860,7 +864,13 @@ fun HomeLoanPaymentBottomSheet(
                             fontSize = 20.sp
                         ),
                         color = colors.textPrimary,
-                        modifier = Modifier.semantics { heading() }
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .semantics { heading() }
+                    )
+                    com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.align(Alignment.CenterEnd)
                     )
                 }
 

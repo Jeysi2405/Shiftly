@@ -1805,8 +1805,7 @@ private fun BankBrandPickerSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 36.dp),
-            contentAlignment = Alignment.Center
+                .heightIn(min = 36.dp)
         ) {
             Text(
                 text = "Select bank",
@@ -1816,7 +1815,13 @@ private fun BankBrandPickerSheet(
                     fontSize = 19.sp
                 ),
                 color = colors.textPrimary,
-                modifier = Modifier.semantics { heading() }
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .semantics { heading() }
+            )
+            com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.CenterEnd)
             )
         }
 
@@ -2255,8 +2260,7 @@ internal fun CardVaultPinSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 44.dp),
-                contentAlignment = Alignment.Center
+                    .heightIn(min = 44.dp)
             ) {
                 Text(
                     text = title,
@@ -2266,7 +2270,13 @@ internal fun CardVaultPinSheet(
                         fontSize = 20.sp
                     ),
                     color = colors.textPrimary,
-                    modifier = Modifier.semantics { heading() }
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .semantics { heading() }
+                )
+                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }
 

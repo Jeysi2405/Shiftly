@@ -67,7 +67,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -405,7 +407,9 @@ fun ShiftlyModalBottomSheet(
                         )
                     }
                 }
-                content()
+                CompositionLocalProvider(LocalShiftlySheetDismiss provides onDismiss) {
+                    content()
+                }
             }
         }
     }
@@ -580,16 +584,56 @@ fun ShiftlySheetDragHandle(modifier: Modifier = Modifier) {
     Spacer(modifier = modifier.height(12.dp))
 }
 
+val LocalShiftlySheetDismiss = staticCompositionLocalOf<(() -> Unit)?> { null }
+
 /**
- * Material 3 modal sheet header: centered bold title with optional trailing content.
+ * Clean circular close (X) button shared across all modal bottom sheets.
+ */
+@Composable
+fun ShiftlySheetCloseButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    Box(
+        modifier = modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .background(colors.inputSurface, CircleShape)
+            .border(0.5.dp, colors.divider, CircleShape)
+            .shiftlyPressClickable(role = Role.Button) {
+                haptics.lightTick()
+                onClick()
+            }
+            .semantics { contentDescription = "Close" },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = PhosphorIcons.Close,
+            contentDescription = null,
+            tint = colors.textSecondary,
+            modifier = Modifier.size(15.dp)
+        )
+    }
+}
+
+/**
+ * Material 3 modal sheet header: centered bold title with optional trailing content and close (X) button.
  */
 @Composable
 fun ShiftlySheetHeader(
     title: String,
     modifier: Modifier = Modifier,
+    onClose: (() -> Unit)? = LocalShiftlySheetDismiss.current,
     trailingContent: (@Composable RowScope.() -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
+    val endReservedPadding = when {
+        trailingContent != null && onClose != null -> 84.dp
+        trailingContent != null || onClose != null -> 44.dp
+        else -> 8.dp
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -609,16 +653,20 @@ fun ShiftlySheetHeader(
             modifier = Modifier
                 .align(Alignment.Center)
                 .fillMaxWidth()
-                .padding(horizontal = if (trailingContent != null) 44.dp else 8.dp)
+                .padding(horizontal = endReservedPadding)
                 .semantics { heading() }
         )
-        if (trailingContent != null) {
+        if (trailingContent != null || onClose != null) {
             Row(
                 modifier = Modifier.align(Alignment.CenterEnd),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                content = trailingContent
-            )
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                trailingContent?.invoke(this)
+                if (onClose != null) {
+                    ShiftlySheetCloseButton(onClick = onClose)
+                }
+            }
         }
     }
 }

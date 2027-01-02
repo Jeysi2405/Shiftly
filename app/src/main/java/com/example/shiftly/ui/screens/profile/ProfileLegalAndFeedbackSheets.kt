@@ -376,8 +376,7 @@ fun FeedbackBottomSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 44.dp),
-                    contentAlignment = Alignment.Center
+                        .heightIn(min = 44.dp)
                 ) {
                     Text(
                         text = "Send feedback",
@@ -388,7 +387,14 @@ fun FeedbackBottomSheet(
                             lineHeight = 26.sp
                         ),
                         color = colors.textPrimary,
-                        modifier = Modifier.semantics { heading() }
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = 44.dp)
+                            .semantics { heading() }
+                    )
+                    com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.align(Alignment.CenterEnd)
                     )
                 }
 

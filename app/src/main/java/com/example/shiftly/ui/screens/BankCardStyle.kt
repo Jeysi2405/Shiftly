@@ -435,8 +435,7 @@ internal fun CardColorPickerSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center
+                    .padding(horizontal = 20.dp, vertical = 10.dp)
             ) {
                 Text(
                     text = "Card color",
@@ -445,7 +444,12 @@ internal fun CardColorPickerSheet(
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
-                    color = colors.textPrimary
+                    color = colors.textPrimary,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }
 

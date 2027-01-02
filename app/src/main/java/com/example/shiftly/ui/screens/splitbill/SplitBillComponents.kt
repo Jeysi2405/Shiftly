@@ -425,8 +425,7 @@ fun NewSplitBillSheetContent(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-            contentAlignment = Alignment.Center
+                .padding(horizontal = 20.dp, vertical = 10.dp)
         ) {
             Text(
                 text = "Add split bill",
@@ -435,7 +434,12 @@ fun NewSplitBillSheetContent(
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp
                 ),
-                color = colors.textPrimary
+                color = colors.textPrimary,
+                modifier = Modifier.align(Alignment.Center)
+            )
+            com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.CenterEnd)
             )
         }
 

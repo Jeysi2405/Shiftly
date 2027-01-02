@@ -428,17 +428,21 @@ fun AddEditRecurringBillSheet(
                             onDelete()
                         },
                         modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .size(48.dp)
+                            .align(Alignment.CenterStart)
+                            .size(44.dp)
                     ) {
                         Icon(
                             imageVector = PhosphorIcons.DeleteOutline,
                             contentDescription = "Delete bill",
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(21.dp)
+                            tint = colors.coralTextOnSurface,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
+                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                )
             }
 
             Column(

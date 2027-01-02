@@ -137,7 +137,7 @@ internal fun ShiftlyPickerBottomSheetShell(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .fillMaxWidth()
-                    .padding(horizontal = if (headerExtra != null || headerLeading != null) 72.dp else 8.dp),
+                    .padding(horizontal = if (headerExtra != null || headerLeading != null) 82.dp else 44.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
@@ -171,13 +171,13 @@ internal fun ShiftlyPickerBottomSheetShell(
                 }
             }
 
-            if (headerExtra != null) {
-                Row(
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    content = headerExtra
-                )
+            Row(
+                modifier = Modifier.align(Alignment.CenterEnd),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                headerExtra?.invoke(this)
+                ShiftlySheetCloseButton(onClick = onDismiss)
             }
         }
 

@@ -1075,7 +1075,7 @@ internal fun QuickAddWalletPickerSheet(
                 }
 
                 // Header
-                ShiftlySheetHeader(title = title)
+                ShiftlySheetHeader(title = title, onClose = onDismiss)
 
                 Box(
                     modifier = Modifier

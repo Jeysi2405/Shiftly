@@ -149,8 +149,7 @@ internal fun NewAccountChoiceSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 44.dp),
-                contentAlignment = Alignment.Center
+                    .heightIn(min = 44.dp)
             ) {
                 Text(
                     text = "Add to wallets",
@@ -160,7 +159,13 @@ internal fun NewAccountChoiceSheet(
                         fontSize = 20.sp
                     ),
                     color = colors.textPrimary,
-                    modifier = Modifier.semantics { heading() }
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .semantics { heading() }
+                )
+                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }
 
@@ -318,8 +323,7 @@ internal fun CashInHandSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 44.dp),
-                contentAlignment = Alignment.Center
+                    .heightIn(min = 44.dp)
             ) {
                 Text(
                     text = "Cash on hand",
@@ -329,7 +333,13 @@ internal fun CashInHandSheet(
                         fontSize = 20.sp
                     ),
                     color = colors.textPrimary,
-                    modifier = Modifier.semantics { heading() }
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .semantics { heading() }
+                )
+                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }
 
@@ -546,17 +556,21 @@ internal fun AddEditWalletSheet(
                             onDelete()
                         },
                         modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .size(48.dp)
+                            .align(Alignment.CenterStart)
+                            .size(44.dp)
                     ) {
                         Icon(
                             imageVector = PhosphorIcons.DeleteOutline,
                             contentDescription = "Delete wallet",
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(21.dp)
+                            tint = colors.coralTextOnSurface,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
+                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                )
             }
 
             if (isExistingWithAdd) {
@@ -748,8 +762,7 @@ internal fun WalletTransferSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 44.dp),
-                contentAlignment = Alignment.Center
+                    .heightIn(min = 44.dp)
             ) {
                 Text(
                     text = "Transfer",
@@ -759,7 +772,13 @@ internal fun WalletTransferSheet(
                         fontSize = 20.sp
                     ),
                     color = colors.textPrimary,
-                    modifier = Modifier.semantics { heading() }
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .semantics { heading() }
+                )
+                com.example.shiftly.ui.components.ShiftlySheetCloseButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }
 

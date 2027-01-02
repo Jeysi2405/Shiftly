@@ -225,10 +225,7 @@ fun SettingsCutoffScheduleSheet(
     var secondDay by remember(normalizedInit) { mutableIntStateOf(normalizedInit.second) }
 
     ShiftlyModalBottomSheet(onDismiss = onDismiss) {
-        ShiftlySheetHeader(
-            title = "Cutoff schedule",
-            trailingContent = { SettingsSheetCloseButton(onDismiss) }
-        )
+        ShiftlySheetHeader(title = "Cutoff schedule")
 
         Surface(
             shape = ShiftlyShapes.Card,
@@ -519,10 +516,7 @@ fun SettingsShiftReminderTimeSheet(
     var showTimePicker by remember { mutableStateOf(false) }
 
     ShiftlyModalBottomSheet(onDismiss = onDismiss) {
-        ShiftlySheetHeader(
-            title = "Shift reminder time",
-            trailingContent = { SettingsSheetCloseButton(onDismiss) }
-        )
+        ShiftlySheetHeader(title = "Shift reminder time")
 
         // Hero current time card with direct 1-tap custom clock picker
         Surface(
@@ -674,10 +668,7 @@ fun SettingsDefaultBreakSheet(
     )
 
     ShiftlyModalBottomSheet(onDismiss = onDismiss) {
-        ShiftlySheetHeader(
-            title = "Default meal break",
-            trailingContent = { SettingsSheetCloseButton(onDismiss) }
-        )
+        ShiftlySheetHeader(title = "Default meal break")
 
         // Centered hero duration + spacious stepper & direct minute entry
         Surface(

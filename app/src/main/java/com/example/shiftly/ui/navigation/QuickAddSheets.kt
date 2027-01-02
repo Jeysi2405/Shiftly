@@ -383,6 +383,7 @@ internal fun UnifiedQuickActionBottomSheet(
 
                 ShiftlySheetHeader(
                     title = "Quick add",
+                    onClose = onDismiss,
                     modifier = Modifier.padding(horizontal = 20.dp)
                 )
 
@@ -1545,6 +1546,7 @@ internal fun QuickAddExpenseBottomSheet(
 
                 ShiftlySheetHeader(
                     title = if (editingExpense != null) "Edit expense" else "Add expense",
+                    onClose = onDismiss,
                     modifier = Modifier.padding(horizontal = 20.dp),
                     trailingContent = if (editingExpense != null && onDelete != null) {
                         {
