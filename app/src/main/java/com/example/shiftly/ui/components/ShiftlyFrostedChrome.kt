@@ -91,6 +91,7 @@ import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 val ShiftlyFrostedSubTopBarHeight = 56.dp
 val ShiftlyFrostedTabTopBarHeight = 60.dp
 val ShiftlyFrostedFloatingBarBottomClearance = 124.dp
+private val SUPPORTS_GPU_BLUR: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 @Stable
 class ShiftlyFrostedBackdropState(
@@ -113,11 +114,12 @@ fun Modifier.shiftlyFrostedBackdropSource(
     state: ShiftlyFrostedBackdropState,
     enabled: Boolean = true
 ): Modifier {
-    if (!enabled) return this
+    if (!enabled || !SUPPORTS_GPU_BLUR) return this
     return this
         .onGloballyPositioned { coords ->
             val pos = coords.positionInWindow()
-            if (state.originInWindow != pos) {
+            val cur = state.originInWindow
+            if (kotlin.math.abs(cur.x - pos.x) > 0.5f || kotlin.math.abs(cur.y - pos.y) > 0.5f) {
                 state.originInWindow = pos
             }
         }
@@ -148,7 +150,7 @@ fun ShiftlyFrostedGlassSurface(
 ) {
     val colors = ShiftlyColors.current
     val isDark = colors.isDark
-    val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val supportsBlur = SUPPORTS_GPU_BLUR
     val glassBase = colors.background
     var surfaceOrigin by remember { mutableStateOf(Offset.Zero) }
     val blurCache = remember { object { var lastQuantizedPx = -1; var effect: BlurEffect? = null } }
@@ -156,12 +158,18 @@ fun ShiftlyFrostedGlassSurface(
 
     Box(
         modifier = modifier
-            .onGloballyPositioned { coords ->
-                val pos = coords.positionInWindow()
-                if (surfaceOrigin != pos) {
-                    surfaceOrigin = pos
+            .then(
+                if (supportsBlur && backdropState != null) {
+                    Modifier.onGloballyPositioned { coords ->
+                        val pos = coords.positionInWindow()
+                        if (kotlin.math.abs(surfaceOrigin.x - pos.x) > 0.5f || kotlin.math.abs(surfaceOrigin.y - pos.y) > 0.5f) {
+                            surfaceOrigin = pos
+                        }
+                    }
+                } else {
+                    Modifier
                 }
-            }
+            )
             .clip(shape)
             .clipToBounds()
     ) {

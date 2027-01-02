@@ -618,7 +618,22 @@ fun ShiftlyFormTextField(
                     cursorBrush = SolidColor(cursorColor),
                     textStyle = resolvedStyle,
                     decorationBox = { inner ->
-                        Box(contentAlignment = Alignment.CenterStart) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (value.isEmpty() && placeholder.isNotBlank()) {
+                                Text(
+                                    text = placeholder,
+                                    style = resolvedStyle.copy(
+                                        fontWeight = FontWeight.Normal,
+                                        color = colors.textMuted
+                                    ),
+                                    textAlign = TextAlign.Start,
+                                    maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                             inner()
                         }
                     },

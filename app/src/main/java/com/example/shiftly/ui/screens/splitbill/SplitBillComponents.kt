@@ -635,23 +635,34 @@ fun NewSplitBillSheetContent(
                             if (cleanSymbol.length > 1) {
                                 Spacer(modifier = Modifier.width(6.dp))
                             }
-                            Box(
-                                modifier = Modifier.weight(1f),
-                                contentAlignment = Alignment.CenterStart
-                            ) {
-                                BasicTextField(
-                                    value = amountInput,
-                                    onValueChange = {
-                                        amountInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
-                                    },
-                                    singleLine = true,
-                                    textStyle = heroAmountStyle,
-                                    cursorBrush = SolidColor(colors.azureAccent),
-                                    visualTransformation = ShiftlyThousandsVisualTransformation,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
+                            BasicTextField(
+                                value = amountInput,
+                                onValueChange = {
+                                    amountInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
+                                },
+                                singleLine = true,
+                                textStyle = heroAmountStyle,
+                                cursorBrush = SolidColor(colors.azureAccent),
+                                visualTransformation = ShiftlyThousandsVisualTransformation,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                decorationBox = { inner ->
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        contentAlignment = Alignment.CenterStart
+                                    ) {
+                                        if (amountInput.isEmpty()) {
+                                            Text(
+                                                text = "0",
+                                                style = heroAmountStyle,
+                                                color = colors.textMuted,
+                                                maxLines = 1
+                                            )
+                                        }
+                                        inner()
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
                             if (amountInput.isNotEmpty()) {
                                 Box(
                                     modifier = Modifier
@@ -1032,32 +1043,47 @@ fun NewSplitBillSheetContent(
                                     ),
                                     color = if (amtVal.isEmpty()) colors.textMuted else colors.textPrimary
                                 )
-                                Box(
-                                    modifier = Modifier.width(84.dp),
-                                    contentAlignment = Alignment.CenterEnd
-                                ) {
-                                    BasicTextField(
-                                        value = amtVal,
-                                        onValueChange = { raw ->
-                                            val filtered = ShiftlyFormatters.filterDecimalInput(raw, maxDecimalPlaces = 3)
-                                            customAmounts = customAmounts.toMutableList().also { list ->
-                                                while (list.size <= idx) list.add("")
-                                                list[idx] = filtered
+                                BasicTextField(
+                                    value = amtVal,
+                                    onValueChange = { raw ->
+                                        val filtered = ShiftlyFormatters.filterDecimalInput(raw, maxDecimalPlaces = 3)
+                                        customAmounts = customAmounts.toMutableList().also { list ->
+                                            while (list.size <= idx) list.add("")
+                                            list[idx] = filtered
+                                        }
+                                    },
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        textAlign = TextAlign.End,
+                                        color = colors.textPrimary
+                                    ).tabular(),
+                                    cursorBrush = SolidColor(colors.azureAccent),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    decorationBox = { inner ->
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            contentAlignment = Alignment.CenterEnd
+                                        ) {
+                                            if (amtVal.isEmpty()) {
+                                                Text(
+                                                    text = "0",
+                                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                                        fontFamily = GoogleSansFontFamily,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 15.sp
+                                                    ).tabular(),
+                                                    color = colors.textMuted,
+                                                    maxLines = 1
+                                                )
                                             }
-                                        },
-                                        singleLine = true,
-                                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 15.sp,
-                                            textAlign = TextAlign.End,
-                                            color = colors.textPrimary
-                                        ).tabular(),
-                                        cursorBrush = SolidColor(colors.azureAccent),
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
+                                            inner()
+                                        }
+                                    },
+                                    modifier = Modifier.width(84.dp)
+                                )
                             }
                         }
                     }

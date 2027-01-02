@@ -456,7 +456,22 @@ fun ShiftlyHeroAmountField(
                     cursorBrush = SolidColor(colors.azureAccent),
                     textStyle = amountTextStyle,
                     decorationBox = { innerTextField ->
-                        Box(contentAlignment = Alignment.CenterStart) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (value.isEmpty() && placeholder.isNotBlank()) {
+                                Text(
+                                    text = placeholder,
+                                    style = amountTextStyle.copy(
+                                        fontWeight = FontWeight.Normal,
+                                        color = colors.textMuted
+                                    ),
+                                    textAlign = TextAlign.Start,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                             innerTextField()
                         }
                     },

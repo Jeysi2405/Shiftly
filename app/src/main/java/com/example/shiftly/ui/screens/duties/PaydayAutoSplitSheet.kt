@@ -641,25 +641,36 @@ private fun SplitValueInputField(
             )
             Spacer(modifier = Modifier.width(3.dp))
         }
-        Box(
-            modifier = Modifier.weight(1f),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                textStyle = textStyle,
-                cursorBrush = SolidColor(colors.azureAccent),
-                visualTransformation = if (shareType == PaydaySplitShareType.FIXED) {
-                    ShiftlyThousandsVisualTransformation
-                } else {
-                    androidx.compose.ui.text.input.VisualTransformation.None
-                },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = textStyle,
+            cursorBrush = SolidColor(colors.azureAccent),
+            visualTransformation = if (shareType == PaydaySplitShareType.FIXED) {
+                ShiftlyThousandsVisualTransformation
+            } else {
+                androidx.compose.ui.text.input.VisualTransformation.None
+            },
+            decorationBox = { inner ->
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    if (value.isEmpty()) {
+                        Text(
+                            text = "0",
+                            style = textStyle,
+                            color = colors.textMuted,
+                            maxLines = 1
+                        )
+                    }
+                    inner()
+                }
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.weight(1f)
+        )
         if (shareType == PaydaySplitShareType.PERCENT) {
             Spacer(modifier = Modifier.width(4.dp))
             Text(

@@ -61,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -256,80 +257,79 @@ internal fun LoanPaymentEditorBottomSheet(
             )
 
             val amountTextStyle = heroStyle.copy(
-                fontSize = if (amountText.length >= 9) 34.sp else 44.sp,
-                lineHeight = if (amountText.length >= 9) 40.sp else 50.sp,
-                textAlign = TextAlign.Center
+                fontSize = if (amountText.length >= 9) 30.sp else 36.sp,
+                lineHeight = if (amountText.length >= 9) 36.sp else 42.sp,
+                textAlign = TextAlign.Start
             )
-            val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
-            val density = androidx.compose.ui.platform.LocalDensity.current
             val amountFocusRequester = remember { FocusRequester() }
-            val formattedForSizing = remember(amountText) {
-                if (amountText.isEmpty()) "0" else ShiftlyFormatters.formatDecimalGrouping(amountText)
-            }
-            val measuredInputWidth = remember(formattedForSizing, amountTextStyle, density) {
-                val textPx = textMeasurer.measure(
-                    text = AnnotatedString(formattedForSizing),
-                    style = amountTextStyle,
-                    maxLines = 1,
-                    softWrap = false
-                ).size.width
-                (with(density) { textPx.toDp() } + 12.dp).coerceIn(32.dp, 260.dp)
-            }
+            var isAmountFocused by remember { mutableStateOf(false) }
+            val amountBoxShape = RoundedCornerShape(18.dp)
 
-            Box(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 72.dp)
+                    .clip(amountBoxShape)
+                    .background(colors.inputSurface, amountBoxShape)
+                    .border(
+                        width = if (isAmountFocused) 1.dp else 0.5.dp,
+                        color = if (isAmountFocused) colors.azureAccent.copy(alpha = 0.65f) else colors.divider,
+                        shape = amountBoxShape
+                    )
                     .clickable(
                         interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                         indication = null
                     ) {
                         runCatching { amountFocusRequester.requestFocus() }
-                    },
-                contentAlignment = Alignment.Center
+                    }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 36.dp)
-                ) {
-                    Text(
-                        text = cleanSymbol,
-                        style = heroStyle.copy(
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (amountText.isEmpty()) colors.textMuted.copy(alpha = 0.55f) else colors.textPrimary.copy(alpha = 0.6f)
-                        )
+                Text(
+                    text = cleanSymbol,
+                    style = heroStyle.copy(
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (amountText.isEmpty()) colors.textMuted else colors.textPrimary.copy(alpha = 0.72f)
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    BasicTextField(
-                        value = amountText,
-                        onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
-                        singleLine = true,
-                        textStyle = amountTextStyle,
-                        cursorBrush = SolidColor(colors.azureAccent),
-                        visualTransformation = ShiftlyThousandsVisualTransformation,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        decorationBox = { inner ->
-                            Box(
-                                modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                inner()
+                )
+                BasicTextField(
+                    value = amountText,
+                    onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+                    singleLine = true,
+                    textStyle = amountTextStyle,
+                    cursorBrush = SolidColor(colors.azureAccent),
+                    visualTransformation = ShiftlyThousandsVisualTransformation,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    decorationBox = { inner ->
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (amountText.isEmpty()) {
+                                Text(
+                                    text = "0",
+                                    style = amountTextStyle.copy(color = colors.textMuted.copy(alpha = 0.55f)),
+                                    maxLines = 1
+                                )
                             }
-                        },
-                        modifier = Modifier
-                            .width(measuredInputWidth)
-                            .focusRequester(amountFocusRequester)
-                    )
-                }
+                            inner()
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .onFocusChanged { isAmountFocused = it.isFocused }
+                        .focusRequester(amountFocusRequester)
+                )
 
                 if (amountText.isNotEmpty()) {
                     Box(
                         modifier = Modifier
-                            .align(Alignment.CenterEnd)
                             .size(28.dp)
                             .clip(CircleShape)
-                            .background(colors.inputSurface, CircleShape)
+                            .background(colors.card, CircleShape)
+                            .border(0.5.dp, colors.divider, CircleShape)
                             .clickable(role = Role.Button) {
                                 haptics.lightTick()
                                 amountText = ""

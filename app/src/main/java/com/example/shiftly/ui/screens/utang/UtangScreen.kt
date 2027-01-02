@@ -292,7 +292,7 @@ fun UtangScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shiftlyFrostedBackdropSource(backdropState)
+                .shiftlyFrostedBackdropSource(backdropState, enabled = isScrolled)
         ) {
             LazyColumn(
                 state = listState,
@@ -1435,23 +1435,34 @@ private fun AddEditIouSheet(
                             if (cleanSymbol.length > 1) {
                                 Spacer(modifier = Modifier.width(6.dp))
                             }
-                            Box(
-                                modifier = Modifier.weight(1f),
-                                contentAlignment = Alignment.CenterStart
-                            ) {
-                                BasicTextField(
-                                    value = amountText,
-                                    onValueChange = {
-                                        amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
-                                    },
-                                    singleLine = true,
-                                    textStyle = heroAmountStyle,
-                                    cursorBrush = SolidColor(colors.azureAccent),
-                                    visualTransformation = ShiftlyThousandsVisualTransformation,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
+                            BasicTextField(
+                                value = amountText,
+                                onValueChange = {
+                                    amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
+                                },
+                                singleLine = true,
+                                textStyle = heroAmountStyle,
+                                cursorBrush = SolidColor(colors.azureAccent),
+                                visualTransformation = ShiftlyThousandsVisualTransformation,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                decorationBox = { inner ->
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        contentAlignment = Alignment.CenterStart
+                                    ) {
+                                        if (amountText.isEmpty()) {
+                                            Text(
+                                                text = "0",
+                                                style = heroAmountStyle,
+                                                color = colors.textMuted,
+                                                maxLines = 1
+                                            )
+                                        }
+                                        inner()
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
                             if (amountText.isNotEmpty()) {
                                 Box(
                                     modifier = Modifier
@@ -1865,28 +1876,44 @@ private fun IouFlatInput(
                     Spacer(modifier = Modifier.width(4.dp))
                 }
             }
-            Box(
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 15.sp,
+                    fontFeatureSettings = if (tabular) "tnum" else null,
+                    color = colors.textPrimary
+                ),
+                cursorBrush = SolidColor(colors.azureAccent),
+                keyboardOptions = keyboardOptions,
+                decorationBox = { inner ->
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (value.isEmpty() && placeholder.isNotBlank()) {
+                            Text(
+                                text = placeholder,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontSize = 15.sp,
+                                    fontFeatureSettings = if (tabular) "tnum" else null
+                                ),
+                                color = colors.textMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        inner()
+                    }
+                },
                 modifier = Modifier
                     .weight(1f)
-                    .padding(vertical = 12.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 15.sp,
-                        fontFeatureSettings = if (tabular) "tnum" else null,
-                        color = colors.textPrimary
-                    ),
-                    cursorBrush = SolidColor(colors.azureAccent),
-                    keyboardOptions = keyboardOptions,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+                    .padding(vertical = 12.dp)
+            )
         }
     }
 }

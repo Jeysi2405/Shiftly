@@ -384,23 +384,33 @@ fun FirstLaunchFlowScreen(
                                     if (currencySymbol.length > 1) {
                                         Spacer(modifier = Modifier.width(6.dp))
                                     }
-                                    Box(
-                                        modifier = Modifier.weight(1f),
-                                        contentAlignment = Alignment.CenterStart
-                                    ) {
-                                        BasicTextField(
-                                            value = rateInput,
-                                            onValueChange = {
-                                                rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
-                                            },
-                                            singleLine = true,
-                                            textStyle = heroStyle,
-                                            cursorBrush = SolidColor(colors.azureAccent),
-                                            visualTransformation = ShiftlyThousandsVisualTransformation,
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                    }
+                                    BasicTextField(
+                                        value = rateInput,
+                                        onValueChange = {
+                                            rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
+                                        },
+                                        singleLine = true,
+                                        textStyle = heroStyle,
+                                        cursorBrush = SolidColor(colors.azureAccent),
+                                        visualTransformation = ShiftlyThousandsVisualTransformation,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                        decorationBox = { inner ->
+                                            Box(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                contentAlignment = Alignment.CenterStart
+                                            ) {
+                                                if (rateInput.isEmpty()) {
+                                                    Text(
+                                                        text = "0",
+                                                        style = heroStyle,
+                                                        color = colors.textMuted
+                                                    )
+                                                }
+                                                inner()
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
                                     Text(
                                         text = "/ hr",
                                         style = MaterialTheme.typography.bodyMedium.copy(

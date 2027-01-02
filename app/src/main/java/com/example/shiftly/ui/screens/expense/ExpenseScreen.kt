@@ -338,7 +338,7 @@ fun ExpenseScreenContent(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shiftlyFrostedBackdropSource(backdropState)
+                .shiftlyFrostedBackdropSource(backdropState, enabled = isScrolled)
         ) {
             LazyColumn(
                 state = listState,
@@ -694,22 +694,39 @@ private fun ExpenseSearchPill(
             tint = if (isFocused) colors.textPrimary else colors.textMuted,
             modifier = Modifier.size(17.dp)
         )
-        Box(modifier = Modifier.weight(1f)) {
-            BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
-                cursorBrush = SolidColor(colors.azureAccent),
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontSize = 14.sp,
-                    color = colors.textPrimary
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onFocusChanged { isFocused = it.isFocused }
-            )
-        }
+        BasicTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            singleLine = true,
+            cursorBrush = SolidColor(colors.azureAccent),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontSize = 14.sp,
+                color = colors.textPrimary
+            ),
+            decorationBox = { inner ->
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    if (query.isEmpty()) {
+                        Text(
+                            text = "Search",
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontSize = 14.sp
+                            ),
+                            color = colors.textMuted,
+                            maxLines = 1
+                        )
+                    }
+                    inner()
+                }
+            },
+            modifier = Modifier
+                .weight(1f)
+                .onFocusChanged { isFocused = it.isFocused }
+        )
         if (query.isNotEmpty()) {
             Box(
                 modifier = Modifier

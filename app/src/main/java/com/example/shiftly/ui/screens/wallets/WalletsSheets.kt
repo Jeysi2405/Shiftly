@@ -58,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -769,109 +770,108 @@ private fun WalletHeroAmountCard(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val digitFontSize = when {
-        value.length >= 11 -> 30.sp
-        value.length >= 8 -> 36.sp
-        else -> 44.sp
+        value.length >= 11 -> 28.sp
+        value.length >= 8 -> 32.sp
+        else -> 36.sp
     }
-    val heroStyle = MaterialTheme.typography.displayMedium.copy(
+    val heroStyle = MaterialTheme.typography.displaySmall.copy(
         fontFamily = GoogleSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = digitFontSize,
         lineHeight = (digitFontSize.value + 6f).sp,
-        letterSpacing = (-1.0).sp,
+        letterSpacing = (-0.8).sp,
         fontFeatureSettings = "tnum",
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Start,
         platformStyle = PlatformTextStyle(includeFontPadding = false),
         color = colors.textPrimary
     )
 
-    val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val density = androidx.compose.ui.platform.LocalDensity.current
     val inputFocusRequester = remember { FocusRequester() }
-    val formattedForSizing = remember(value) {
-        if (value.isEmpty()) "0" else ShiftlyFormatters.formatDecimalGrouping(value)
-    }
-    val measuredInputWidth = remember(formattedForSizing, heroStyle, density) {
-        val textPx = textMeasurer.measure(
-            text = AnnotatedString(formattedForSizing),
-            style = heroStyle,
-            maxLines = 1,
-            softWrap = false
-        ).size.width
-        (with(density) { textPx.toDp() } + 12.dp).coerceIn(32.dp, 260.dp)
-    }
+    var isFocused by remember { mutableStateOf(false) }
+    val boxShape = RoundedCornerShape(18.dp)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
+            style = MaterialTheme.typography.labelMedium.copy(
                 fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
-                fontSize = 12.sp
+                fontSize = 12.5.sp
             ),
-            color = colors.textMuted
+            color = if (isFocused) colors.azureAccent else colors.textSecondary,
+            modifier = Modifier.padding(horizontal = 2.dp)
         )
 
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 72.dp)
+                .clip(boxShape)
+                .background(colors.inputSurface, boxShape)
+                .border(
+                    width = if (isFocused) 1.dp else 0.5.dp,
+                    color = if (isFocused) colors.azureAccent.copy(alpha = 0.65f) else colors.divider,
+                    shape = boxShape
+                )
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) {
                     runCatching { inputFocusRequester.requestFocus() }
-                },
-            contentAlignment = Alignment.Center
+                }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 36.dp)
-            ) {
-                Text(
-                    text = currencySymbol.trim(),
-                    style = heroStyle.copy(
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (value.isEmpty()) colors.textMuted.copy(alpha = 0.55f) else colors.textPrimary.copy(alpha = 0.6f)
-                    )
+            Text(
+                text = currencySymbol.trim(),
+                style = heroStyle.copy(
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (value.isEmpty()) colors.textMuted else colors.textPrimary.copy(alpha = 0.72f)
                 )
-                Spacer(modifier = Modifier.width(4.dp))
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    singleLine = true,
-                    textStyle = heroStyle,
-                    cursorBrush = SolidColor(colors.azureAccent),
-                    visualTransformation = ShiftlyThousandsVisualTransformation,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    decorationBox = { inner ->
-                        Box(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            inner()
+            )
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = heroStyle,
+                cursorBrush = SolidColor(colors.azureAccent),
+                visualTransformation = ShiftlyThousandsVisualTransformation,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                decorationBox = { inner ->
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (value.isEmpty()) {
+                            Text(
+                                text = "0",
+                                style = heroStyle.copy(color = colors.textMuted.copy(alpha = 0.55f)),
+                                maxLines = 1
+                            )
                         }
-                    },
-                    modifier = Modifier
-                        .width(measuredInputWidth)
-                        .focusRequester(inputFocusRequester)
-                )
-            }
+                        inner()
+                    }
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .onFocusChanged { isFocused = it.isFocused }
+                    .focusRequester(inputFocusRequester)
+            )
 
             if (value.isNotEmpty()) {
                 Box(
                     modifier = Modifier
-                        .align(Alignment.CenterEnd)
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
+                        .background(colors.card, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape)
                         .clickable(role = Role.Button) {
                             haptics.lightTick()
                             onValueChange("")
@@ -949,17 +949,34 @@ private fun WalletGroupedTextRow(
                 ),
                 color = colors.textSecondary
             )
-            Box(contentAlignment = Alignment.CenterStart) {
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    singleLine = true,
-                    textStyle = inputStyle,
-                    cursorBrush = SolidColor(colors.azureAccent),
-                    keyboardOptions = keyboardOptions,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = inputStyle,
+                cursorBrush = SolidColor(colors.azureAccent),
+                keyboardOptions = keyboardOptions,
+                decorationBox = { inner ->
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (value.isEmpty() && placeholder.isNotBlank()) {
+                            Text(
+                                text = placeholder,
+                                style = inputStyle.copy(
+                                    fontWeight = FontWeight.Normal,
+                                    color = colors.textMuted
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        inner()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         if (value.isNotEmpty()) {
             Box(
@@ -1033,7 +1050,17 @@ private fun WalletGroupedAmountRow(
                 visualTransformation = ShiftlyThousandsVisualTransformation,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 decorationBox = { inner ->
-                    Box(contentAlignment = Alignment.CenterStart) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (value.isEmpty()) {
+                            Text(
+                                text = "0",
+                                style = amountStyle.copy(color = colors.textMuted),
+                                maxLines = 1
+                            )
+                        }
                         inner()
                     }
                 },

@@ -729,7 +729,7 @@ fun ActiveLoansScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shiftlyFrostedBackdropSource(backdropState)
+                .shiftlyFrostedBackdropSource(backdropState, enabled = isScrolled)
         ) {
             Column(
                 modifier = Modifier

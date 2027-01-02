@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -155,47 +156,41 @@ internal fun QuickAddOpenHeroAmount(
     val haptics = rememberShiftlyHaptics()
     val valueColor = if (isError) colors.coralTextOnSurface else colors.textPrimary
     val digitFontSize = when {
-        value.length >= 11 -> 30.sp
-        value.length >= 8 -> 38.sp
-        else -> 48.sp
+        value.length >= 11 -> 28.sp
+        value.length >= 8 -> 32.sp
+        else -> 36.sp
     }
     val currencyFontSize = when {
-        value.length >= 11 -> 19.sp
-        value.length >= 8 -> 23.sp
-        else -> 28.sp
+        value.length >= 11 -> 20.sp
+        value.length >= 8 -> 24.sp
+        else -> 26.sp
     }
-    val heroStyle = MaterialTheme.typography.displayMedium.copy(
+    val heroStyle = MaterialTheme.typography.displaySmall.copy(
         fontFamily = GoogleSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = digitFontSize,
         lineHeight = (digitFontSize.value + 6f).sp,
-        letterSpacing = (-1.2).sp,
+        letterSpacing = (-0.8).sp,
         color = valueColor,
-        textAlign = TextAlign.Center,
+        textAlign = TextAlign.Start,
         platformStyle = PlatformTextStyle(includeFontPadding = false),
         fontFeatureSettings = "tnum"
     )
 
-    val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val density = androidx.compose.ui.platform.LocalDensity.current
     val effectiveFocusRequester = focusRequester ?: remember { FocusRequester() }
-    val formattedForSizing = remember(value) {
-        if (value.isEmpty()) "0" else com.example.shiftly.utils.ShiftlyFormatters.formatDecimalGrouping(value)
+    var isFocused by remember { mutableStateOf(false) }
+    val boxShape = RoundedCornerShape(18.dp)
+    val borderColor = when {
+        isError -> colors.coralBright.copy(alpha = 0.72f)
+        isFocused -> colors.azureAccent.copy(alpha = 0.65f)
+        else -> colors.divider
     }
-    val measuredInputWidth = remember(formattedForSizing, heroStyle, density) {
-        val textPx = textMeasurer.measure(
-            text = androidx.compose.ui.text.AnnotatedString(formattedForSizing),
-            style = heroStyle,
-            maxLines = 1,
-            softWrap = false
-        ).size.width
-        (with(density) { textPx.toDp() } + 12.dp).coerceIn(32.dp, 260.dp)
-    }
+    val borderWidth = if (isFocused || isError) 1.dp else 0.5.dp
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
     ) {
@@ -232,61 +227,68 @@ internal fun QuickAddOpenHeroAmount(
             )
         }
 
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 74.dp)
+                .clip(boxShape)
+                .background(colors.inputSurface, boxShape)
+                .border(borderWidth, borderColor, boxShape)
                 .clickable(
                     interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                     indication = null
                 ) {
                     runCatching { effectiveFocusRequester.requestFocus() }
-                },
-            contentAlignment = Alignment.Center
+                }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 36.dp)
-            ) {
-                Text(
-                    text = currencySymbol.trim(),
-                    style = heroStyle.copy(
-                        fontSize = currencyFontSize,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.sp,
-                        color = if (value.isEmpty()) colors.textMuted.copy(alpha = 0.55f) else valueColor.copy(alpha = 0.6f)
-                    )
+            Text(
+                text = currencySymbol.trim(),
+                style = heroStyle.copy(
+                    fontSize = currencyFontSize,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.sp,
+                    color = if (value.isEmpty()) colors.textMuted else valueColor.copy(alpha = 0.72f)
                 )
-                Spacer(modifier = Modifier.width(4.dp))
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    visualTransformation = ShiftlyThousandsVisualTransformation,
-                    cursorBrush = SolidColor(colors.azureAccent),
-                    textStyle = heroStyle,
-                    decorationBox = { inner ->
-                        Box(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            inner()
+            )
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                visualTransformation = ShiftlyThousandsVisualTransformation,
+                cursorBrush = SolidColor(colors.azureAccent),
+                textStyle = heroStyle,
+                decorationBox = { inner ->
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (value.isEmpty()) {
+                            Text(
+                                text = "0",
+                                style = heroStyle.copy(color = colors.textMuted.copy(alpha = 0.55f)),
+                                maxLines = 1
+                            )
                         }
-                    },
-                    modifier = Modifier
-                        .width(measuredInputWidth)
-                        .focusRequester(effectiveFocusRequester)
-                )
-            }
+                        inner()
+                    }
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .onFocusChanged { isFocused = it.isFocused }
+                    .focusRequester(effectiveFocusRequester)
+            )
 
             if (value.isNotEmpty()) {
                 Box(
                     modifier = Modifier
-                        .align(Alignment.CenterEnd)
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
+                        .background(colors.card, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape)
                         .clickable(role = Role.Button) {
                             haptics.lightTick()
                             onValueChange("")

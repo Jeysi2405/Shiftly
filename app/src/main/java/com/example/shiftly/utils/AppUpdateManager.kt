@@ -127,8 +127,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.49.7",
+            versionName = "4.50.3",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added a smooth zoom-in animation when opening the app",
+                "Added crisp framed input boxes for hero price and amount fields in Quick Add, Wallets, and Loan payments",
+                "Restored the Add note placeholder in Quick Add and fixed text field placeholder alignment across the app",
+                "Improved app speed and scroll smoothness by caching motion settings, skipping offscreen blur recording when unscrolled, and throttling redundant startup and resume tasks"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.49.7",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Added full editing for saved split bills so title, amount, split mode, people count, and custom shares can be updated anytime",
                 "Removed the default participant name chips at the bottom of the Add Split Bill sheet",

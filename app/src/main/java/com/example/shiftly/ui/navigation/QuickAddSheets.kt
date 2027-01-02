@@ -72,6 +72,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -1790,62 +1792,76 @@ internal fun QuickExpenseFormContent(
                         textAlign = TextAlign.Center,
                         platformStyle = PlatformTextStyle(includeFontPadding = false)
                     )
+                    val noteFocusRequester = remember { FocusRequester() }
                     Row(
                         modifier = Modifier
-                            .widthIn(min = 120.dp, max = 260.dp)
-                            .height(36.dp)
-                            .clip(CircleShape)
-                            .background(colors.inputSurface.copy(alpha = 0.72f), CircleShape)
-                            .border(0.5.dp, colors.divider, CircleShape)
+                            .fillMaxWidth()
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(colors.inputSurface.copy(alpha = 0.85f), RoundedCornerShape(14.dp))
+                            .border(0.5.dp, colors.divider, RoundedCornerShape(14.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                runCatching { noteFocusRequester.requestFocus() }
+                            }
                             .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        if (description.isEmpty()) {
-                            Icon(
-                                imageVector = PhosphorIcons.Edit,
-                                contentDescription = null,
-                                tint = colors.textMuted,
-                                modifier = Modifier.size(13.dp)
-                            )
-                        }
-                        val noteMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
-                        val noteDensity = androidx.compose.ui.platform.LocalDensity.current
-                        val measuredNoteWidth = remember(description, noteStyle, noteDensity) {
-                            val px = noteMeasurer.measure(
-                                text = androidx.compose.ui.text.AnnotatedString(description.ifEmpty { "Add note" }),
-                                style = noteStyle,
-                                maxLines = 1,
-                                softWrap = false
-                            ).size.width
-                            (with(noteDensity) { px.toDp() } + 8.dp).coerceIn(60.dp, 220.dp)
-                        }
+                        Icon(
+                            imageVector = PhosphorIcons.Edit,
+                            contentDescription = null,
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(14.dp)
+                        )
                         BasicTextField(
                             value = description,
                             onValueChange = { description = it },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                             cursorBrush = SolidColor(colors.azureAccent),
-                            textStyle = noteStyle,
+                            textStyle = noteStyle.copy(textAlign = TextAlign.Start),
                             decorationBox = { inner ->
                                 Box(
                                     modifier = Modifier.fillMaxWidth(),
-                                    contentAlignment = Alignment.Center
+                                    contentAlignment = Alignment.CenterStart
                                 ) {
+                                    if (description.isEmpty()) {
+                                        Text(
+                                            text = "Add note",
+                                            style = noteStyle.copy(
+                                                fontWeight = FontWeight.Normal,
+                                                textAlign = TextAlign.Start,
+                                                color = colors.textMuted
+                                            ),
+                                            maxLines = 1
+                                        )
+                                    }
                                     inner()
                                 }
                             },
-                            modifier = Modifier.width(measuredNoteWidth)
+                            modifier = Modifier
+                                .weight(1f)
+                                .focusRequester(noteFocusRequester)
                         )
                         if (description.isNotEmpty()) {
-                            Icon(
-                                imageVector = PhosphorIcons.Close,
-                                contentDescription = "Clear note",
-                                tint = colors.textMuted,
+                            Box(
                                 modifier = Modifier
-                                    .size(13.dp)
-                                    .clickable(role = Role.Button) { description = "" }
-                            )
+                                    .size(24.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.card, CircleShape)
+                                    .clickable(role = Role.Button) { description = "" },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Close,
+                                    contentDescription = "Clear note",
+                                    tint = colors.textMuted,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                            }
                         }
                     }
                 }

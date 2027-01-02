@@ -682,7 +682,17 @@ private fun LoanEditorFormContent(
                                 visualTransformation = ShiftlyThousandsVisualTransformation,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 decorationBox = { inner ->
-                                    Box(contentAlignment = Alignment.CenterStart) {
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        contentAlignment = Alignment.CenterStart
+                                    ) {
+                                        if (monthlyInstallmentText.isEmpty()) {
+                                            Text(
+                                                text = "0",
+                                                style = heroMonthlyStyle.copy(color = colors.textMuted),
+                                                maxLines = 1
+                                            )
+                                        }
                                         inner()
                                     }
                                 },
@@ -1196,23 +1206,37 @@ internal fun LoanFlatInputRow(
                     )
                     Spacer(modifier = Modifier.width(3.dp))
                 }
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    BasicTextField(
-                        value = value,
-                        onValueChange = onValueChange,
-                        singleLine = true,
-                        textStyle = inputStyle,
-                        cursorBrush = SolidColor(colors.azureAccent),
-                        visualTransformation = visualTransformation,
-                        keyboardOptions = keyboardOptions,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onFocusChanged { isFocused = it.isFocused }
-                    )
-                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle = inputStyle,
+                    cursorBrush = SolidColor(colors.azureAccent),
+                    visualTransformation = visualTransformation,
+                    keyboardOptions = keyboardOptions,
+                    decorationBox = { inner ->
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (value.isEmpty() && placeholder.isNotBlank()) {
+                                Text(
+                                    text = placeholder,
+                                    style = inputStyle.copy(
+                                        fontWeight = FontWeight.Normal,
+                                        color = colors.textMuted
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            inner()
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .onFocusChanged { isFocused = it.isFocused }
+                )
             }
         }
 

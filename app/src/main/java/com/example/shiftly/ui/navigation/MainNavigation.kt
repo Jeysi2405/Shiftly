@@ -282,7 +282,52 @@ fun MainAppScreen(
     ) {
         ShiftlyTheme(themeMode = themeMode) {
             val colors = ShiftlyColors.current
-            Box(modifier = Modifier.fillMaxSize()) {
+            val reduceMotion = rememberReduceMotionEnabled()
+            val launchScale = remember { androidx.compose.animation.core.Animatable(if (reduceMotion) 1f else 0.90f) }
+            val launchAlpha = remember { androidx.compose.animation.core.Animatable(if (reduceMotion) 1f else 0f) }
+            val contentReady = hasCompletedOnboarding != null
+            LaunchedEffect(contentReady, reduceMotion) {
+                if (contentReady) {
+                    if (reduceMotion) {
+                        launchScale.snapTo(1f)
+                        launchAlpha.snapTo(1f)
+                    } else {
+                        launch {
+                            launchScale.animateTo(
+                                targetValue = 1f,
+                                animationSpec = androidx.compose.animation.core.spring(
+                                    dampingRatio = 0.84f,
+                                    stiffness = 380f
+                                )
+                            )
+                        }
+                        launch {
+                            launchAlpha.animateTo(
+                                targetValue = 1f,
+                                animationSpec = tween(
+                                    durationMillis = 220,
+                                    easing = ShiftlyMotion.EmphasizedDecelerate
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.background)
+            ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val s = launchScale.value
+                        scaleX = s
+                        scaleY = s
+                        alpha = launchAlpha.value
+                    }
+            ) {
             when (hasCompletedOnboarding) {
                 null -> {
                     Box(
@@ -334,6 +379,7 @@ fun MainAppScreen(
                         onConsumeDeepLinkRoute = onConsumeDeepLinkRoute
                     )
                 }
+            }
             }
 
             AnimatedVisibility(
@@ -533,6 +579,7 @@ private fun MainDashboardShell(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     LaunchedEffect(Unit) {
+        delay(1_200L)
         withContext(Dispatchers.IO) {
             ShiftlyDailyWorker.scheduleDailyMaintenance(context)
         }
@@ -584,12 +631,18 @@ private fun MainDashboardShell(
         }
     }
 
+    val lastNotificationSyncRef = remember { longArrayOf(0L) }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 resumeTick++
-                scope.launch(Dispatchers.IO) {
-                    repository.syncInAppNotifications()
+                val nowElapsed = android.os.SystemClock.elapsedRealtime()
+                if (lastNotificationSyncRef[0] == 0L || (nowElapsed - lastNotificationSyncRef[0]) >= 60_000L) {
+                    lastNotificationSyncRef[0] = nowElapsed
+                    scope.launch(Dispatchers.IO) {
+                        delay(250L)
+                        repository.syncInAppNotifications()
+                    }
                 }
             }
         }
@@ -671,12 +724,6 @@ private fun MainDashboardShell(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    LaunchedEffect(currentRoute, installedVersion) {
-        if (currentRoute == Screen.Home.route || currentRoute == Screen.Profile.route) {
-            sharedProfileViewModel.checkForUpdates(installedVersion, silent = true)
-        }
     }
 
     var rootViewportSize by remember { mutableStateOf(IntSize.Zero) }

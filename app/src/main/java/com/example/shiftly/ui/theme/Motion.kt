@@ -144,21 +144,39 @@ object ShiftlyMotion {
         }
 }
 
+private object MotionScaleCache {
+    private const val TTL_MS = 15_000L
+    @Volatile
+    private var cachedScale: Float = 1f
+    @Volatile
+    private var lastReadElapsedMs: Long = 0L
+
+    fun isReducedMotion(context: android.content.Context): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (lastReadElapsedMs == 0L || (now - lastReadElapsedMs) > TTL_MS) {
+            cachedScale = runCatching {
+                Settings.Global.getFloat(
+                    context.contentResolver,
+                    Settings.Global.ANIMATOR_DURATION_SCALE,
+                    1f
+                )
+            }.getOrDefault(1f)
+            lastReadElapsedMs = now
+        }
+        return cachedScale == 0f
+    }
+}
+
 /**
  * Returns true when the user has disabled system animations (Reduce Motion / Remove animations)
  * via Android's global `ANIMATOR_DURATION_SCALE == 0f` setting.
+ * Cached in-memory with a short TTL to avoid repeated Main Thread Binder IPC during scrolling.
  */
 @Composable
 fun rememberReduceMotionEnabled(): Boolean {
     val context = LocalContext.current
     return remember(context) {
-        runCatching {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f
-            ) == 0f
-        }.getOrDefault(false)
+        MotionScaleCache.isReducedMotion(context)
     }
 }
 

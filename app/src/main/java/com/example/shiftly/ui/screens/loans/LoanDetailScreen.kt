@@ -762,6 +762,22 @@ internal fun LoanMultilineNoteField(
                     color = colors.textPrimary
                 ),
                 cursorBrush = SolidColor(colors.azureAccent),
+                decorationBox = { inner ->
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        if (value.isEmpty() && placeholder.isNotBlank()) {
+                            Text(
+                                text = placeholder,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontSize = 15.sp,
+                                    lineHeight = 21.sp
+                                ),
+                                color = colors.textMuted
+                            )
+                        }
+                        inner()
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .onFocusChanged { isFocused = it.isFocused }
@@ -1287,7 +1303,17 @@ private fun LoanSimulatorAmountRow(
                 visualTransformation = ShiftlyThousandsVisualTransformation,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 decorationBox = { inner ->
-                    Box(contentAlignment = Alignment.CenterStart) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (value.isEmpty()) {
+                            Text(
+                                text = "0",
+                                style = style.copy(color = colors.textMuted),
+                                maxLines = 1
+                            )
+                        }
                         inner()
                     }
                 },

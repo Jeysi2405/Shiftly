@@ -669,7 +669,17 @@ fun AddEditRecurringBillSheet(
                                 cursorBrush = SolidColor(colors.azureAccent),
                                 textStyle = heroAmountStyle,
                                 decorationBox = { inner ->
-                                    Box(contentAlignment = Alignment.CenterStart) {
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        contentAlignment = Alignment.CenterStart
+                                    ) {
+                                        if (amountText.isEmpty()) {
+                                            Text(
+                                                text = "0",
+                                                style = heroAmountStyle.copy(color = colors.textMuted),
+                                                maxLines = 1
+                                            )
+                                        }
                                         inner()
                                     }
                                 },

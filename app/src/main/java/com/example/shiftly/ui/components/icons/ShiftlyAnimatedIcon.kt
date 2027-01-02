@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import com.example.shiftly.ui.theme.ShiftlyMotion
+import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 
 /**
  * Ambient tap counter provided by clickable containers (rows, tiles, buttons, tabs)
@@ -81,8 +82,7 @@ fun ShiftlyAnimatedIcon(
     animateOnMount: Boolean = false,
     onAnimationEnd: (() -> Unit)? = null
 ) {
-    val context = LocalContext.current
-    val animationsEnabled = remember(context) { isSystemAnimationEnabled(context) }
+    val animationsEnabled = !rememberReduceMotionEnabled()
     val motion = remember(imageVector) { microMotionFor(imageVector) }
     val ambientTrigger = LocalShiftlyIconTapTrigger.current
     val scale = remember { Animatable(1f) }

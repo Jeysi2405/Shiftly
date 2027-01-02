@@ -382,7 +382,7 @@ fun RecentActivityScreenContent(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shiftlyFrostedBackdropSource(backdropState)
+                .shiftlyFrostedBackdropSource(backdropState, enabled = isScrolled)
         ) {
             LazyColumn(
                 state = listState,
@@ -911,25 +911,40 @@ private fun ActivitySearchPill(
             tint = if (isFocused) colors.textPrimary else colors.textMuted,
             modifier = Modifier.size(16.dp)
         )
-        Box(
-            modifier = Modifier.weight(1f),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontSize = 13.5.sp,
-                    color = colors.textPrimary
-                ),
-                cursorBrush = SolidColor(colors.azureAccent),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onFocusChanged { isFocused = it.isFocused }
-            )
-        }
+        BasicTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontSize = 13.5.sp,
+                color = colors.textPrimary
+            ),
+            cursorBrush = SolidColor(colors.azureAccent),
+            decorationBox = { inner ->
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    if (query.isEmpty()) {
+                        Text(
+                            text = "Search",
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontSize = 13.5.sp
+                            ),
+                            color = colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    inner()
+                }
+            },
+            modifier = Modifier
+                .weight(1f)
+                .onFocusChanged { isFocused = it.isFocused }
+        )
         AnimatedVisibility(
             visible = query.isNotEmpty(),
             enter = fadeIn(tween(120)) + scaleIn(tween(120), initialScale = 0.85f),
