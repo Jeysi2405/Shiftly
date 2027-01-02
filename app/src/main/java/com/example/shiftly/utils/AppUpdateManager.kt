@@ -126,8 +126,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.32.2",
+            versionName = "4.33.5",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned Quick Add with an open-canvas hero amount, floating note pill, and a calm monochrome tab switcher",
+                "Replaced scrolling expense pills with balanced Category and Pay from tiles plus quick Date, Time, and Details pills",
+                "Refined Quick Add Shift and Loan with borderless open-canvas summaries and cleaner hairline cards",
+                "Redesigned the Category picker with circular icon badges and clean selection states",
+                "Polished the Wallet picker, Day type picker, Shift templates, and Date and Time pickers with softer tonal styling"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.32.2",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Redesigned Quick Add with a centered amount display and inline pills for category, wallet, date, and details",
                 "Replaced the expense category dropdown with a new category picker sheet and quick suggestions",

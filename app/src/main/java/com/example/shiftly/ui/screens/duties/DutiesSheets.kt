@@ -174,19 +174,18 @@ fun DayTypePickerBottomSheet(
     ShiftlyModalBottomSheet(onDismiss = onDismiss) {
         ShiftlySheetHeader(title = "Day type")
 
-        Surface(
-            shape = ShiftlyShapes.Card,
-            color = colors.inputSurface,
-            shadowElevation = 0.dp,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(ShiftlyShapes.Card)
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.inputSurface, RoundedCornerShape(20.dp))
+                .border(0.5.dp, colors.divider, RoundedCornerShape(20.dp))
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(6.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 DayType.orderedForSelection.forEach { option ->
                     val isSelected = option == selectedDayType
@@ -194,21 +193,10 @@ fun DayTypePickerBottomSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minWidth = 48.dp, minHeight = 54.dp)
-                            .clip(ShiftlyShapes.Control)
+                            .clip(RoundedCornerShape(16.dp))
                             .background(
-                                color = if (isSelected) colors.azureContainer else Color.Transparent,
-                                shape = ShiftlyShapes.Control
-                            )
-                            .then(
-                                if (isSelected) {
-                                    Modifier.border(
-                                        width = 1.25.dp,
-                                        color = colors.azureAccent.copy(alpha = 0.55f),
-                                        shape = ShiftlyShapes.Control
-                                    )
-                                } else {
-                                    Modifier
-                                }
+                                color = if (isSelected) colors.azureContainer.copy(alpha = 0.65f) else Color.Transparent,
+                                shape = RoundedCornerShape(16.dp)
                             )
                             .shiftlyPressClickable(role = Role.RadioButton) {
                                 haptics.lightTick()
@@ -240,25 +228,15 @@ fun DayTypePickerBottomSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(
-                                        color = if (isSelected) colors.azureAccent.copy(alpha = 0.16f) else colors.card,
-                                        shape = CircleShape
-                                    )
-                                    .padding(horizontal = 9.dp, vertical = 3.dp)
-                            ) {
-                                Text(
-                                    text = option.multiplierLabel,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.5.sp
-                                    ).tabular(),
-                                    color = if (isSelected || option != DayType.ORDINARY) colors.azureAccent else colors.textSecondary
-                                )
-                            }
+                            Text(
+                                text = option.multiplierLabel,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp
+                                ).tabular(),
+                                color = if (isSelected || option != DayType.ORDINARY) colors.azureAccent else colors.textMuted
+                            )
                             if (isSelected) {
                                 Box(
                                     modifier = Modifier
@@ -637,10 +615,11 @@ fun ScheduledTimePickerBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(ShiftlyShapes.Card)
-                    .background(colors.inputSurface, ShiftlyShapes.Card)
-                    .padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(colors.inputSurface, RoundedCornerShape(20.dp))
+                    .border(0.5.dp, colors.divider, RoundedCornerShape(20.dp))
+                    .padding(6.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 normalizedPresets.forEach { preset ->
                     val isSelected = selectedPreset != null && (
@@ -664,21 +643,10 @@ fun ScheduledTimePickerBottomSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 58.dp)
-                            .clip(ShiftlyShapes.Control)
+                            .clip(RoundedCornerShape(16.dp))
                             .background(
-                                color = if (isSelected) colors.azureContainer else Color.Transparent,
-                                shape = ShiftlyShapes.Control
-                            )
-                            .then(
-                                if (isSelected) {
-                                    Modifier.border(
-                                        width = 1.25.dp,
-                                        color = colors.azureAccent.copy(alpha = 0.55f),
-                                        shape = ShiftlyShapes.Control
-                                    )
-                                } else {
-                                    Modifier
-                                }
+                                color = if (isSelected) colors.azureContainer.copy(alpha = 0.65f) else Color.Transparent,
+                                shape = RoundedCornerShape(16.dp)
                             )
                             .shiftlyPressClickable(role = Role.Button) {
                                 haptics.lightTick()

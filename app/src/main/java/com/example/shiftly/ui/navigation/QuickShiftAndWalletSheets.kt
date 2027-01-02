@@ -1077,23 +1077,22 @@ internal fun QuickAddWalletPickerSheet(
                 // Header
                 ShiftlySheetHeader(title = title)
 
-                Surface(
-                    shape = ShiftlyShapes.Card,
-                    color = colors.inputSurface,
-                    shadowElevation = 0.dp,
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(ShiftlyShapes.Card)
+                        .clip(QuickAddCardShape)
+                        .background(colors.inputSurface, QuickAddCardShape)
+                        .border(0.5.dp, colors.divider, QuickAddCardShape)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 420.dp)
+                            .heightIn(max = 400.dp)
                             .verticalScroll(rememberScrollState())
-                            .padding(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                            .padding(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        wallets.forEachIndexed { index, option ->
+                        wallets.forEach { option ->
                             val isSelected = option.key.equals(selectedWalletKey, ignoreCase = true)
                             val isZeroOrNegative = option.balance <= 0.0
                             val isShortForAmount = enteredAmount > 0.0 && option.balance < enteredAmount - 0.004
@@ -1102,22 +1101,11 @@ internal fun QuickAddWalletPickerSheet(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .defaultMinSize(minWidth = 48.dp, minHeight = 56.dp)
-                                    .clip(ShiftlyShapes.Control)
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 58.dp)
+                                    .clip(QuickAddTileShape)
                                     .background(
-                                        color = if (isSelected) colors.azureContainer else Color.Transparent,
-                                        shape = ShiftlyShapes.Control
-                                    )
-                                    .then(
-                                        if (isSelected) {
-                                            Modifier.border(
-                                                width = 1.25.dp,
-                                                color = colors.azureAccent.copy(alpha = 0.55f),
-                                                shape = ShiftlyShapes.Control
-                                            )
-                                        } else {
-                                            Modifier
-                                        }
+                                        color = if (isSelected) colors.azureContainer.copy(alpha = 0.65f) else Color.Transparent,
+                                        shape = QuickAddTileShape
                                     )
                                     .shiftlyPressClickable(role = Role.RadioButton) {
                                         haptics.lightTick()
@@ -1145,17 +1133,17 @@ internal fun QuickAddWalletPickerSheet(
                                     if (optionBrand != null) {
                                         com.example.shiftly.ui.screens.BankBrandLogo(
                                             bankName = option.displayName,
-                                            size = 34.dp,
-                                            cornerRadius = 10.dp
+                                            size = 36.dp,
+                                            cornerRadius = 11.dp
                                         )
                                     } else {
                                         Box(
                                             modifier = Modifier
-                                                .size(34.dp)
-                                                .clip(RoundedCornerShape(10.dp))
+                                                .size(36.dp)
+                                                .clip(CircleShape)
                                                 .background(
                                                     color = if (isSelected) colors.azureAccent.copy(alpha = 0.16f) else colors.card,
-                                                    shape = RoundedCornerShape(10.dp)
+                                                    shape = CircleShape
                                                 ),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -1253,49 +1241,40 @@ internal fun QuickAddWalletPickerSheet(
                                 }
                             }
                         }
-
-                        if (wallets.isNotEmpty()) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                                    .height(1.dp)
-                                    .background(colors.divider)
-                            )
-                        }
-
-                        // Clean "+ Add wallet" row inside unified card
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .clip(ShiftlyShapes.Control)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    onAddWallet()
-                                }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Add,
-                                contentDescription = null,
-                                tint = colors.azureAccent,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Add wallet",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
-                                ),
-                                color = colors.azureAccent
-                            )
-                        }
                     }
+                }
+
+                // Clean tonal pill button to add a new wallet
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .border(0.5.dp, colors.divider, CircleShape)
+                        .shiftlyPressClickable(role = Role.Button) {
+                            haptics.lightTick()
+                            onAddWallet()
+                        },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Add,
+                        contentDescription = null,
+                        tint = colors.azureAccent,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Add wallet",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        ),
+                        color = colors.azureAccent
+                    )
                 }
             }
         }

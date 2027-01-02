@@ -297,43 +297,37 @@ fun ShiftlyDatePickerDialog(
             val yesterday = remember(today) { today.minusDays(1) }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 listOf("Today" to today, "Yesterday" to yesterday).forEach { (quickLabel, targetDate) ->
                     val isQuickSelected = selectedDate == targetDate
                     Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(36.dp)
+                            .height(34.dp)
                             .clip(CircleShape)
                             .background(
                                 color = if (isQuickSelected) colors.azureContainer else colors.inputSurface,
                                 shape = CircleShape
                             )
-                            .then(
-                                if (isQuickSelected) {
-                                    Modifier.border(
-                                        width = 1.dp,
-                                        color = colors.azureAccent.copy(alpha = 0.55f),
-                                        shape = CircleShape
-                                    )
-                                } else {
-                                    Modifier
-                                }
+                            .border(
+                                width = 0.5.dp,
+                                color = if (isQuickSelected) colors.azureAccent.copy(alpha = 0.25f) else colors.divider,
+                                shape = CircleShape
                             )
                             .shiftlyPressClickable(role = Role.Button) {
                                 haptics.lightTick()
                                 selectedDate = targetDate
                                 displayedMonth = YearMonth.from(targetDate)
-                            },
+                            }
+                            .padding(horizontal = 16.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = quickLabel,
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontWeight = if (isQuickSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                fontWeight = if (isQuickSelected) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 12.5.sp
                             ),
                             color = if (isQuickSelected) colors.azureAccent else colors.textSecondary
@@ -1109,12 +1103,14 @@ fun ShiftlyManualTimeRangeDialog(
                 else -> "${m}m"
             }
         }
+        val stepThumbColor = if (colors.isDark) colors.cardElevated else PureWhite
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(CircleShape)
                 .background(colors.inputSurface, CircleShape)
-                .padding(4.dp),
+                .border(0.5.dp, colors.divider, CircleShape)
+                .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1124,15 +1120,11 @@ fun ShiftlyManualTimeRangeDialog(
                     .height(36.dp)
                     .clip(CircleShape)
                     .background(
-                        color = if (!isEndStep) colors.azureContainer else Color.Transparent,
+                        color = if (!isEndStep) stepThumbColor else Color.Transparent,
                         shape = CircleShape
                     )
                     .then(
-                        if (!isEndStep) {
-                            Modifier.border(1.dp, colors.azureAccent.copy(alpha = 0.55f), CircleShape)
-                        } else {
-                            Modifier
-                        }
+                        if (!isEndStep) Modifier.border(0.5.dp, colors.divider, CircleShape) else Modifier
                     )
                     .shiftlyPressClickable(role = Role.Tab) {
                         if (isEndStep) {
@@ -1150,29 +1142,23 @@ fun ShiftlyManualTimeRangeDialog(
                         fontWeight = if (!isEndStep) FontWeight.Bold else FontWeight.Medium,
                         fontSize = 12.sp
                     ).tabular(),
-                    color = if (!isEndStep) colors.azureAccent else colors.textSecondary,
+                    color = if (!isEndStep) colors.textPrimary else colors.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(colors.card, CircleShape)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = rangeDurationText,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp
-                    ).tabular(),
-                    color = colors.textMuted,
-                    maxLines = 1
-                )
-            }
+            Text(
+                text = rangeDurationText,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp
+                ).tabular(),
+                color = colors.textMuted,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
 
             Box(
                 modifier = Modifier
@@ -1180,15 +1166,11 @@ fun ShiftlyManualTimeRangeDialog(
                     .height(36.dp)
                     .clip(CircleShape)
                     .background(
-                        color = if (isEndStep) colors.azureContainer else Color.Transparent,
+                        color = if (isEndStep) stepThumbColor else Color.Transparent,
                         shape = CircleShape
                     )
                     .then(
-                        if (isEndStep) {
-                            Modifier.border(1.dp, colors.azureAccent.copy(alpha = 0.55f), CircleShape)
-                        } else {
-                            Modifier
-                        }
+                        if (isEndStep) Modifier.border(0.5.dp, colors.divider, CircleShape) else Modifier
                     )
                     .shiftlyPressClickable(role = Role.Tab) {
                         if (!isEndStep) {
@@ -1206,7 +1188,7 @@ fun ShiftlyManualTimeRangeDialog(
                         fontWeight = if (isEndStep) FontWeight.Bold else FontWeight.Medium,
                         fontSize = 12.sp
                     ).tabular(),
-                    color = if (isEndStep) colors.azureAccent else colors.textSecondary,
+                    color = if (isEndStep) colors.textPrimary else colors.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1440,17 +1422,6 @@ private fun TimeValueBlock(
             .size(width = 86.dp, height = 74.dp)
             .clip(ControlBoxShape)
             .background(bgColor, ControlBoxShape)
-            .then(
-                if (isActive) {
-                    Modifier.border(
-                        width = 1.5.dp,
-                        color = colors.azureAccent.copy(alpha = 0.65f),
-                        shape = ControlBoxShape
-                    )
-                } else {
-                    Modifier
-                }
-            )
             .then(
                 if (!isKeyboardMode) {
                     Modifier.shiftlyPressClickable(role = Role.Button, onClick = onClick)

@@ -83,8 +83,9 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 internal val QuickActionSheetShape = SmokedSheetTopShape
-internal val QuickAddCardShape = ShiftlyShapes.Card
-internal val QuickAddChipShape = ShiftlyShapes.Chip
+internal val QuickAddCardShape = RoundedCornerShape(20.dp)
+internal val QuickAddTileShape = RoundedCornerShape(16.dp)
+internal val QuickAddChipShape = CircleShape
 
 internal fun formatQuickDateLabel(date: LocalDate, formatter: DateTimeFormatter): String {
     val today = LocalDate.now()
@@ -135,75 +136,144 @@ internal fun quickAddWorkShiftAccent(type: WorkShiftType, colors: ShiftlyColors)
 }
 
 /**
- * Clean fintech centered hero amount input card with auto-scaling tabular digits,
- * hugging currency prefix, optional clear button, preset chips slot, and note footer.
+ * Airy, borderless open-canvas hero amount display that floats directly on the sheet surface.
+ * Uses auto-scaling tabular numerals with a hugging currency symbol and optional ghost note/preset slot.
  */
 @Composable
-internal fun QuickAddCenteredHeroAmount(
+internal fun QuickAddOpenHeroAmount(
     value: String,
     onValueChange: (String) -> Unit,
     currencySymbol: String,
     modifier: Modifier = Modifier,
-    topLabel: String = "Amount",
+    caption: String? = null,
     errorText: String? = null,
     isError: Boolean = false,
-    fillAvailableHeight: Boolean = false,
     focusRequester: FocusRequester? = null,
-    presetContent: (@Composable () -> Unit)? = null,
-    footerContent: (@Composable () -> Unit)? = null
+    belowAmountContent: (@Composable () -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val valueColor = if (isError) colors.coralTextOnSurface else colors.textPrimary
     val digitFontSize = when {
-        value.length >= 11 -> 28.sp
-        value.length >= 8 -> 34.sp
-        else -> 40.sp
+        value.length >= 11 -> 30.sp
+        value.length >= 8 -> 38.sp
+        else -> 48.sp
     }
     val currencyFontSize = when {
-        value.length >= 11 -> 18.sp
-        value.length >= 8 -> 22.sp
-        else -> 24.sp
+        value.length >= 11 -> 19.sp
+        value.length >= 8 -> 23.sp
+        else -> 28.sp
     }
     val heroStyle = MaterialTheme.typography.displayMedium.copy(
         fontFamily = GoogleSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = digitFontSize,
         lineHeight = (digitFontSize.value + 6f).sp,
-        letterSpacing = (-0.8).sp,
+        letterSpacing = (-1.2).sp,
         color = valueColor,
         textAlign = TextAlign.Center,
         platformStyle = PlatformTextStyle(includeFontPadding = false),
         fontFeatureSettings = "tnum"
     )
-    val cardBorderColor = if (isError) colors.coralBright.copy(alpha = 0.45f) else Color.Transparent
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(QuickAddCardShape)
-            .background(colors.inputSurface, QuickAddCardShape)
-            .then(
-                if (cardBorderColor != Color.Transparent) {
-                    Modifier.border(1.dp, cardBorderColor, QuickAddCardShape)
-                } else {
-                    Modifier
-                }
-            )
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
     ) {
+        if (isError && !errorText.isNullOrBlank()) {
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(colors.coralContainer, CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = errorText,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.5.sp
+                    ).tabular(),
+                    color = colors.coralTextOnSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        } else if (!caption.isNullOrBlank()) {
+            Text(
+                text = caption,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    letterSpacing = 0.2.sp
+                ),
+                color = colors.textMuted,
+                maxLines = 1
+            )
+        }
+
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (fillAvailableHeight) Modifier.weight(1f) else Modifier)
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
         ) {
+            Row(
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 36.dp)
+            ) {
+                Text(
+                    text = currencySymbol.trim(),
+                    style = heroStyle.copy(
+                        fontSize = currencyFontSize,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.sp,
+                        color = if (value.isEmpty()) colors.textMuted.copy(alpha = 0.55f) else valueColor.copy(alpha = 0.6f)
+                    )
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    visualTransformation = ShiftlyThousandsVisualTransformation,
+                    cursorBrush = SolidColor(colors.azureAccent),
+                    textStyle = heroStyle,
+                    decorationBox = { inner ->
+                        Box(
+                            modifier = Modifier
+                                .width(IntrinsicSize.Min)
+                                .widthIn(min = 32.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (value.isEmpty()) {
+                                Text(
+                                    text = "0",
+                                    style = heroStyle.copy(color = colors.textMuted.copy(alpha = 0.42f)),
+                                    maxLines = 1
+                                )
+                            }
+                            inner()
+                        }
+                    },
+                    modifier = Modifier
+                        .width(IntrinsicSize.Min)
+                        .widthIn(min = 32.dp, max = 250.dp)
+                        .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                )
+            }
+
             if (value.isNotEmpty()) {
                 Box(
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
+                        .align(Alignment.CenterEnd)
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(colors.card, CircleShape)
+                        .background(colors.inputSurface, CircleShape)
                         .clickable(role = Role.Button) {
                             haptics.lightTick()
                             onValueChange("")
@@ -219,153 +289,137 @@ internal fun QuickAddCenteredHeroAmount(
                     )
                 }
             }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
-            ) {
-                Text(
-                    text = if (isError && !errorText.isNullOrBlank()) errorText else topLabel,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = if (isError) FontWeight.SemiBold else FontWeight.Medium,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = if (isError) colors.coralTextOnSurface else colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = currencySymbol.trim(),
-                        style = heroStyle.copy(
-                            fontSize = currencyFontSize,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (value.isEmpty()) colors.textMuted else valueColor.copy(alpha = 0.72f)
-                        )
-                    )
-                    Spacer(modifier = Modifier.width(3.dp))
-                    BasicTextField(
-                        value = value,
-                        onValueChange = onValueChange,
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        visualTransformation = ShiftlyThousandsVisualTransformation,
-                        cursorBrush = SolidColor(colors.azureAccent),
-                        textStyle = heroStyle,
-                        decorationBox = { inner ->
-                            Box(
-                                modifier = Modifier
-                                    .width(IntrinsicSize.Min)
-                                    .widthIn(min = 28.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (value.isEmpty()) {
-                                    Text(
-                                        text = "0",
-                                        style = heroStyle.copy(color = colors.textMuted.copy(alpha = 0.65f)),
-                                        maxLines = 1
-                                    )
-                                }
-                                inner()
-                            }
-                        },
-                        modifier = Modifier
-                            .width(IntrinsicSize.Min)
-                            .widthIn(min = 28.dp, max = 230.dp)
-                            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-                    )
-                }
-
-                if (presetContent != null) {
-                    presetContent()
-                }
-            }
         }
 
-        if (footerContent != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp)
-                    .height(1.dp)
-                    .background(colors.divider)
-            )
-            footerContent()
+        if (belowAmountContent != null) {
+            belowAmountContent()
         }
     }
 }
 
 /**
- * Compact fintech capsule pill for surfacing inline metadata (Category, Wallet, Date, Details)
- * directly on the main Quick Add surface.
+ * Balanced modern selector tile (used in 2-column selector docks for Category & Wallet).
  */
 @Composable
-internal fun QuickAddInlinePill(
+internal fun QuickAddSelectorTile(
     label: String,
+    value: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    leadingIcon: ImageVector? = null,
-    leadingIconTint: Color = ShiftlyColors.current.textSecondary,
-    leadingContent: (@Composable () -> Unit)? = null,
-    trailingIcon: ImageVector? = null,
-    showBadgeDot: Boolean = false,
-    accented: Boolean = false,
-    containerColor: Color = if (accented) ShiftlyColors.current.azureContainer else ShiftlyColors.current.inputSurface
+    leadingContent: @Composable () -> Unit,
+    trailingIcon: ImageVector = PhosphorIcons.ArrowDown
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
-    val textColor = if (accented) colors.azureAccent else colors.textPrimary
 
     Row(
         modifier = modifier
-            .height(38.dp)
-            .clip(CircleShape)
-            .background(containerColor, CircleShape)
+            .height(54.dp)
+            .clip(QuickAddTileShape)
+            .background(colors.inputSurface, QuickAddTileShape)
+            .border(0.5.dp, colors.divider, QuickAddTileShape)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()
             }
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        when {
-            leadingContent != null -> leadingContent()
-            leadingIcon != null -> {
-                Icon(
-                    imageVector = leadingIcon,
-                    contentDescription = null,
-                    tint = if (accented) colors.azureAccent else leadingIconTint,
-                    modifier = Modifier.size(15.dp)
-                )
-            }
+        leadingContent()
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 10.5.sp,
+                    lineHeight = 13.sp
+                ),
+                color = colors.textMuted,
+                maxLines = 1
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.5.sp,
+                    lineHeight = 17.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
+        Icon(
+            imageVector = trailingIcon,
+            contentDescription = null,
+            tint = colors.textMuted,
+            modifier = Modifier.size(14.dp)
+        )
+    }
+}
 
+/**
+ * Ultra-clean minimal utility pill for quick metadata actions (Date, Time, Receipt/Details).
+ */
+@Composable
+internal fun QuickAddSubtlePill(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null,
+    leadingIconTint: Color = ShiftlyColors.current.textSecondary,
+    showBadgeDot: Boolean = false,
+    accented: Boolean = false
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val bg = if (accented) colors.azureContainer else colors.inputSurface.copy(alpha = 0.72f)
+    val fg = if (accented) colors.azureAccent else colors.textSecondary
+
+    Row(
+        modifier = modifier
+            .height(32.dp)
+            .clip(CircleShape)
+            .background(bg, CircleShape)
+            .border(
+                width = 0.5.dp,
+                color = if (accented) colors.azureAccent.copy(alpha = 0.25f) else colors.divider,
+                shape = CircleShape
+            )
+            .shiftlyPressClickable(role = Role.Button) {
+                haptics.lightTick()
+                onClick()
+            }
+            .padding(horizontal = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = if (accented) colors.azureAccent else leadingIconTint,
+                modifier = Modifier.size(13.5.dp)
+            )
+        }
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
+            style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
-                lineHeight = 16.sp
+                fontWeight = if (accented) FontWeight.SemiBold else FontWeight.Medium,
+                fontSize = 12.sp
             ).tabular(),
-            color = textColor,
+            color = fg,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis
         )
-
         if (showBadgeDot) {
             Box(
                 modifier = Modifier
@@ -374,21 +428,12 @@ internal fun QuickAddInlinePill(
                     .background(colors.mintBright, CircleShape)
             )
         }
-
-        if (trailingIcon != null) {
-            Icon(
-                imageVector = trailingIcon,
-                contentDescription = null,
-                tint = if (accented) colors.azureAccent else colors.textMuted,
-                modifier = Modifier.size(13.dp)
-            )
-        }
     }
 }
 
 /**
- * Clean 3-column fintech Category Picker bottom sheet replacing Material DropdownMenu.
- * Includes inline custom category creation and 1-tap quick suggestions.
+ * Minimalist 3-column aesthetic Category Picker bottom sheet.
+ * Clean icon-first circular badges, soft selection state, and 1-tap custom category creation.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -421,11 +466,10 @@ internal fun QuickAddCategoryPickerSheet(
     ShiftlyModalBottomSheet(
         onDismiss = onDismiss,
         sheetState = sheetState,
-        verticalSpacing = 14.dp
+        verticalSpacing = 16.dp
     ) {
         ShiftlySheetHeader(title = "Category")
 
-        // Build tiles: all categories + optional "+ New" tile at the end
         val tileItems: List<String?> = remember(categories, onAddCustomCategory) {
             if (onAddCustomCategory != null) categories + listOf(null) else categories
         }
@@ -435,57 +479,45 @@ internal fun QuickAddCategoryPickerSheet(
                 .fillMaxWidth()
                 .heightIn(max = 360.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             tileItems.chunked(3).forEach { rowItems ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     rowItems.forEach { category ->
                         if (category == null) {
-                            // "+ New" tile
                             val isActive = showNewCreator
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 84.dp)
-                                    .clip(ShiftlyShapes.Control)
+                                    .clip(QuickAddTileShape)
                                     .background(
-                                        color = if (isActive) colors.azureContainer else colors.inputSurface,
-                                        shape = ShiftlyShapes.Control
-                                    )
-                                    .then(
-                                        if (isActive) {
-                                            Modifier.border(
-                                                width = 1.dp,
-                                                color = colors.azureAccent.copy(alpha = 0.55f),
-                                                shape = ShiftlyShapes.Control
-                                            )
-                                        } else {
-                                            Modifier
-                                        }
+                                        color = if (isActive) colors.azureContainer.copy(alpha = 0.7f) else Color.Transparent,
+                                        shape = QuickAddTileShape
                                     )
                                     .shiftlyPressClickable(role = Role.Button) {
                                         haptics.lightTick()
                                         showNewCreator = !showNewCreator
                                     }
-                                    .padding(horizontal = 8.dp, vertical = 12.dp),
+                                    .padding(vertical = 10.dp, horizontal = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterVertically)
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(34.dp)
+                                        .size(46.dp)
                                         .clip(CircleShape)
-                                        .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape),
+                                        .background(colors.inputSurface, CircleShape)
+                                        .border(0.5.dp, colors.divider, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = PhosphorIcons.Add,
                                         contentDescription = null,
                                         tint = colors.azureAccent,
-                                        modifier = Modifier.size(17.dp)
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                                 Text(
@@ -496,76 +528,40 @@ internal fun QuickAddCategoryPickerSheet(
                                         fontSize = 12.5.sp
                                     ),
                                     color = colors.azureAccent,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    maxLines = 1
                                 )
                             }
                         } else {
                             val isSelected = selectedCategory.equals(category, ignoreCase = true)
                             val accent = quickAddCategoryAccent(category, colors)
-                            Box(
+                            Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 84.dp)
-                                    .clip(ShiftlyShapes.Control)
+                                    .clip(QuickAddTileShape)
                                     .background(
-                                        color = if (isSelected) colors.azureContainer else colors.inputSurface,
-                                        shape = ShiftlyShapes.Control
-                                    )
-                                    .then(
-                                        if (isSelected) {
-                                            Modifier.border(
-                                                width = 1.25.dp,
-                                                color = colors.azureAccent.copy(alpha = 0.65f),
-                                                shape = ShiftlyShapes.Control
-                                            )
-                                        } else {
-                                            Modifier
-                                        }
+                                        color = if (isSelected) colors.inputSurface else Color.Transparent,
+                                        shape = QuickAddTileShape
                                     )
                                     .shiftlyPressClickable(role = Role.RadioButton) {
                                         haptics.lightTick()
                                         onSelect(category)
                                         onDismiss()
                                     }
-                                    .padding(horizontal = 8.dp, vertical = 12.dp)
+                                    .padding(vertical = 10.dp, horizontal = 6.dp)
                                     .semantics(mergeDescendants = true) {
                                         selected = isSelected
                                         contentDescription = categoryDisplayLabel(category)
-                                    }
+                                    },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                if (isSelected) {
+                                Box(contentAlignment = Alignment.Center) {
                                     Box(
                                         modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .size(18.dp)
-                                            .clip(CircleShape)
-                                            .background(colors.azurePrimary, CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = PhosphorIcons.Check,
-                                            contentDescription = "Selected",
-                                            tint = colors.onAccent,
-                                            modifier = Modifier.size(11.dp)
-                                        )
-                                    }
-                                }
-                                Column(
-                                    modifier = Modifier.align(Alignment.Center),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(34.dp)
+                                            .size(46.dp)
                                             .clip(CircleShape)
                                             .background(
-                                                color = if (isSelected) {
-                                                    colors.azureAccent.copy(alpha = 0.16f)
-                                                } else {
-                                                    accent.copy(alpha = 0.14f)
-                                                },
+                                                color = if (isSelected) accent else accent.copy(alpha = 0.13f),
                                                 shape = CircleShape
                                             ),
                                         contentAlignment = Alignment.Center
@@ -573,23 +569,43 @@ internal fun QuickAddCategoryPickerSheet(
                                         Icon(
                                             imageVector = categoryMaterialIcon(category),
                                             contentDescription = null,
-                                            tint = if (isSelected) colors.azureAccent else accent,
-                                            modifier = Modifier.size(17.dp)
+                                            tint = if (isSelected) colors.onAccent else accent,
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     }
-                                    Text(
-                                        text = categoryDisplayLabel(category),
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 12.5.sp
-                                        ),
-                                        color = if (isSelected) colors.azureAccent else colors.textPrimary,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    if (isSelected) {
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .size(18.dp)
+                                                .clip(CircleShape)
+                                                .background(colors.sheetSurface, CircleShape)
+                                                .padding(2.dp)
+                                                .clip(CircleShape)
+                                                .background(colors.azurePrimary, CircleShape),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = PhosphorIcons.Check,
+                                                contentDescription = "Selected",
+                                                tint = colors.onAccent,
+                                                modifier = Modifier.size(10.dp)
+                                            )
+                                        }
+                                    }
                                 }
+                                Text(
+                                    text = categoryDisplayLabel(category),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 12.5.sp
+                                    ),
+                                    color = if (isSelected) colors.textPrimary else colors.textSecondary,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
@@ -614,6 +630,7 @@ internal fun QuickAddCategoryPickerSheet(
                     .fillMaxWidth()
                     .clip(QuickAddCardShape)
                     .background(colors.inputSurface, QuickAddCardShape)
+                    .border(0.5.dp, colors.divider, QuickAddCardShape)
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -629,19 +646,20 @@ internal fun QuickAddCategoryPickerSheet(
                                 modifier = Modifier
                                     .clip(CircleShape)
                                     .background(colors.card, CircleShape)
+                                    .border(0.5.dp, colors.divider, CircleShape)
                                     .shiftlyPressClickable(role = Role.Button) {
                                         haptics.lightTick()
                                         onAddCustomCategory?.invoke(suggestion)
                                         onSelect(suggestion)
                                         onDismiss()
                                     }
-                                    .padding(horizontal = 12.dp, vertical = 7.dp)
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
                             ) {
                                 Text(
                                     text = "+ $suggestion",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Medium,
                                         fontSize = 12.sp
                                     ),
                                     color = colors.textPrimary,
@@ -677,7 +695,7 @@ internal fun QuickAddCategoryPickerSheet(
                             }
                         },
                         enabled = canAdd,
-                        shape = ShiftlyShapes.Control,
+                        shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.azurePrimary,
                             contentColor = colors.onAccent,
@@ -736,9 +754,12 @@ internal fun QuickAddSelectChip(
     if (stackSubtitle && !subtitle.isNullOrBlank()) {
         Column(
             modifier = modifier
-                .heightIn(min = 50.dp)
-                .clip(ShiftlyShapes.Control)
-                .background(containerColor, ShiftlyShapes.Control)
+                .heightIn(min = 52.dp)
+                .clip(QuickAddTileShape)
+                .background(containerColor, QuickAddTileShape)
+                .then(
+                    if (!selected) Modifier.border(0.5.dp, colors.divider, QuickAddTileShape) else Modifier
+                )
                 .shiftlyPressClickable(role = Role.Button) {
                     haptics.lightTick()
                     onClick()
@@ -783,6 +804,9 @@ internal fun QuickAddSelectChip(
             .heightIn(min = 40.dp)
             .clip(QuickAddChipShape)
             .background(containerColor, QuickAddChipShape)
+            .then(
+                if (!selected) Modifier.border(0.5.dp, colors.divider, QuickAddChipShape) else Modifier
+            )
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()
@@ -885,7 +909,8 @@ internal fun QuickAddGroupedCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(QuickAddCardShape)
-            .background(colors.inputSurface, QuickAddCardShape),
+            .background(colors.inputSurface, QuickAddCardShape)
+            .border(0.5.dp, colors.divider, QuickAddCardShape),
         content = content
     )
 }
@@ -896,7 +921,7 @@ internal fun QuickAddDetailDivider() {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .height(1.dp)
+            .height(0.5.dp)
             .background(ShiftlyColors.current.divider)
     )
 }
@@ -919,7 +944,7 @@ internal fun QuickAddDetailRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 54.dp)
+            .defaultMinSize(minHeight = 56.dp)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()
@@ -939,15 +964,15 @@ internal fun QuickAddDetailRow(
                 Box(
                     modifier = Modifier
                         .size(34.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.card, RoundedCornerShape(10.dp)),
+                        .clip(CircleShape)
+                        .background(colors.card, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = colors.textSecondary,
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -1001,7 +1026,7 @@ internal fun QuickAddDetailRow(
                     contentDescription = null,
                     tint = colors.textMuted,
                     modifier = Modifier
-                        .size(15.dp)
+                        .size(14.dp)
                         .graphicsLayer { rotationZ = trailingIconRotation }
                 )
             }
@@ -1029,6 +1054,7 @@ internal fun QuickAddMetaPill(
             .heightIn(min = 42.dp)
             .clip(QuickAddChipShape)
             .background(containerColor, QuickAddChipShape)
+            .border(0.5.dp, colors.divider, QuickAddChipShape)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()
